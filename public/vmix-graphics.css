@@ -763,11 +763,11 @@ body.cv-clip-still .cv-clip-video {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    gap: 2px;
-    width: 165px;
-    height: 62.5%;
-    min-height: 79px;
-    padding: 4px 6px 6px;
+    gap: 3px;
+    width: 188px;
+    height: 78%;
+    min-height: 98px;
+    padding: 6px 8px 8px;
     transform: translateX(40%);
     background: #ffffff;
     border: 2px solid #ffffff;
@@ -778,7 +778,7 @@ body.cv-clip-still .cv-clip-video {
 
 [data-vmix-theme='kri'] .vg-kri-lower-sponsor-label {
     flex-shrink: 0;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -796,14 +796,15 @@ body.cv-clip-still .cv-clip-video {
     display: block;
 }
 
-/* Draw race sponsor: pin to panel bottom-right, hang past the blue edge. */
-[data-vmix-theme='kri'] .vg-kri-panel--draw > .vg-kri-lower-sponsor-box {
-    right: 0;
+/* Draw race sponsor: sibling of the panel so overflow:hidden does not clip it. */
+[data-vmix-theme='kri'] .vg-kri-shell > .vg-kri-lower-sponsor-box--draw {
+    left: min(1040px, 68%);
+    right: auto;
     bottom: 28px;
     width: 176px;
     height: 112px;
     min-height: 112px;
-    transform: translateX(42%);
+    transform: translateX(-58%);
     z-index: 4;
 }
 
@@ -883,24 +884,23 @@ body.cv-clip-still .cv-clip-video {
     color: rgba(255, 255, 255, 0.62);
 }
 
-[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-kicker,
-[data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-kicker,
 [data-vmix-theme='kri'] .vg-kri-panel--schedule .vg-kri-kicker {
     color: #0c1f3d;
 }
 
-[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-kicker {
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-kicker,
+[data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-kicker {
     color: #fff;
 }
 
-[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-heading,
-[data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-heading,
 [data-vmix-theme='kri'] .vg-kri-panel--schedule .vg-kri-heading {
     color: #0c1f3d;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-heading,
-[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-meta {
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-meta,
+[data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-heading,
+[data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-meta {
     color: #fff;
 }
 

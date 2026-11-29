@@ -3983,8 +3983,10 @@ function vgRenderDraw(layer, race) {
         }
         body.appendChild(list);
         panel.appendChild(body);
-        panel.appendChild(vgKriCreateLowerSponsorBox());
         shell.appendChild(panel);
+        const drawSponsor = vgKriCreateLowerSponsorBox();
+        drawSponsor.classList.add('vg-kri-lower-sponsor-box--draw');
+        shell.appendChild(drawSponsor);
         layer.appendChild(shell);
         return;
     }
