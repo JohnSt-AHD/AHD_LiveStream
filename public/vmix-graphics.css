@@ -677,6 +677,14 @@ body.cv-clip-still .cv-clip-video {
     z-index: 1;
 }
 
+/* Draw: flush to left + bottom of the 1920×1080 stage; height follows content. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw {
+    left: 0;
+    top: auto;
+    bottom: 0;
+    border-radius: 0 22px 22px 0;
+}
+
 [data-vmix-theme='kri'] .vg-kri-panel--title {
     top: 50%;
     left: 50%;
@@ -867,10 +875,19 @@ body.cv-clip-still .cv-clip-video {
     color: #0c1f3d;
 }
 
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-kicker {
+    color: #fff;
+}
+
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-heading,
 [data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-heading,
 [data-vmix-theme='kri'] .vg-kri-panel--schedule .vg-kri-heading {
     color: #0c1f3d;
+}
+
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-heading,
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-meta {
+    color: #fff;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--draw,
@@ -881,6 +898,21 @@ body.cv-clip-still .cv-clip-video {
     --kri-results-grid-cols: 40px var(--kri-lane-logo-box) minmax(0, 1fr) 84px;
     --kri-draw-lanes-offset-x: -200px;
     --kri-draw-lanes-offset-y: -100px;
+}
+
+[data-vmix-theme='kri'] .vg-kri-panel--draw {
+    --kri-draw-lanes-offset-x: 0px;
+    --kri-draw-lanes-offset-y: 0px;
+}
+
+/* Keep lane list in normal flow so content-sized flush panel wraps all rows. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes,
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-draw-lanes {
+    position: relative;
+    inset: auto;
+    flex: 0 0 auto;
+    overflow: visible;
+    min-height: 0;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-cols,
@@ -1165,6 +1197,9 @@ body.cv-clip-still .cv-clip-video {
     width: auto;
     text-align: left;
     white-space: nowrap;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 700;
 }
 
 [data-vmix-theme='kri'] .vg-kri-lanes .vg-lane-time {

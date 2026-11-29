@@ -4,43 +4,32 @@
  */
 (function (global) {
     const LS_KEY = 'altitudeHdVmixLayout_v2';
-    const LAYOUT_BUILD = 28;
+    const LAYOUT_BUILD = 29;
 
     /** Baked-in layout defaults (localStorage overrides per region). */
     const DEFAULT_LAYOUTS = {
-        /* Dev-tuned KRI draw layout — panel-local absolute head; transforms for nested blocks. */
+        /* KRI draw: panel flush left+bottom via CSS; natural in-flow content; white text; larger crew. */
         kri: {
             draw: {
                 'draw-head': {
-                    left: '445px',
-                    top: '337px',
-                    width: '935px',
                     color: 'rgb(255, 255, 255)',
                 },
                 'draw-kicker': {
-                    transform: 'translate(-433px, -320px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'draw-title': {
-                    width: '900px',
-                    transform: 'translate(-433px, -319px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'draw-meta': {
-                    transform: 'translate(-433px, -318px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'draw-body': {
-                    transform: 'translate(-200px, -100px)',
                     color: 'rgb(255, 255, 255)',
                 },
                 'draw-cols': {
-                    transform: 'translate(212px, 110px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'draw-lanes': {
-                    width: '900px',
-                    transform: 'translate(212px, 122px)',
                     color: 'rgb(255, 255, 255)',
                 },
                 'draw-lane-n': {
@@ -53,6 +42,7 @@
                 },
                 'draw-crew': {
                     color: 'rgb(255, 255, 255)',
+                    fontSize: '28px',
                 },
             },
             results: {
@@ -651,6 +641,9 @@
             if (String(id).includes('logo')) {
                 allowed.add('width');
                 allowed.add('height');
+            }
+            if (String(id).includes('crew')) {
+                allowed.add('fontSize');
             }
         } else {
             for (const key of [
