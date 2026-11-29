@@ -4,7 +4,7 @@
  */
 (function (global) {
     const LS_KEY = 'altitudeHdVmixLayout_v2';
-    const LAYOUT_BUILD = 30;
+    const LAYOUT_BUILD = 31;
 
     /** Baked-in layout defaults (localStorage overrides per region). */
     const DEFAULT_LAYOUTS = {
@@ -45,37 +45,27 @@
                     fontSize: '28px',
                 },
             },
+            /* Match draw: CSS panel flow + white type on the blue gradient. */
             results: {
                 'results-head': {
-                    left: '445px',
-                    top: '337px',
-                    width: '935px',
                     color: 'rgb(255, 255, 255)',
                 },
                 'results-kicker': {
-                    transform: 'translate(-433px, -320px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'results-title': {
-                    width: '900px',
-                    transform: 'translate(-433px, -319px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'results-meta': {
-                    transform: 'translate(-433px, -318px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'results-body': {
-                    transform: 'translate(-200px, -100px)',
                     color: 'rgb(255, 255, 255)',
                 },
                 'results-cols': {
-                    transform: 'translate(212px, 110px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'results-lanes': {
-                    width: '900px',
-                    transform: 'translate(212px, 122px)',
                     color: 'rgb(255, 255, 255)',
                 },
                 'results-lane-n': {
@@ -92,35 +82,24 @@
             },
             schedule: {
                 'schedule-head': {
-                    left: '445px',
-                    top: '337px',
-                    width: '935px',
                     color: 'rgb(255, 255, 255)',
                 },
                 'schedule-kicker': {
-                    transform: 'translate(-433px, -320px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'schedule-title': {
-                    width: '900px',
-                    transform: 'translate(-433px, -319px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'schedule-meta': {
-                    transform: 'translate(-433px, -318px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'schedule-body': {
-                    transform: 'translate(-200px, -100px)',
                     color: 'rgb(255, 255, 255)',
                 },
                 'schedule-cols': {
-                    transform: 'translate(212px, 110px)',
-                    color: 'rgb(49, 62, 80)',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'schedule-rows': {
-                    width: '900px',
-                    transform: 'translate(212px, 122px)',
                     color: 'rgb(255, 255, 255)',
                 },
             },
@@ -158,28 +137,19 @@
                     fontSize: '14.4px',
                 },
             },
+            /* Lower: CSS panel flow; keep meta as brand-blue accent, race/event white. */
             lower: {
                 'lower-meta': {
-                    left: '500px',
-                    top: '900px',
-                    width: '100px',
-                    height: '28px',
-                    fontSize: '20px',
+                    fontSize: '15px',
                     color: '#0060BF',
                 },
                 'lower-race': {
-                    left: '202px',
-                    top: '890px',
-                    width: '280px',
-                    height: '28px',
-                    fontSize: '20px',
+                    fontSize: '15px',
+                    color: 'rgb(255, 255, 255)',
                 },
                 'lower-event': {
-                    left: '160px',
-                    top: '940px',
-                    width: '586px',
-                    height: '72px',
-                    color: '#0060BF',
+                    fontSize: '26px',
+                    color: 'rgb(255, 255, 255)',
                 },
             },
         },
