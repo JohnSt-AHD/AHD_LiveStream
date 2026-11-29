@@ -4266,6 +4266,7 @@ function vgRenderResults(layer, race) {
             body,
             [
                 { text: 'Placing', className: 'vg-kri-col--lane' },
+                { text: '', className: 'vg-kri-col--logo' },
                 { text: 'Crew', className: 'vg-kri-col--crew' },
                 { text: 'Time', className: 'vg-kri-col--time' },
             ],

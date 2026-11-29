@@ -914,7 +914,9 @@ body.cv-clip-still .cv-clip-video {
     --kri-draw-lanes-offset-y: -100px;
 }
 
-[data-vmix-theme='kri'] .vg-kri-panel--draw {
+[data-vmix-theme='kri'] .vg-kri-panel--draw,
+[data-vmix-theme='kri'] .vg-kri-panel--results,
+[data-vmix-theme='kri'] .vg-kri-panel--schedule {
     --kri-draw-lanes-offset-x: 0px;
     --kri-draw-lanes-offset-y: 0px;
 }
