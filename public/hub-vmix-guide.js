@@ -186,6 +186,31 @@ function hubUpdateVmixLinkCards() {
     });
 }
 
+function hubCurrentRegattaCode() {
+    return (
+        window.AltitudeHdHub?.getRegattaCode?.() ||
+        document.getElementById('hubRegattaCode')?.value ||
+        'mads2026'
+    );
+}
+
+/** Point regatta-aware dashboard cards (data-regatta-page) at the active code. */
+function hubUpdateRegattaLinkCards() {
+    const code = hubCurrentRegattaCode();
+    document.querySelectorAll('[data-regatta-page]').forEach((card) => {
+        const page = card.dataset.regattaPage;
+        if (!page) return;
+        const u = new URL(hubVmixBaseUrl(page));
+        u.searchParams.set('regatta', code);
+        card.href = u.href;
+    });
+}
+
+function hubRefreshRegattaLinks() {
+    hubUpdateVmixLinkCards();
+    hubUpdateRegattaLinkCards();
+}
+
 function hubBindVmixTriggerButtons() {
     const row = document.getElementById('hubVmixTriggerButtons');
     if (!row || row.dataset.bound === '1') return;
@@ -204,17 +229,24 @@ function hubBindVmixTriggerButtons() {
 
 function initHubVmixGuide() {
     hubRenderVmixGuide();
-    hubUpdateVmixLinkCards();
+    hubRefreshRegattaLinks();
     hubBindVmixTriggerButtons();
-    document.addEventListener('altitudehd:urls', hubRenderVmixGuide);
+    document.addEventListener('altitudehd:urls', () => {
+        hubRenderVmixGuide();
+        hubRefreshRegattaLinks();
+    });
     document.addEventListener('altitudehd:liverace', () => {
         hubRenderVmixGuide();
-        hubUpdateVmixLinkCards();
+        hubRefreshRegattaLinks();
     });
     const codeInput = document.getElementById('hubRegattaCode');
     if (codeInput) {
-        codeInput.addEventListener('input', hubRenderVmixGuide);
-        codeInput.addEventListener('change', hubRenderVmixGuide);
+        const onCode = () => {
+            hubRenderVmixGuide();
+            hubRefreshRegattaLinks();
+        };
+        codeInput.addEventListener('input', onCode);
+        codeInput.addEventListener('change', onCode);
     }
 }
 
