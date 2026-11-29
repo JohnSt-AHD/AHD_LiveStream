@@ -542,14 +542,112 @@ function vgLookupToken(map, token) {
     return token;
 }
 
+/** Normalize RowIT boat tokens to broadcast codes (2x, 4x-, 4x+, 8+). */
+function vgFormatBoatCode(token) {
+    const raw = String(token || '')
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .trim();
+    if (!raw) return '';
+    // Longer forms first so 4X- / 4X+ win over bare 4X / 4-
+    const m = raw.match(/^(8X?\+|8X-|8X|8\+|4X\+|4X-|4X|4\+|4-|2X-|2X|2-|1X)$/i);
+    if (!m) return raw;
+    return m[1].replace(/X/gi, 'x');
+}
+
+function vgIsBoatToken(token) {
+    return /^(8X?\+|8X-|8X|8\+|4X\+|4X-|4X|4\+|4-|2X-|2X|2-|1X)(\s*\([^)]*\))?$/i.test(
+        String(token || '').trim(),
+    );
+}
+
+function vgIsMastersToken(token) {
+    return /^(mst|masters?)$/i.test(String(token || '').trim());
+}
+
+function vgIsAgeBandToken(token) {
+    // Masters letter bands include ranges like A-C / D-F / G-M
+    return /^[A-M](?:-[A-M])?$/i.test(String(token || '').trim());
+}
+
+/**
+ * Expand RowIT event codes for on-air titles.
+ * e.g. "W Mst C 2X" → "Womens Masters C 2x"
+ */
 function vgExpandEventName(eventType, lookup) {
-    if (!lookup || !eventType) return eventType;
-    const parts = eventType.trim().split(/\s+/);
-    if (parts.length < 3) return eventType;
-    const g = vgLookupToken(lookup.gender, parts[0]);
-    const c = vgLookupToken(lookup.class, parts[1]);
-    const b = vgLookupToken(lookup.boat, parts[2]);
-    return `${g} ${c} ${b}`;
+    if (!eventType) return eventType;
+    const parts = String(eventType)
+        .replace(/\s*\([^)]*\)/g, '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .split(' ')
+        .filter(Boolean);
+    if (!parts.length) return eventType;
+
+    const genderOf = (tok) => (lookup ? vgLookupToken(lookup.gender, tok) : tok);
+    const classOf = (tok) => (lookup ? vgLookupToken(lookup.class, tok) : tok);
+
+    const mstIdx = parts.findIndex(vgIsMastersToken);
+    if (mstIdx >= 0) {
+        const g = genderOf(parts[0]);
+        let age = '';
+        let boat = '';
+        for (const part of parts.slice(mstIdx + 1)) {
+            if (vgIsBoatToken(part)) {
+                boat = vgFormatBoatCode(part);
+            } else if (!age) {
+                age = part;
+            }
+        }
+        if (!boat) {
+            const last = parts[parts.length - 1];
+            if (vgIsBoatToken(last)) boat = vgFormatBoatCode(last);
+        }
+        return [g, 'Masters', age, boat].filter(Boolean).join(' ');
+    }
+
+    // Masters novice codes: W MNv 4X+, Mx MNw 2X
+    if (parts.length >= 2 && /^(MNv|MNw)$/i.test(parts[1])) {
+        const g = genderOf(parts[0]);
+        const boatTok = parts.slice(2).find(vgIsBoatToken) || parts[parts.length - 1];
+        const boat = vgIsBoatToken(boatTok) ? vgFormatBoatCode(boatTok) : boatTok;
+        return [g, 'Masters Novice', boat].filter(Boolean).join(' ');
+    }
+
+    // Age-band masters without Mst: M A-C 2-, Mx G-M 2X
+    if (
+        parts.length >= 3 &&
+        vgIsAgeBandToken(parts[1]) &&
+        vgIsBoatToken(parts[parts.length - 1])
+    ) {
+        const g = genderOf(parts[0]);
+        return [g, 'Masters', parts[1], vgFormatBoatCode(parts[parts.length - 1])].join(' ');
+    }
+
+    if (parts.length >= 3) {
+        const g = genderOf(parts[0]);
+        const mid = parts
+            .slice(1, -1)
+            .map((part) => classOf(part))
+            .join(' ');
+        const last = parts[parts.length - 1];
+        const boat = vgIsBoatToken(last)
+            ? vgFormatBoatCode(last)
+            : lookup
+              ? vgLookupToken(lookup.boat, last)
+              : last;
+        return `${g} ${mid} ${boat}`.replace(/\s+/g, ' ').trim();
+    }
+
+    if (parts.length >= 2) {
+        const head = classOf(parts[0]);
+        const rest = parts
+            .slice(1)
+            .map((part) => (vgIsBoatToken(part) ? vgFormatBoatCode(part) : part))
+            .join(' ');
+        return `${head} ${rest}`.trim();
+    }
+
+    return eventType;
 }
 
 function vgParseClubCode(raw) {
@@ -3885,6 +3983,7 @@ function vgRenderDraw(layer, race) {
         }
         body.appendChild(list);
         panel.appendChild(body);
+        panel.appendChild(vgKriCreateLowerSponsorBox());
         shell.appendChild(panel);
         layer.appendChild(shell);
         return;

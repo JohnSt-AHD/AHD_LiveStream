@@ -2823,7 +2823,11 @@
     "Trn": "Tournament",
     "Chm": "Championship",
     "Uni": "University",
-    "UNv": "University Novice"
+    "UNv": "University Novice",
+    "Mst": "Masters",
+    "MNV": "Masters Novice",
+    "MNv": "Masters Novice",
+    "MNw": "Masters Novice"
   },
   "boat": {
     "1x": "Single",

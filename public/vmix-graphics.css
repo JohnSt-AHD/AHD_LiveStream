@@ -677,13 +677,14 @@ body.cv-clip-still .cv-clip-video {
     z-index: 1;
 }
 
-/* Draw: flush to left + bottom of the 1920×1080 stage; fixed height for 6–9 boats. */
+/* Draw: flush left + bottom; stretch toward top so 9 boats fill the panel. */
 [data-vmix-theme='kri'] .vg-kri-panel--draw {
     left: 0;
-    top: auto;
+    top: 48px;
     bottom: 0;
+    height: auto;
     border-radius: 0 22px 22px 0;
-    --kri-draw-lane-slot: 68px;
+    --kri-draw-lane-slot: 72px;
     --kri-draw-lane-slots: 9;
 }
 
@@ -793,6 +794,17 @@ body.cv-clip-still .cv-clip-video {
     height: 100%;
     object-fit: contain;
     display: block;
+}
+
+/* Draw race sponsor: pin to panel bottom-right, hang past the blue edge. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw > .vg-kri-lower-sponsor-box {
+    right: 0;
+    bottom: 28px;
+    width: 176px;
+    height: 112px;
+    min-height: 112px;
+    transform: translateX(42%);
+    z-index: 4;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--lower {
@@ -907,14 +919,23 @@ body.cv-clip-still .cv-clip-video {
     --kri-draw-lanes-offset-y: 0px;
 }
 
-/* Keep lane list in normal flow; fixed slot height so 6- and 9-boat draws match. */
+/* Keep 9 equal lane tracks so 6- and 9-boat draws share the tall panel. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-draw-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes,
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-draw-lanes {
     position: relative;
     inset: auto;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     overflow: visible;
-    height: calc(var(--kri-draw-lane-slots) * var(--kri-draw-lane-slot));
+    display: grid;
+    grid-template-rows: repeat(var(--kri-draw-lane-slots), minmax(0, 1fr));
+    height: auto;
     min-height: calc(var(--kri-draw-lane-slots) * var(--kri-draw-lane-slot));
 }
 
@@ -1058,8 +1079,25 @@ body.cv-clip-still .cv-clip-video {
     box-sizing: border-box;
 }
 
+/* Re-assert 9-track grid after the generic .vg-kri-lanes flex rule. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes,
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-draw-lanes {
+    display: grid;
+    grid-template-rows: repeat(var(--kri-draw-lane-slots), minmax(0, 1fr));
+    flex-direction: unset;
+}
+
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes .vg-lane,
-[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes .vg-lane--draw,
+[data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes .vg-lane--draw {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    width: fit-content;
+    min-height: 0;
+    height: 100%;
+}
+
 [data-vmix-theme='kri'] .vg-kri-panel--results .vg-kri-draw-body .vg-kri-lanes .vg-lane {
     display: flex;
     flex-direction: row;
