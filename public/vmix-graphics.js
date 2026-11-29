@@ -107,6 +107,8 @@ function vgResolveGraphicAlias(raw) {
 const VG_HOLD_MS = 3000;
 const VG_OUTRO_MS = 3000;
 const VG_KRI_FADE_MS = 1500;
+const VG_KRI_LANE_STAGGER_MS = 500;
+const VG_KRI_LANE_FADE_MS = 1100;
 const VG_MILFORD_FADE_MS = 500;
 const VG_KARAPIRO_FADE_MS = 700;
 
@@ -1597,11 +1599,27 @@ function vgMergePlaybackProfile(graphic, base) {
     return out;
 }
 
+/** KRI draw/results: reverse lane cascade duration (last row leaves first). */
+function vgGetKriLaneCascadeOutroMs(graphic) {
+    const layer = vgGetLayerEl();
+    const lanes = layer
+        ? layer.querySelectorAll('.vg-kri-lanes .vg-lane')
+        : [];
+    const n = Math.max(1, lanes.length);
+    const chromeDelay = (n - 1) * VG_KRI_LANE_STAGGER_MS;
+    return chromeDelay + Math.max(VG_KRI_LANE_FADE_MS, VG_KRI_FADE_MS);
+}
+
 function vgGetOutroFadeMs(graphic) {
     const custom = vgGetLayoutPlayback(graphic);
     const n = custom?.outroMs;
     if (Number.isFinite(n) && n > 0) return n;
     if (vgIsKarapiroTheme()) return VG_KARAPIRO_FADE_MS;
+    if (vgIsKriTheme()) {
+        const g = graphic || vgPlayback.graphic;
+        if (g === 'draw' || g === 'results') return vgGetKriLaneCascadeOutroMs(g);
+        return VG_KRI_FADE_MS;
+    }
     return VG_MILFORD_FADE_MS;
 }
 
@@ -1690,6 +1708,7 @@ function vgShowTextLayer(visible, opts = {}) {
     }
     layer.classList.add('vg-layer--visible');
     layer.classList.remove('vg-layer--fade-in', 'vg-layer--fade-out');
+    layer.style.removeProperty('--vg-kri-outro-chrome-delay');
 }
 
 function vgStartKriOutroFade() {
@@ -1700,6 +1719,21 @@ function vgStartKriOutroFade() {
         bg.classList.add('vg-bg--fade-out');
     }
     if (layer) {
+        const lanes = layer.querySelectorAll('.vg-kri-lanes .vg-lane');
+        const n = lanes.length;
+        const chromeDelaySec =
+            n > 0 ? ((n - 1) * VG_KRI_LANE_STAGGER_MS) / 1000 : 0;
+        if (
+            layer.classList.contains('vg-layer--draw') ||
+            layer.classList.contains('vg-layer--results')
+        ) {
+            layer.style.setProperty(
+                '--vg-kri-outro-chrome-delay',
+                `${chromeDelaySec}s`,
+            );
+        } else {
+            layer.style.removeProperty('--vg-kri-outro-chrome-delay');
+        }
         layer.classList.remove('vg-layer--fade-in');
         layer.classList.add('vg-layer--fade-out');
     }
@@ -2276,7 +2310,10 @@ function vgResetToIdle() {
     vgResetBackground();
     vgUpdateBgGraphicClass();
     const layer = vgGetLayerEl();
-    if (layer) layer.replaceChildren();
+    if (layer) {
+        layer.style.removeProperty('--vg-kri-outro-chrome-delay');
+        layer.replaceChildren();
+    }
 }
 
 function vgPostRaceCue(graphic) {

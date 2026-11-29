@@ -677,12 +677,14 @@ body.cv-clip-still .cv-clip-video {
     z-index: 1;
 }
 
-/* Draw: flush to left + bottom of the 1920×1080 stage; height follows content. */
+/* Draw: flush to left + bottom of the 1920×1080 stage; fixed height for 6–9 boats. */
 [data-vmix-theme='kri'] .vg-kri-panel--draw {
     left: 0;
     top: auto;
     bottom: 0;
     border-radius: 0 22px 22px 0;
+    --kri-draw-lane-slot: 68px;
+    --kri-draw-lane-slots: 9;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--title {
@@ -905,14 +907,15 @@ body.cv-clip-still .cv-clip-video {
     --kri-draw-lanes-offset-y: 0px;
 }
 
-/* Keep lane list in normal flow so content-sized flush panel wraps all rows. */
+/* Keep lane list in normal flow; fixed slot height so 6- and 9-boat draws match. */
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-lanes,
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-draw-lanes {
     position: relative;
     inset: auto;
     flex: 0 0 auto;
     overflow: visible;
-    min-height: 0;
+    height: calc(var(--kri-draw-lane-slots) * var(--kri-draw-lane-slot));
+    min-height: calc(var(--kri-draw-lane-slots) * var(--kri-draw-lane-slot));
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--draw .vg-kri-cols,
@@ -1326,6 +1329,82 @@ body.cv-clip-still .cv-clip-video {
 [data-vmix-theme='kri'] .vg-layer--draw.vg-layer--visible.vg-layer--fade-in .vg-kri-lanes .vg-lane:nth-child(10),
 [data-vmix-theme='kri'] .vg-layer--results.vg-layer--visible.vg-layer--fade-in .vg-kri-lanes .vg-lane:nth-child(10) {
     animation-delay: 5s;
+}
+
+/*
+ * KRI draw/results outro: reverse of lane intro cascade.
+ * Last row (e.g. lane 9) leaves first; panel/logo follow after.
+ */
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--draw.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--results.vg-layer--fade-out {
+    animation: none;
+    opacity: 1;
+    visibility: visible;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane,
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane {
+    opacity: 1;
+    animation: vg-kri-fade-out 1.1s ease-out forwards;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(1),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(1) {
+    animation-delay: 0s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(2),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(2) {
+    animation-delay: 0.5s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(3),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(3) {
+    animation-delay: 1s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(4),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(4) {
+    animation-delay: 1.5s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(5),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(5) {
+    animation-delay: 2s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(6),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(6) {
+    animation-delay: 2.5s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(7),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(7) {
+    animation-delay: 3s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(8),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(8) {
+    animation-delay: 3.5s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(9),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(9) {
+    animation-delay: 4s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(10),
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-lanes .vg-lane:nth-last-child(10) {
+    animation-delay: 4.5s;
+}
+
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-panel,
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-panel,
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--fade-out .vg-kri-logo,
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--fade-out .vg-kri-logo {
+    opacity: 1;
+    animation: vg-kri-fade-out 1.5s ease-out forwards;
+    animation-delay: var(--vg-kri-outro-chrome-delay, 0s);
 }
 
 /* Title */
