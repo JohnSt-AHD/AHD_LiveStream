@@ -30,12 +30,14 @@ const MONTHS = {
     dec: 11,
 };
 
-const ROLE_LABELS = {
-    prev2: '2 ago',
-    prev1: 'Previous',
-    current: 'Current',
-    next1: 'Next',
-    next2: 'Upcoming',
+const DAYSHEET_WINDOW = 6;
+const DAYSHEET_UPCOMING = 2;
+
+const STATUS_LABEL = {
+    upcoming: 'Upcoming',
+    live: 'On the course',
+    finished: 'Finished',
+    results: 'Results available',
 };
 
 function parseCsvLine(line) {
@@ -140,12 +142,19 @@ function formatRaceTime(d) {
     });
 }
 
+function headerColumnIndex(headerCols, name) {
+    if (!headerCols) return -1;
+    const want = name.toLowerCase();
+    return headerCols.findIndex((h) => (h || '').trim().toLowerCase() === want);
+}
+
 function parseDaysheetCsv(text) {
     const lines = text.split(/\r?\n/);
     const races = [];
     let dayDate = null;
     let dayLabel = '';
     let headerCols = null;
+    let progressionIdx = -1;
 
     for (const line of lines) {
         const trimmed = line.trim();
@@ -155,12 +164,14 @@ function parseDaysheetCsv(text) {
             dayLabel = trimmed;
             dayDate = parseDayHeader(trimmed);
             headerCols = null;
+            progressionIdx = -1;
             continue;
         }
 
         if (!dayDate) continue;
         if (/^Race,/i.test(trimmed)) {
             headerCols = parseCsvLine(trimmed);
+            progressionIdx = headerColumnIndex(headerCols, 'progression');
             continue;
         }
 
@@ -181,6 +192,8 @@ function parseDaysheetCsv(text) {
             eventName: cols[3].trim(),
             round: cols[4].trim(),
             division: cols[5] ? cols[5].trim() : '',
+            progression:
+                progressionIdx >= 0 ? (cols[progressionIdx] || '').trim() : '',
             lanes: parseLanes(cols, headerCols),
             dayLabel,
         });
@@ -236,7 +249,7 @@ function parseResultPlacings(cols) {
         const place = parseInt(cols[i], 10);
         const competitor = cols[i + 1].trim();
         const time = cols[i + 2].trim();
-        if (!Number.isFinite(place) || place < 1 || place > 3 || !competitor) {
+        if (!Number.isFinite(place) || place < 1 || !competitor) {
             continue;
         }
         placings.push({ place, competitor, time });
@@ -308,6 +321,37 @@ function racesOnDate(races, date) {
     return races.filter((r) => formatYmd(r.startAt) === ymd);
 }
 
+/** One daysheet race can be several event rows (same race label and start). */
+function groupDayRaces(dayRaces) {
+    const groups = [];
+    const byKey = new Map();
+    dayRaces.forEach((race, index) => {
+        const key = race.race;
+        let group = byKey.get(key);
+        if (!group) {
+            group = {
+                key,
+                race: race.race,
+                raceNum: race.raceNum,
+                startAt: race.startAt,
+                events: [],
+                firstIndex: index,
+            };
+            byKey.set(key, group);
+            groups.push(group);
+        }
+        group.events.push(race);
+        if (race.startAt < group.startAt) group.startAt = race.startAt;
+    });
+    return groups;
+}
+
+/**
+ * Six races: the next two still to start, and the current / finished races
+ * before them. At the start or end of the day the window still fills to six
+ * when that many races exist.
+ * currentIndex stays an index into the flat day-race list.
+ */
 function findRaceWindow(dayRaces, effectiveNow) {
     if (!dayRaces.length) {
         return { currentIndex: -1, slots: [] };
@@ -319,30 +363,56 @@ function findRaceWindow(dayRaces, effectiveNow) {
         else break;
     }
 
-    const indices =
-        currentIndex < 0
-            ? {
-                  prev2: -1,
-                  prev1: -1,
-                  current: -1,
-                  next1: 0,
-                  next2: 1,
-              }
-            : {
-                  prev2: currentIndex - 2,
-                  prev1: currentIndex - 1,
-                  current: currentIndex,
-                  next1: currentIndex + 1,
-                  next2: currentIndex + 2,
-              };
+    const groups = groupDayRaces(dayRaces);
+    const firstUpcoming = groups.findIndex((g) => g.startAt > effectiveNow);
 
-    const slots = Object.entries(indices).map(([role, index]) => ({
-        role,
-        race:
-            index >= 0 && index < dayRaces.length ? dayRaces[index] : null,
+    let start;
+    let end;
+    if (firstUpcoming < 0) {
+        start = Math.max(0, groups.length - DAYSHEET_WINDOW);
+        end = groups.length;
+    } else if (firstUpcoming === 0) {
+        start = 0;
+        end = Math.min(DAYSHEET_WINDOW, groups.length);
+    } else {
+        const upcomingCount = Math.min(
+            DAYSHEET_UPCOMING,
+            groups.length - firstUpcoming,
+        );
+        const pastCount = DAYSHEET_WINDOW - upcomingCount;
+        start = Math.max(0, firstUpcoming - pastCount);
+        end = Math.min(groups.length, start + DAYSHEET_WINDOW);
+        if (end - start < DAYSHEET_WINDOW && start > 0) {
+            start = Math.max(0, end - DAYSHEET_WINDOW);
+        }
+    }
+
+    const slots = groups.slice(start, end).map((group) => ({
+        group,
+        race: group.events[0],
     }));
 
     return { currentIndex, slots };
+}
+
+function daysheetStatus(group, effectiveNow, liveKey, results) {
+    if (raceHasPublishedResults(results, group.raceNum)) return 'results';
+    if (group.startAt > effectiveNow) return 'upcoming';
+    if (liveKey && group.key === liveKey) return 'live';
+    return 'finished';
+}
+
+function raceLabelMatches(raceLabel, selected) {
+    const label = String(raceLabel || '').trim();
+    const sel = String(selected || '').trim();
+    if (!label || !sel) return false;
+    if (label === sel) return true;
+    const num = parseInt(sel, 10);
+    const rowNum = parseInt(label, 10);
+    if (!Number.isFinite(num) || rowNum !== num) return false;
+    const letter = sel.match(/\(([A-Za-z])\)/i)?.[1]?.toUpperCase();
+    if (letter) return label.toUpperCase().includes(`(${letter})`);
+    return true;
 }
 
 /** True when RowIT results CSV has a published row for this race number. */
@@ -449,7 +519,7 @@ function getCsvUrl(id) {
     if (window.AltitudeHdHub && typeof window.AltitudeHdHub.getCsvUrl === 'function') {
         return window.AltitudeHdHub.getCsvUrl(id);
     }
-    const code = window.AltitudeHdHub?.getRegattaCode?.() || 'nzmm2026';
+    const code = window.AltitudeHdHub?.getRegattaCode?.() || 'wktc2026r2';
     const defaults = {
         daysheet: `https://l.rowit.nz/altitude/${code}/daysheet.csv`,
         results: `https://l.rowit.nz/altitude/${code}/results.csv`,
@@ -466,148 +536,195 @@ const boardState = {
     loading: false,
 };
 
-function renderPlacingsList(placings) {
-    const ol = document.createElement('ol');
-    ol.className = 'hub-race-placings';
-    ol.setAttribute('aria-label', 'Top three results');
-
-    for (const p of placings) {
-        const item = document.createElement('li');
-        item.className = 'hub-race-placing';
-
-        const place = document.createElement('span');
-        place.className = 'hub-race-placing-pos';
-        place.textContent = String(p.place);
-
-        const crew = document.createElement('span');
-        crew.className = 'hub-race-placing-crew';
-        crew.textContent = p.competitor;
-
-        const time = document.createElement('span');
-        time.className = 'hub-race-placing-time';
-        time.textContent = p.time || '—';
-
-        item.appendChild(place);
-        item.appendChild(crew);
-        item.appendChild(time);
-        ol.appendChild(item);
-    }
-
-    return ol;
-}
-
-function renderLaneDraw(lanes) {
-    const wrap = document.createElement('div');
-    wrap.className = 'hub-lane-draw';
-    wrap.setAttribute('aria-label', 'Lane draw');
-
-    const grid = document.createElement('div');
-    grid.className = 'hub-lane-grid';
-
-    for (const { lane, crew } of lanes) {
-        const chip = document.createElement('span');
-        chip.className = crew ? 'hub-lane' : 'hub-lane hub-lane--empty';
-
-        const num = document.createElement('span');
-        num.className = 'hub-lane-n';
-        num.textContent = String(lane);
-        chip.appendChild(num);
-
-        const name = document.createElement('span');
-        name.className = 'hub-lane-crew';
-        name.textContent = crew || '—';
-        chip.appendChild(name);
-
-        grid.appendChild(chip);
-    }
-
-    wrap.appendChild(grid);
-    return wrap;
-}
-
-function renderRaceRow(slot, resultForRace) {
-    const li = document.createElement('li');
-    li.className = `hub-race-row hub-race-row--${slot.role}`;
-    if (slot.role === 'current' && slot.race) {
-        li.classList.add('hub-race-row--highlight');
-    }
-
-    const tag = document.createElement('span');
-    tag.className = 'hub-race-tag';
-    tag.textContent = ROLE_LABELS[slot.role] || slot.role;
-
-    const content = document.createElement('div');
-    content.className = 'hub-race-content';
-
-    if (!slot.race) {
-        const empty = document.createElement('span');
-        empty.className = 'hub-race-empty';
-        empty.textContent = '—';
-        content.appendChild(empty);
-    } else {
-        const r = slot.race;
-        const body = document.createElement('div');
-        body.className = 'hub-race-body';
-
-        const time = document.createElement('span');
-        time.className = 'hub-race-time';
-        time.textContent = formatRaceTime(r.startAt);
-
-        const main = document.createElement('span');
-        main.className = 'hub-race-main';
-
-        const head = document.createElement('span');
-        const strong = document.createElement('strong');
-        strong.textContent = `Race ${r.race}`;
-        head.appendChild(strong);
-        head.appendChild(document.createTextNode(` · Event ${r.eventNum}`));
-
-        const eventEl = document.createElement('span');
-        eventEl.className = 'hub-race-event';
-        eventEl.textContent = r.eventName;
-
-        const meta = document.createElement('span');
-        meta.className = 'hub-race-meta';
-        meta.textContent = r.division
-            ? `${r.round} · Div ${r.division}`
-            : r.round;
-
-        main.appendChild(head);
-        main.appendChild(eventEl);
-        main.appendChild(meta);
-
-        body.appendChild(time);
-        body.appendChild(main);
-
-        if (resultForRace && resultForRace.status) {
-            const badge = document.createElement('span');
-            badge.className = 'hub-race-result';
-            badge.textContent = resultForRace.status;
-            badge.title = 'Result status';
-            body.appendChild(badge);
+function maxLaneInSlots(slots) {
+    let max = 0;
+    for (const slot of slots) {
+        for (const event of slot.group.events) {
+            for (const lane of event.lanes || []) {
+                if (lane && lane.crew && lane.lane > max) max = lane.lane;
+            }
         }
+    }
+    return max;
+}
 
-        content.appendChild(body);
+function windowHasProgression(slots) {
+    return slots.some((slot) =>
+        slot.group.events.some((event) => event.progression),
+    );
+}
 
-        const hasLanes = r.lanes && r.lanes.length > 0;
-        const hasPlacings =
-            resultForRace && resultForRace.placings?.length > 0;
-        if (hasLanes || hasPlacings) {
-            const extras = document.createElement('div');
-            extras.className = 'hub-race-extras';
-            if (hasLanes) extras.appendChild(renderLaneDraw(r.lanes));
-            if (hasPlacings) {
-                extras.appendChild(
-                    renderPlacingsList(resultForRace.placings),
+function laneCrewMap(event) {
+    const map = new Map();
+    for (const lane of event.lanes || []) {
+        if (lane && lane.lane && lane.crew) map.set(lane.lane, lane.crew);
+    }
+    return map;
+}
+
+function formatResultLine(result) {
+    if (!result) return '—';
+    const places = (result.placings || [])
+        .map((p) => `${p.place} ${p.competitor}${p.time ? ` ${p.time}` : ''}`)
+        .join(' · ');
+    if (result.status && places) return `${result.status} · ${places}`;
+    return result.status || places || '—';
+}
+
+function sheetCell(tag, className, text, attrs) {
+    const cell = document.createElement(tag);
+    if (className) cell.className = className;
+    if (text != null && text !== '') cell.textContent = text;
+    if (attrs) {
+        for (const [key, value] of Object.entries(attrs)) {
+            if (value != null && value !== '') cell.setAttribute(key, value);
+        }
+    }
+    return cell;
+}
+
+function renderDaysheetTable(slots, results, effectiveNow, liveKey) {
+    const maxLane = maxLaneInSlots(slots);
+    const showProg = windowHasProgression(slots);
+    const table = document.createElement('table');
+    table.className = 'hub-daysheet';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const headers = ['Race', 'Time', 'Event', 'Event name', 'Round', 'Div'];
+    if (showProg) headers.push('Prog');
+    for (let lane = 1; lane <= maxLane; lane++) headers.push(String(lane));
+    headers.push('Result');
+    for (const label of headers) {
+        headRow.appendChild(sheetCell('th', '', label, { scope: 'col' }));
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const slot of slots) {
+        const group = slot.group;
+        const status = daysheetStatus(group, effectiveNow, liveKey, results);
+        const result = results.get(group.raceNum) || null;
+        const resultText = formatResultLine(result);
+        const span = String(group.events.length);
+        const statusLabel = STATUS_LABEL[status] || status;
+
+        group.events.forEach((event, index) => {
+            const tr = document.createElement('tr');
+            tr.className = `hub-daysheet-row is-${status}`;
+            tr.dataset.race = group.race;
+            tr.tabIndex = 0;
+            tr.setAttribute('role', 'button');
+            tr.setAttribute(
+                'aria-label',
+                `Race ${group.race}, ${statusLabel}. ${event.eventName}. Select for graphics`,
+            );
+            tr.setAttribute('aria-pressed', 'false');
+
+            if (index === 0) {
+                const raceCell = sheetCell(
+                    'td',
+                    'hub-daysheet-racecell',
+                    group.race,
+                    { rowspan: span },
+                );
+                const badge = document.createElement('span');
+                badge.className = 'hub-daysheet-graphics';
+                badge.textContent = 'Graphics';
+                raceCell.appendChild(badge);
+                tr.appendChild(raceCell);
+                tr.appendChild(
+                    sheetCell('td', 'hub-daysheet-time', formatRaceTime(group.startAt), {
+                        rowspan: span,
+                    }),
                 );
             }
-            content.appendChild(extras);
-        }
+
+            tr.appendChild(sheetCell('td', '', event.eventNum));
+            tr.appendChild(sheetCell('td', 'hub-daysheet-event', event.eventName));
+            tr.appendChild(sheetCell('td', '', event.round));
+            tr.appendChild(sheetCell('td', '', event.division || ''));
+            if (showProg) {
+                tr.appendChild(sheetCell('td', 'hub-daysheet-prog', event.progression || ''));
+            }
+
+            const crews = laneCrewMap(event);
+            for (let lane = 1; lane <= maxLane; lane++) {
+                const crew = crews.get(lane) || '';
+                tr.appendChild(
+                    sheetCell('td', crew ? 'hub-daysheet-lane' : 'hub-daysheet-lane is-empty', crew, {
+                        title: crew,
+                    }),
+                );
+            }
+
+            if (index === 0) {
+                tr.appendChild(
+                    sheetCell('td', 'hub-daysheet-result', resultText, {
+                        rowspan: span,
+                    }),
+                );
+            }
+
+            tbody.appendChild(tr);
+        });
+    }
+    table.appendChild(tbody);
+    return table;
+}
+
+function graphicRaceId() {
+    return window.AltitudeHdLiveRace?.getLiveRace?.() || '';
+}
+
+function syncGraphicSelection() {
+    const board = document.getElementById('hubRaceBoard');
+    const selected = graphicRaceId();
+    if (board) {
+        board.querySelectorAll('[data-race]').forEach((row) => {
+            const on = raceLabelMatches(row.dataset.race, selected);
+            row.classList.toggle('is-graphics', on);
+            row.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
     }
 
-    li.appendChild(tag);
-    li.appendChild(content);
-    return li;
+    const status = document.getElementById('hubScheduleStatus');
+    const base = status?.dataset.base;
+    if (!status || base == null) return;
+    const rows = board ? [...board.querySelectorAll('[data-race]')] : [];
+    const shown = rows.some((row) => raceLabelMatches(row.dataset.race, selected));
+    status.textContent =
+        selected && rows.length && !shown
+            ? `${base} · Graphics on race ${selected} (outside this window)`
+            : base;
+}
+
+function selectGraphicRace(race) {
+    if (!race) return;
+    if (window.AltitudeHdLiveRace?.setLiveRace) {
+        window.AltitudeHdLiveRace.setLiveRace(race);
+    }
+    syncGraphicSelection();
+}
+
+function bindDaysheetSelection() {
+    const board = document.getElementById('hubRaceBoard');
+    if (!board || board.dataset.selectBound === '1') return;
+    board.dataset.selectBound = '1';
+
+    board.addEventListener('click', (event) => {
+        const row = event.target.closest('[data-race]');
+        if (!row || !board.contains(row)) return;
+        selectGraphicRace(row.dataset.race);
+    });
+    board.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const row = event.target.closest('[data-race]');
+        if (!row || !board.contains(row)) return;
+        event.preventDefault();
+        selectGraphicRace(row.dataset.race);
+    });
 }
 
 function updateClockDisplay(effectiveNow) {
@@ -646,13 +763,18 @@ function renderBoard() {
 
     const dayRaces = racesOnDate(boardState.races, effectiveNow);
     const { currentIndex, slots } = findRaceWindow(dayRaces, effectiveNow);
+    const liveKey = currentIndex >= 0 ? dayRaces[currentIndex].race : '';
 
     list.replaceChildren();
-    for (const slot of slots) {
-        const result = slot.race
-            ? boardState.results.get(slot.race.raceNum)
-            : null;
-        list.appendChild(renderRaceRow(slot, result));
+    if (slots.length) {
+        list.appendChild(
+            renderDaysheetTable(
+                slots,
+                boardState.results,
+                effectiveNow,
+                liveKey,
+            ),
+        );
     }
 
     if (status) {
@@ -677,6 +799,7 @@ function renderBoard() {
                 : ' · lane draw when daysheet publishes';
             status.textContent = `${day} · ${dayRaces.length} races · ${cur}${laneNote}`;
         }
+        status.dataset.base = status.textContent;
     }
 
     document.dispatchEvent(
@@ -695,6 +818,8 @@ function renderBoard() {
             },
         }),
     );
+
+    syncGraphicSelection();
 }
 
 async function reloadData() {
@@ -757,7 +882,7 @@ function syncFixedInputsDisabled() {
 async function isCsvPollLiveDay() {
     const archive = window.RegattaCsvArchive;
     if (!archive?.isLiveCsvPollDay) return true;
-    const code = window.AltitudeHdHub?.getRegattaCode?.() || 'nzmm2026';
+    const code = window.AltitudeHdHub?.getRegattaCode?.() || 'wktc2026r2';
     return archive.isLiveCsvPollDay(code);
 }
 
@@ -822,8 +947,11 @@ function initRegattaBoard() {
     section.dataset.bound = '1';
 
     bindClockControls();
+    bindDaysheetSelection();
     setupTickTimer();
     setupRefreshTimer();
+
+    document.addEventListener('altitudehd:liverace', () => syncGraphicSelection());
 
     document.addEventListener('altitudehd:urls', () => reloadData());
     reloadData();

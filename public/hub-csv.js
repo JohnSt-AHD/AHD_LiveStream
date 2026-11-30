@@ -9,7 +9,8 @@ const ROWIT_ALTITUDE_BASES = [
     'https://l.rowit.nz/altitude',
     'https://rowit.nz/altitude',
 ];
-const DEFAULT_REGATTA_CODE = 'nzmm2026';
+const DEFAULT_REGATTA_CODE = 'wktc2026r2';
+const RETIRED_REGATTA_DEFAULTS = new Set(['mads2026', 'nzmm2026']);
 const CSV_POLL_INTERVAL_MS = 60_000;
 
 const CSV_FIELDS = [
@@ -57,7 +58,7 @@ function loadRegattaCode() {
         const raw = localStorage.getItem(LS_REGATTA_CODE);
         if (raw) {
             const c = normalizeRegattaCode(raw);
-            if (c && c !== 'mads2026') return c;
+            if (c && !RETIRED_REGATTA_DEFAULTS.has(c)) return c;
         }
     } catch {
         /* ignore */
@@ -67,7 +68,7 @@ function loadRegattaCode() {
         if (saved && typeof saved === 'object') {
             for (const f of CSV_FIELDS) {
                 const fromUrl = extractCodeFromUrl(saved[f.id]);
-                if (fromUrl) return fromUrl;
+                if (fromUrl && !RETIRED_REGATTA_DEFAULTS.has(fromUrl)) return fromUrl;
             }
         }
     } catch {
@@ -83,7 +84,9 @@ function isCsvLike(text) {
     if (t.length < 20 || !t.includes(',')) return false;
     if (/^<!doctype html/i.test(t) || /<html[\s>]/i.test(t)) return false;
     if (/nothing published/i.test(t)) return false;
-    return /event|race|day |competitor|lane_/i.test(t);
+    if (/event|race|day |competitor|lane_/i.test(t)) return true;
+    // results.csv has no header. A race row looks like: 1,1P,e,1,"",Official,1,CAMC 1,4:34.40
+    return /(?:^|\n)\s*\d+\s*,[^\n]*\b(?:official|provisional|unofficial)\b/i.test(t);
 }
 
 function localCsvPath(code, fileId) {
@@ -126,10 +129,12 @@ function getCsvUrl(id) {
 }
 
 function updateCsvTitle(code) {
-    const title = document.getElementById('hub-csv-title');
+    const title =
+        document.getElementById('hub-schedule-title') ||
+        document.getElementById('hub-csv-title');
     if (!title) return;
     const c = normalizeRegattaCode(code);
-    title.textContent = c ? `RowIT CSV data (${c.toUpperCase()})` : 'RowIT CSV data';
+    title.textContent = c ? `Live graphics (${c.toUpperCase()})` : 'Live graphics';
 }
 
 function setStatus(row, state, message) {
@@ -514,7 +519,7 @@ function initHubCsv() {
     if (!list || list.dataset.bound === '1') return;
     list.dataset.bound = '1';
 
-    const code = loadRegattaCode();
+    const code = saveRegattaCode(loadRegattaCode());
     if (codeInput) {
         codeInput.value = code;
     }

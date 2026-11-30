@@ -93,12 +93,12 @@ async function pushLiveRaceToCv(race, { source = 'hub' } = {}) {
     const regatta =
         window.AltitudeHdHub?.getRegattaCode?.() ||
         localStorage.getItem('altitudeHdRegattaCode_v1') ||
-        'nzmm2026';
+        'wktc2026r2';
     const boatCount = boatCountForRace(race);
     const body = {
         cloud: {
             live_race: String(race),
-            regatta: String(regatta).trim().toLowerCase() || 'nzmm2026',
+            regatta: String(regatta).trim().toLowerCase() || 'wktc2026r2',
             race_source: source,
             lane_map: [],
         },
@@ -323,7 +323,7 @@ function syncLiveRaceUi() {
             meta.textContent = 'Race not found on daysheet — check number or reload schedule.';
         } else {
             meta.textContent =
-                'Load daysheet in Setup to step through races with + / −.';
+                'Load the daysheet to step through races with + / −.';
         }
     }
     syncAutoUi();

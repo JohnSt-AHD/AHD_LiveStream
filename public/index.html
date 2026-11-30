@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Altitude HD</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="hub.css">
+    <link rel="stylesheet" href="hub.css?v=4">
     <link rel="stylesheet" href="hub-map-refresh.css">
     <link rel="stylesheet" href="tracker-source-bar.css">
-    <link rel="stylesheet" href="hub-landing.css?v=18">
+    <link rel="stylesheet" href="hub-landing.css?v=19">
 </head>
 <body class="hub-page">
     <header class="hub-topbar">
@@ -65,32 +65,94 @@
         <div class="hub-hero-copy">
             <h1>Live graphics and safety for New Zealand rowing</h1>
             <div class="hub-hero-actions">
-                <button type="button" class="hub-pill hub-pill--solid" data-hub-role="broadcast" data-hub-scroll="hubLiveRacePanel">Open live race</button>
-                <button type="button" class="hub-pill hub-pill--ghost" data-hub-role="broadcast" data-hub-scroll="hub-vmix-title">vMix overlays</button>
+                <button type="button" class="hub-pill hub-pill--solid" data-hub-role="broadcast" data-hub-scroll="hubScheduleSection">Open live race</button>
+                <button type="button" class="hub-pill hub-pill--ghost" data-hub-role="broadcast" data-hub-scroll="hubScheduleSection">vMix overlays</button>
                 <a class="hub-pill hub-pill--ghost" href="race-day-record.html">Race-day recorder</a>
+                <a class="hub-pill hub-pill--ghost" href="ndi-health.html">NDI health</a>
             </div>
         </div>
     </section>
 
     <div class="hub-wrap" id="hubTools">
         <div class="hub-view is-active" data-hub-view="broadcast" id="hubViewBroadcast">
-            <section class="hub-panel hub-panel--vmix" aria-labelledby="hub-vmix-title">
+            <section class="hub-panel hub-panel--schedule hub-daysheet-box" id="hubScheduleSection" aria-labelledby="hub-schedule-title">
                 <div class="hub-section-title-row">
-                    <h2 id="hub-vmix-title" class="hub-section-title">vMix overlays</h2>
-                    <button type="button" class="info-tip-btn" data-info-tip="vmix" aria-expanded="false" aria-controls="info-tip-vmix" title="About vMix overlays" aria-label="About vMix overlays">i</button>
+                    <h2 id="hub-schedule-title" class="hub-section-title">Live graphics</h2>
+                    <button type="button" class="info-tip-btn" data-info-tip="vmix" aria-expanded="false" aria-controls="info-tip-vmix" title="About live graphics" aria-label="About live graphics">i</button>
                 </div>
+                <p class="hub-schedule-lead">One race for the stream. Click a row, or use + / −, and the draw, lower third, results, and CV laptop follow it. Amber is upcoming, green is on the course, grey is finished, and purple means results are in.</p>
                 <div class="info-tip-panel" id="info-tip-vmix" hidden>
-                    <p>Transparent 1920×1080 graphics for vMix Web Browser inputs. Data comes from RowIT CSV feeds and <code>AHD_lookup</code> (club logos, event names). Set the regatta code in <strong>Setup</strong> — overlays use the same code via <code>?regatta=</code> or this page’s saved value. On race day, open this hub from <code>http://localhost:3000</code> and paste the card URLs into vMix.</p>
+                    <p>Transparent 1920×1080 graphics for vMix Web Browser inputs. Data comes from RowIT CSV feeds and <code>AHD_lookup</code> (club logos, event names). The regatta code in this panel is what the overlays use, via <code>?regatta=</code> or this page’s saved value. On race day, open this hub from <code>http://localhost:3000</code> and paste the card URLs into vMix.</p>
                     <p>In vMix, focus the Milford browser input: <code>d</code>/<code>l</code>/<code>r</code>/<code>t</code> play in, <code>w</code> leader (logo + crew + lane), <code>j</code> CV leaderboard (polls CV laptop <code>/api/race</code>), <code>h</code> CV crew tags (logo + short name on each boat from CV/drone), <code>g</code> race tracker (CrewSight barge GPS — pace + 0–2000 m orange dot), <code>o</code> out (reverse), <code>c</code> clear. Hub buttons send the same triggers to open overlay tabs. Use <strong>vmix-rnz-milford.html</strong> for regatta graphics. Configure the barge device on the fleet map first. Preview leader: <a href="vmix-rnz-milford-leader-preview.html">vmix-rnz-milford-leader-preview.html</a> (<code>?dev=1</code> to edit). Preview CV board: <a href="vmix-rnz-milford-cvboard-preview.html">vmix-rnz-milford-cvboard-preview.html</a>. Preview crew tags: <a href="vmix-rnz-milford-crew-tags-preview.html">vmix-rnz-milford-crew-tags-preview.html</a>. Preview tracker: <a href="vmix-rnz-milford-tracker-preview.html">vmix-rnz-milford-tracker-preview.html</a>.</p>
                 </div>
 
+                <div class="hub-daysheet-codebar">
+                    <label class="hub-regatta-code-field">
+                        <span class="hub-regatta-code-label">Regatta code</span>
+                        <input
+                            type="text"
+                            id="hubRegattaCode"
+                            class="hub-regatta-code-input"
+                            value=""
+                            placeholder="e.g. wktc2026r2"
+                            spellcheck="false"
+                            autocomplete="off"
+                            autocapitalize="off"
+                        >
+                    </label>
+                    <p class="hub-csv-base-preview" id="hubCsvBasePreview">https://l.rowit.nz/altitude/…/</p>
+                    <div class="hub-csv-actions">
+                        <label class="hub-csv-poll-toggle">
+                            <input type="checkbox" id="hubCsvPollToggle">
+                            <span>Auto-poll every 60s on race days</span>
+                        </label>
+                        <span class="hub-csv-poll-label" id="hubCsvPollLabel">Auto-poll OFF</span>
+                        <button type="button" class="hub-btn" id="hubCsvCheckAll">Check all links</button>
+                        <button type="button" class="hub-btn hub-btn--primary" id="hubResultsRefresh">Update results now</button>
+                    </div>
+                </div>
+
+                <details class="hub-daysheet-feeds">
+                    <summary>RowIT feeds</summary>
+                    <ul id="hubCsvList" class="hub-csv-list"></ul>
+                    <p class="hub-csv-cache" id="hubRowitCacheStatus">Local copies download on first load. 1-min RowIT refresh runs on race days only.</p>
+                </details>
+
+                <div class="hub-clock-panel">
+                    <fieldset class="hub-clock-fieldset">
+                        <legend class="hub-clock-legend">Clock</legend>
+                        <label class="hub-clock-radio">
+                            <input type="radio" name="hubClockMode" id="hubClockModeLive" value="live">
+                            Live date &amp; time
+                        </label>
+                        <label class="hub-clock-radio">
+                            <input type="radio" name="hubClockMode" id="hubClockModeFixed" value="fixed" checked>
+                            Fixed date &amp; time
+                        </label>
+                        <div class="hub-clock-fixed">
+                            <input type="date" id="hubClockFixedDate" class="hub-clock-input" aria-label="Fixed date">
+                            <input type="time" id="hubClockFixedTime" class="hub-clock-input" aria-label="Fixed time" step="60">
+                        </div>
+                    </fieldset>
+                    <label class="hub-clock-offset">
+                        Delay offset (minutes)
+                        <input type="number" id="hubClockOffset" class="hub-clock-input hub-clock-input--num" value="0" step="1" aria-label="Regatta delay offset in minutes">
+                    </label>
+                    <label class="hub-clock-refresh">
+                        <input type="checkbox" id="hubAutoRefresh" checked>
+                        Auto-refresh daysheet &amp; results every 1 min on race days
+                    </label>
+                </div>
+
+                <p class="hub-clock-display" id="hubClockDisplay" aria-live="polite"></p>
+
                 <div class="hub-live-race" id="hubLiveRacePanel" aria-labelledby="hub-live-race-title">
                     <div class="hub-section-title-row">
-                        <h3 id="hub-live-race-title" class="hub-live-race-title">Live graphic race</h3>
+                        <h3 id="hub-live-race-title" class="hub-live-race-title">Graphics race</h3>
                         <button type="button" class="info-tip-btn" data-info-tip="live-race" aria-expanded="false" aria-controls="info-tip-live-race" title="About live graphic race" aria-label="About live graphic race">i</button>
                     </div>
                     <div class="info-tip-panel" id="info-tip-live-race" hidden>
-                        <p>Sets the race for draw, lower third, and results on open vMix overlays, and pushes the same race to the CV laptop. <strong>Auto</strong> follows daysheet time and advances when RowIT results are published. Use <strong>+</strong> / <strong>−</strong> (or type a race) for delays and swaps — that switches to manual until you resume auto.</p>
+                        <p>Sets the race for draw, lower third, and results on open vMix overlays, and pushes the same race to the CV laptop. <strong>Auto</strong> follows daysheet time and advances when RowIT results are published. Use <strong>+</strong> / <strong>−</strong>, type a race, or click a daysheet row for delays and swaps — that switches to manual until you resume auto.</p>
                     </div>
                     <div class="hub-live-race-controls hub-live-race-controls--auto">
                         <label class="hub-live-race-auto">
@@ -117,8 +179,6 @@
                         </label>
                         <button type="button" class="hub-live-race-step" id="hubLiveRacePlus" aria-label="Next race">+</button>
                         <button type="button" class="hub-btn hub-btn--compact" id="hubLiveRaceSync" disabled>Use suggested race</button>
-                    </div>
-                    <div class="hub-live-race-controls hub-live-race-controls--leader">
                         <label class="hub-live-race-field">
                             <span class="hub-live-race-label">Leader lane</span>
                             <input
@@ -153,7 +213,24 @@
                     </div>
                 </div>
 
+                <ul class="hub-daysheet-legend" aria-label="Race status">
+                    <li class="is-upcoming"><span class="hub-daysheet-swatch" aria-hidden="true"></span>Upcoming</li>
+                    <li class="is-live"><span class="hub-daysheet-swatch" aria-hidden="true"></span>On the course</li>
+                    <li class="is-finished"><span class="hub-daysheet-swatch" aria-hidden="true"></span>Finished</li>
+                    <li class="is-results"><span class="hub-daysheet-swatch" aria-hidden="true"></span>Results</li>
+                    <li class="is-graphics"><span class="hub-daysheet-swatch" aria-hidden="true"></span>Graphics</li>
+                </ul>
+
+                <div class="hub-daysheet-scroll" id="hubRaceBoard" aria-label="Race daysheet"></div>
+
+                <p class="hub-schedule-status" id="hubScheduleStatus"></p>
+                <button type="button" class="hub-btn" id="hubScheduleReload">Reload schedule</button>
+
+                <h3 id="hub-vmix-title" class="hub-section-title hub-daysheet-overlays-title">Overlays</h3>
+                <p class="hub-vmix-lead">These vMix browser inputs use the race selected above. On race day, open this hub from <code>http://localhost:3000</code> and paste the card URLs into vMix.</p>
+
                 <div class="hub-vmix-guide">
+                    <p class="hub-vmix-guide-lead">Keys <code>d</code>/<code>l</code>/<code>r</code>/<code>t</code> play in when the vMix browser input is focused. The buttons below, and <code>/api/vmix-cue?g=l</code>, play the same graphics when that input is not selected. <code>o</code> out, <code>c</code> clear.</p>
                     <div class="hub-vmix-trigger-row" id="hubVmixTriggerButtons" role="group" aria-label="Send trigger to open vMix overlays">
                         <button type="button" class="hub-vmix-trigger-key" data-vmix-trigger="in" data-vmix-graphic="t" title="Title in">T</button>
                         <button type="button" class="hub-vmix-trigger-key" data-vmix-trigger="in" data-vmix-graphic="l" title="Lower third in">L</button>
@@ -170,6 +247,7 @@
                         <button type="button" class="hub-vmix-trigger-key hub-vmix-trigger-key--out" data-vmix-trigger="out" title="Out">O</button>
                         <button type="button" class="hub-vmix-trigger-key hub-vmix-trigger-key--clear" data-vmix-trigger="clear" title="Clear all">C</button>
                     </div>
+                    <p class="hub-vmix-trigger-hint" id="hubVmixTriggerHint">Open the overlay once in a vMix Web Browser input. Buttons and cue URLs then play graphics without that input being selected.</p>
                 </div>
 
                 <details class="hub-vmix-explainer">
@@ -718,42 +796,6 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
         <div class="hub-view" data-hub-view="setup" id="hubViewSetup" hidden>
             <div class="hub-dashboard">
                 <div class="hub-dashboard-sidebar">
-                <section class="hub-panel hub-panel--data" aria-labelledby="hub-csv-title">
-                    <div class="hub-section-title-row">
-                        <h2 id="hub-csv-title" class="hub-section-title">RowIT CSV data</h2>
-                        <button type="button" class="info-tip-btn" data-info-tip="csv" aria-expanded="false" aria-controls="info-tip-csv" title="About RowIT CSV data" aria-label="About RowIT CSV data">i</button>
-                    </div>
-                    <div class="info-tip-panel" id="info-tip-csv" hidden>
-                        <p>Enter the RowIT regatta code — feeds load from <code class="hub-csv-code-inline">l.rowit.nz/altitude/<em>code</em>/</code>. Default this weekend is <code class="hub-csv-code-inline">nzmm2026</code> (NZ Masters). Until the daysheet is published, the race board uses the competitor names list. Daysheet and results refresh every <strong>1 min</strong> (use <strong>Update results now</strong> to pull immediately).</p>
-                    </div>
-                    <label class="hub-regatta-code-field">
-                        <span class="hub-regatta-code-label">Regatta code</span>
-                        <input
-                            type="text"
-                            id="hubRegattaCode"
-                            class="hub-regatta-code-input"
-                            value=""
-                            placeholder="e.g. nzmm2026"
-                            spellcheck="false"
-                            autocomplete="off"
-                            autocapitalize="off"
-                        >
-                    </label>
-                    <p class="hub-csv-base-preview" id="hubCsvBasePreview">https://l.rowit.nz/altitude/…/</p>
-                    <ul id="hubCsvList" class="hub-csv-list"></ul>
-                    <div class="hub-csv-actions">
-                        <label class="hub-csv-poll-toggle">
-                            <input type="checkbox" id="hubCsvPollToggle">
-                            <span>Auto-poll every 60s on race days</span>
-                        </label>
-                        <span class="hub-csv-poll-label" id="hubCsvPollLabel">Auto-poll OFF</span>
-                        <button type="button" class="hub-btn" id="hubCsvCheckAll">Check all links</button>
-                        <button type="button" class="hub-btn hub-btn--primary" id="hubResultsRefresh">Update results now</button>
-                    </div>
-                    <p class="hub-csv-cache" id="hubRowitCacheStatus">Local copies download on first load. 1-min RowIT refresh runs on race days only (19–20 Sep).</p>
-                </section>
-
-
                 <section class="hub-panel hub-panel--calendar" aria-labelledby="hub-calendar-title">
                     <h2 id="hub-calendar-title" class="hub-section-title">Regatta calendar</h2>
                     <p class="hub-calendar-lead">2026–27 season · New Zealand</p>
@@ -797,7 +839,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                         <button type="button" class="info-tip-btn" data-info-tip="spectator" aria-expanded="false" aria-controls="info-tip-spectator" title="About the spectator app" aria-label="About the spectator app">i</button>
                     </div>
                     <div class="info-tip-panel" id="info-tip-spectator" hidden>
-                        <p>Configure the public spectator app at <code class="hub-csv-code-inline">/regatta-nz/</code>. Save syncs to this browser and to the phone APK via <code class="hub-csv-code-inline">/api/regatta-nz-config</code>. Regatta code stays in sync with RowIT above. Simulation uses GED CV sim (<code>/api/race</code>) on the spectator Live tab.</p>
+                        <p>Configure the public spectator app at <code class="hub-csv-code-inline">/regatta-nz/</code>. Save syncs to this browser and to the phone APK via <code class="hub-csv-code-inline">/api/regatta-nz-config</code>. Regatta code stays in sync with the Broadcast live graphics code. Simulation uses GED CV sim (<code>/api/race</code>) on the spectator Live tab.</p>
                     </div>
 
                     <label class="hub-regatta-code-field">
@@ -807,7 +849,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                             id="hubRnzCode"
                             class="hub-regatta-code-input"
                             value=""
-                            placeholder="e.g. nzmm2026"
+                            placeholder="e.g. wktc2026r2"
                             spellcheck="false"
                             autocomplete="off"
                             autocapitalize="off"
@@ -919,49 +961,6 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                     </ul>
                 </section>
 
-                <section class="hub-panel hub-panel--schedule" id="hubScheduleSection" aria-labelledby="hub-schedule-title">
-                    <div class="hub-section-title-row">
-                        <h2 id="hub-schedule-title" class="hub-section-title">Regatta schedule</h2>
-                        <button type="button" class="info-tip-btn" data-info-tip="schedule" aria-expanded="false" aria-controls="info-tip-schedule" title="About the regatta schedule" aria-label="About the regatta schedule">i</button>
-                    </div>
-                    <div class="info-tip-panel" id="info-tip-schedule" hidden>
-                        <p>Shows the current race plus two before and two after — lane draw and top results when available.</p>
-                    </div>
-
-                    <div class="hub-clock-panel">
-                        <fieldset class="hub-clock-fieldset">
-                            <legend class="hub-clock-legend">Clock</legend>
-                            <label class="hub-clock-radio">
-                                <input type="radio" name="hubClockMode" id="hubClockModeLive" value="live">
-                                Live date &amp; time
-                            </label>
-                            <label class="hub-clock-radio">
-                                <input type="radio" name="hubClockMode" id="hubClockModeFixed" value="fixed" checked>
-                                Fixed date &amp; time
-                            </label>
-                            <div class="hub-clock-fixed">
-                                <input type="date" id="hubClockFixedDate" class="hub-clock-input" aria-label="Fixed date">
-                                <input type="time" id="hubClockFixedTime" class="hub-clock-input" aria-label="Fixed time" step="60">
-                            </div>
-                        </fieldset>
-                        <label class="hub-clock-offset">
-                            Delay offset (minutes)
-                            <input type="number" id="hubClockOffset" class="hub-clock-input hub-clock-input--num" value="0" step="1" aria-label="Regatta delay offset in minutes">
-                        </label>
-                        <label class="hub-clock-refresh">
-                            <input type="checkbox" id="hubAutoRefresh" checked>
-                            Auto-refresh daysheet &amp; results every 1 min on race days
-                        </label>
-                        <button type="button" class="hub-btn hub-btn--primary" id="hubResultsRefreshBoard">Update results now</button>
-                    </div>
-
-                    <p class="hub-clock-display" id="hubClockDisplay" aria-live="polite"></p>
-
-                    <ul class="hub-race-board" id="hubRaceBoard" aria-label="Race schedule window"></ul>
-
-                    <p class="hub-schedule-status" id="hubScheduleStatus"></p>
-                    <button type="button" class="hub-btn" id="hubScheduleReload">Reload schedule</button>
-                </section>
                 </div>
             </div>
 
@@ -1099,12 +1098,12 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
     <script src="hub-stats-bar.js"></script>
     <script src="regatta-nz-config.js"></script>
     <script src="hub-regatta-nz.js"></script>
-    <script src="hub-csv.js?v=2"></script>
+    <script src="hub-csv.js?v=5"></script>
     <script src="regatta-csv-archive.js?v=4"></script>
-    <script src="hub-live-race.js"></script>
+    <script src="hub-live-race.js?v=3"></script>
     <script src="hub-calendar.js"></script>
-    <script src="hub-regatta.js?v=2"></script>
-    <script src="hub-vmix-guide.js?v=5"></script>
+    <script src="hub-regatta.js?v=6"></script>
+    <script src="hub-vmix-guide.js?v=6"></script>
     <script src="hub-race-record.js"></script>
     <script src="https://accounts.google.com/gsi/client" async></script>
     <script src="hub-archive-sheet-search.js?v=2"></script>

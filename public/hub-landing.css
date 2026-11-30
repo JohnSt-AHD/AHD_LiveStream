@@ -814,11 +814,88 @@ button.hub-stat:hover .hub-stat-value {
 }
 
 #hubTools,
+#hubScheduleSection,
 #hubLiveRacePanel,
 #hub-vmix-title,
 #hub-calendar-title,
 #hubDriveArchive {
     scroll-margin-top: 84px;
+}
+
+/* Race setter sits in the daysheet card, not a second panel. */
+.hub-daysheet-box .hub-live-race {
+    background: transparent;
+    color: var(--hub-ink);
+    padding: 0 0 4px;
+    margin: 4px 0 12px;
+    border-radius: 0;
+}
+
+.hub-daysheet-box .hub-live-race-title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--hub-ink);
+    letter-spacing: 0;
+    margin-bottom: 8px;
+}
+
+.hub-daysheet-box .hub-live-race-lead,
+.hub-daysheet-box .hub-live-race-meta,
+.hub-daysheet-box .hub-live-race-label,
+.hub-daysheet-box .hub-live-race-mode,
+.hub-daysheet-box .hub-live-race-cv {
+    color: var(--hub-mute);
+}
+
+.hub-daysheet-box .hub-live-race-step,
+.hub-daysheet-box .hub-live-race-input {
+    background: #fff;
+    color: var(--hub-ink);
+    border: 1px solid rgba(17, 17, 17, 0.14);
+}
+
+.hub-daysheet-box .hub-live-race-step:hover {
+    background: #f4f4f5;
+    border-color: rgba(17, 17, 17, 0.28);
+}
+
+.hub-daysheet-box .hub-live-race .hub-btn {
+    background: #111;
+    color: #fff;
+}
+
+.hub-daysheet-box .hub-live-race .hub-btn:hover {
+    background: #000;
+}
+
+.hub-daysheet-box .hub-live-race .hub-race-record--inline {
+    border-top-color: rgba(17, 17, 17, 0.08);
+}
+
+.hub-daysheet-box .hub-live-race .hub-race-record-status,
+.hub-daysheet-box .hub-live-race .hub-race-record-open,
+.hub-daysheet-box .hub-live-race .hub-race-record-file-wrap,
+.hub-daysheet-box .hub-live-race .hub-race-record-persist {
+    color: var(--hub-mute);
+}
+
+.hub-daysheet-box .hub-live-race .hub-race-record-file-wrap a {
+    color: var(--hub-ink);
+}
+
+.hub-daysheet-box .hub-live-race .hub-race-record-toggle {
+    background: #111;
+    color: #fff;
+}
+
+.hub-daysheet-box .hub-live-race .hub-race-record-cam {
+    color: var(--hub-ink-soft);
+}
+
+.hub-daysheet-overlays-title {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(17, 17, 17, 0.08);
 }
 
 .hub-archive-input:focus {
