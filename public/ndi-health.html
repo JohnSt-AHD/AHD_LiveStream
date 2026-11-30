@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NDI health</title>
+    <link rel="stylesheet" href="ndi-health.css">
+</head>
+<body>
+    <main class="ndi">
+        <header class="ndi__header">
+            <p class="ndi__kicker">Broadcast LAN</p>
+            <h1>NDI health</h1>
+            <p class="ndi__lead">BirdDog and Kiloview encoders on this network. The page reads their status. It does not change UniFi or the cameras.</p>
+            <div class="ndi__status ndi__status--idle" id="ndiStatus">
+                <span class="ndi__dot" aria-hidden="true"></span>
+                <span id="ndiSummary">Waiting for the first check</span>
+            </div>
+            <p class="ndi__updated" id="ndiUpdated"></p>
+        </header>
+
+        <section class="ndi__alerts" id="ndiAlerts" aria-live="polite"></section>
+
+        <section aria-labelledby="ndiDevicesTitle">
+            <h2 id="ndiDevicesTitle" class="ndi__section">Encoders</h2>
+            <div class="ndi__cards" id="ndiCards"></div>
+        </section>
+
+        <section class="ndi__panel" aria-labelledby="ndiReceiverTitle">
+            <h2 id="ndiReceiverTitle">Broadcast PC</h2>
+            <p id="ndiReceiver">Throughput shows up after UniFi accepts an API key.</p>
+        </section>
+
+        <section class="ndi__panel" aria-labelledby="ndiUnifiTitle">
+            <h2 id="ndiUnifiTitle">UniFi gateway</h2>
+            <p id="ndiUnifi">Add an integration API key to read switch ports.</p>
+            <form id="ndiKeyForm" class="ndi__form" autocomplete="off">
+                <label for="ndiKey">Integration API key</label>
+                <input id="ndiKey" name="apiKey" type="password" spellcheck="false" autocomplete="off">
+                <button type="submit">Save key</button>
+            </form>
+            <p class="ndi__hint">On <a href="https://192.168.0.1/network/default/dashboard">the UDM Pro</a>, stay in UniFi Network. Integrations is its own icon on the left menu, under Logs. Create a key there. It is stored only in <code>ndi-health.config.json</code> on this PC.</p>
+            <p class="ndi__error" id="ndiKeyError" hidden></p>
+        </section>
+
+        <section class="ndi__panel" aria-labelledby="ndiPeersTitle">
+            <h2 id="ndiPeersTitle">Other NDI hosts</h2>
+            <ul class="ndi__peers" id="ndiPeers"></ul>
+        </section>
+
+        <p class="ndi__links"><a href="index.html">Back to hub</a></p>
+    </main>
+    <script src="ndi-health.js"></script>
+</body>
+</html>

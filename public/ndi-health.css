@@ -1,0 +1,237 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+    font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+    color: #e8ecf1;
+    background: #0f1419;
+}
+
+.ndi {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+}
+
+.ndi__kicker {
+    margin: 0 0 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9aa4b2;
+}
+
+.ndi__header h1 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    font-weight: 600;
+}
+
+.ndi__lead,
+.ndi__hint,
+.ndi__updated {
+    margin: 0;
+    color: #9aa4b2;
+}
+
+.ndi__status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 12px 14px;
+    border: 1px solid #2a3544;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.ndi__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #9aa4b2;
+}
+
+.ndi__status--ok { border-color: #1f7a45; }
+.ndi__status--ok .ndi__dot { background: #3dd68c; }
+.ndi__status--warn { border-color: #8a6a12; }
+.ndi__status--warn .ndi__dot { background: #f5c451; }
+.ndi__status--down { border-color: #8d2f39; }
+.ndi__status--down .ndi__dot { background: #ff6b7a; }
+.ndi__status--idle .ndi__dot { background: #9aa4b2; }
+
+.ndi__updated {
+    margin-top: 8px;
+    font-size: 0.85rem;
+}
+
+.ndi__section {
+    margin: 28px 0 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9aa4b2;
+}
+
+.ndi__alerts {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.ndi__alert {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #1a1216;
+    color: #ffd0d4;
+}
+
+.ndi__cards {
+    display: grid;
+    gap: 10px;
+}
+
+.ndi__card {
+    padding: 14px 14px 12px;
+    border: 1px solid #2a3544;
+    border-radius: 8px;
+    background: #151b22;
+}
+
+.ndi__card--ok { border-color: #1f7a45; }
+.ndi__card--warn { border-color: #8a6a12; }
+.ndi__card--down { border-color: #8d2f39; }
+
+.ndi__card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.ndi__card h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.ndi__level {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9aa4b2;
+}
+
+.ndi__card--ok .ndi__level { color: #3dd68c; }
+.ndi__card--warn .ndi__level { color: #f5c451; }
+.ndi__card--down .ndi__level { color: #ff6b7a; }
+
+.ndi__meta,
+.ndi__message,
+.ndi__lines {
+    margin: 6px 0 0;
+}
+
+.ndi__meta,
+.ndi__lines {
+    color: #9aa4b2;
+    font-size: 0.9rem;
+}
+
+.ndi__lines {
+    padding-left: 18px;
+}
+
+.ndi__panel {
+    margin-top: 22px;
+    padding: 14px;
+    border: 1px solid #2a3544;
+    border-radius: 8px;
+}
+
+.ndi__panel h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ndi__panel p {
+    margin: 0;
+}
+
+.ndi__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.ndi__form label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #9aa4b2;
+}
+
+.ndi__form input {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #2a3544;
+    border-radius: 6px;
+    font: inherit;
+    color: #e8ecf1;
+    background: #0f1419;
+}
+
+.ndi__form button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: #0079d1;
+    cursor: pointer;
+}
+
+.ndi__hint {
+    margin-top: 10px !important;
+    color: #9aa4b2;
+    font-size: 0.9rem;
+}
+
+.ndi__hint a,
+.ndi__links a {
+    color: #8ec8ff;
+}
+
+.ndi__error {
+    margin-top: 8px !important;
+    color: #ff6b7a;
+}
+
+.ndi__peers {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    color: #9aa4b2;
+}
+
+.ndi__links {
+    margin-top: 22px;
+}
+
+code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.9em;
+}

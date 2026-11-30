@@ -300,6 +300,7 @@
         ctx.setLineDash([]);
 
         (race && race.boats ? race.boats : []).forEach((b) => {
+            if (b.coasting || b.detected === false) return;
             if (!Number.isFinite(b.lat)) return;
             const xy = projectFn(b.lat, b.lng || b.lon);
             if (!xy) return;

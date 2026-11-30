@@ -12,6 +12,7 @@ import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { startNdiHealthWatcher, handleNdiHealth } from './api/lib/ndi-health.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -74,6 +75,10 @@ app.all('/api/drone-telemetry/all', wrapHandler('./api/drone-telemetry.js'));
 app.all('/api/drone-telemetry', wrapHandler('./api/drone-telemetry.js'));
 app.all('/api/config',         wrapHandler('./api/config.js'));
 app.all('/api/walkup-link',    wrapHandler('./api/walkup-link.js'));
+app.all('/api/ndi-health', (req, res, next) => {
+  handleNdiHealth(req, res).catch(next);
+});
+app.all('/api/vmix-cue',       wrapHandler('./api/vmix-cue.js'));
 
 // ── Static files from public/ ───────────────────────────────────────
 app.use(express.static(join(__dirname, 'public'), {
@@ -93,7 +98,9 @@ app.listen(PORT, () => {
   console.log(`\n  AHD LiveStream running locally`);
   console.log(`  Hub:      http://localhost:${PORT}`);
   console.log(`  Overlays: http://localhost:${PORT}/vmix-kri.html`);
-  console.log(`  CV API:   http://localhost:${PORT}/api/cv-position\n`);
+  console.log(`  CV API:   http://localhost:${PORT}/api/cv-position`);
+  console.log(`  NDI:      http://localhost:${PORT}/ndi-health.html\n`);
+  startNdiHealthWatcher();
   console.log(`  API endpoints:`);
   console.log(`    /health`);
   console.log(`    /api/traccar`);
@@ -108,5 +115,7 @@ app.listen(PORT, () => {
   console.log(`    /api/drone-telemetry`);
   console.log(`    /api/config`);
   console.log(`    /api/walkup-link`);
+  console.log(`    /api/vmix-cue?g=l`);
+  console.log(`    /api/ndi-health`);
   console.log();
 });

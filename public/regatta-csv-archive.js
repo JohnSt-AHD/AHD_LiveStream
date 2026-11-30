@@ -131,7 +131,9 @@
         if (t.length < 20 || !t.includes(',')) return false;
         if (/^<!doctype html/i.test(t) || /<html[\s>]/i.test(t)) return false;
         if (/nothing published/i.test(t)) return false;
-        return /event|race|day |competitor|lane_/i.test(t);
+        if (/event|race|day |competitor|lane_/i.test(t)) return true;
+        // results.csv has no header. A race row looks like: 1,1P,e,1,"",Official,1,CAMC 1,4:34.40
+        return /(?:^|\n)\s*\d+\s*,[^\n]*\b(?:official|provisional|unofficial)\b/i.test(t);
     }
 
     async function loadManifest() {

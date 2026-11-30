@@ -1,9 +1,9 @@
 (function () {
-    const START = { lat: -37.943356, lng: 175.556788 };
-    const FINISH = { lat: -37.929223, lng: 175.542716 };
+    let START = { lat: -37.943356, lng: 175.556788 };
+    let FINISH = { lat: -37.929223, lng: 175.542716 };
     const EARTH_R = 6371000;
-    const LANE_COUNT = 10;
-    const LANE_M = 10;
+    let LANE_COUNT = 10;
+    let LANE_M = 10;
     const COURSE_M = 2000;
 
     const params = new URLSearchParams(location.search);
@@ -62,12 +62,47 @@
         };
     }
 
-    const f0 = toEnu(FINISH.lat, FINISH.lng, START.lat, START.lng);
-    const axisLen = Math.hypot(f0.e, f0.n) || 1;
-    const ux = f0.e / axisLen;
-    const uy = f0.n / axisLen;
-    const halfW = (LANE_COUNT * LANE_M) / 2;
-    const scale = COURSE_M / axisLen;
+    let f0;
+    let axisLen;
+    let ux;
+    let uy;
+    let halfW;
+    let scale;
+
+    function acrossForLane(lane) {
+        return ((LANE_COUNT + 1) / 2 - lane) * LANE_M;
+    }
+
+    function rebuildCourse() {
+        f0 = toEnu(FINISH.lat, FINISH.lng, START.lat, START.lng);
+        axisLen = Math.hypot(f0.e, f0.n) || 1;
+        ux = f0.e / axisLen;
+        uy = f0.n / axisLen;
+        halfW = Math.abs(acrossForLane(1));
+        scale = COURSE_M / axisLen;
+    }
+
+    function applySurvey(survey) {
+        const d = survey && survey.derived;
+        const startLat = Number(d && d.start_lat);
+        const startLon = Number(d && d.start_lon);
+        const finishLat = Number(d && d.finish_lat);
+        const finishLon = Number(d && d.finish_lon);
+        if (![startLat, startLon, finishLat, finishLon].every(Number.isFinite)) return false;
+        START = { lat: startLat, lng: startLon };
+        FINISH = { lat: finishLat, lng: finishLon };
+        const lanes = Number(d.lane_count);
+        const spacing = Number(d.lane_spacing_m);
+        if (Number.isFinite(lanes)) LANE_COUNT = Math.max(1, Math.min(10, Math.round(lanes)));
+        if (Number.isFinite(spacing) && spacing > 0) LANE_M = spacing;
+        rebuildCourse();
+        document.documentElement.dataset.courseSurvey = "1";
+        document.documentElement.dataset.courseLanes = String(LANE_COUNT);
+        document.documentElement.dataset.courseSpacing = String(LANE_M);
+        return true;
+    }
+
+    rebuildCourse();
 
     function llAt(chainM, acrossM) {
         const chain = chainM / scale;
@@ -272,12 +307,28 @@
     }
 
     function courseInFront(pose) {
-        const mid = llAt(COURSE_M / 2, 0);
-        const brg = bearingDeg(pose.latitude, pose.longitude, mid.lat, mid.lng);
         const head = ((Number(pose.attitudeHead) || 0) + 360) % 360;
-        const diff = Math.abs(angleDiff(brg, head));
-        const dist = haversineM(pose.latitude, pose.longitude, mid.lat, mid.lng);
-        return { brg, head, diff, dist, inFront: diff < 80 };
+        const pitch = Number(pose.gimbal?.pitch);
+        const lookingDown = Number.isFinite(pitch) && pitch <= -50;
+        let best = null;
+        for (let ch = 0; ch <= COURSE_M; ch += 250) {
+            const p = llAt(ch, 0);
+            const brg = bearingDeg(pose.latitude, pose.longitude, p.lat, p.lng);
+            const diff = Math.abs(angleDiff(brg, head));
+            const dist = haversineM(pose.latitude, pose.longitude, p.lat, p.lng);
+            if (!best || dist < best.dist) best = { brg, diff, dist };
+        }
+        const brg = best ? best.brg : 0;
+        const diff = best ? best.diff : 180;
+        const dist = best ? best.dist : Infinity;
+        const p = toEnu(pose.latitude, pose.longitude, START.lat, START.lng);
+        const chainM = (p.e * ux + p.n * uy) * scale;
+        const acrossM = (-p.e * uy + p.n * ux) * scale;
+        const overCourse =
+            chainM > -120 &&
+            chainM < COURSE_M + 120 &&
+            Math.abs(acrossM) < Math.max(halfW, 40) + 80;
+        return { brg, head, diff, dist, inFront: lookingDown || overCourse || diff < 80 };
     }
 
     function cvLinkLive() {
@@ -337,7 +388,7 @@
             ctx.strokeStyle = "rgba(245,240,228,0.28)";
             ctx.lineWidth = 2;
             for (let lane = 1; lane <= LANE_COUNT; lane += 1) {
-                const a = -halfW + (lane - 0.5) * LANE_M;
+                const a = acrossForLane(lane);
                 strokePlanSeg(ctx, 0, a, COURSE_M, a, W, H);
                 const mid = planToPixel(COURSE_M * 0.08, a, W, H);
                 ctx.fillStyle = "rgba(245,240,228,0.55)";
@@ -393,6 +444,7 @@
         }
 
         (race && race.boats ? race.boats : []).forEach((b) => {
+            if (b.coasting || b.detected === false) return;
             if (!Number.isFinite(b.chainage_m) || !Number.isFinite(b.across_m)) return;
             const xy = planToPixel(b.chainage_m, b.across_m, W, H);
             ctx.beginPath();
@@ -416,7 +468,7 @@
         root.innerHTML = "";
         for (let lane = 1; lane <= LANE_COUNT; lane += 1) {
             const row = byLane.get(lane);
-            const across = -halfW + (lane - 0.5) * LANE_M;
+            const across = acrossForLane(lane);
             const chain = Number.isFinite(row?.chainage_m) ? row.chainage_m : 120;
             const xy = planToPixel(chain, across, W, H);
             const card = document.createElement("div");
@@ -453,7 +505,7 @@
             ctx.strokeStyle = "rgba(245,240,228,0.22)";
             ctx.lineWidth = 2;
             for (let lane = 1; lane <= LANE_COUNT; lane += 1) {
-                const a = -halfW + (lane - 0.5) * LANE_M;
+                const a = acrossForLane(lane);
                 hits += strokePoly(ctx, sampleLine(0, a, COURSE_M, a, 48, projectFn));
             }
             ctx.strokeStyle = "rgba(46,125,224,0.95)";
@@ -488,6 +540,7 @@
         }
 
         (race && race.boats ? race.boats : []).forEach((b) => {
+            if (b.coasting || b.detected === false) return;
             if (!Number.isFinite(b.lat)) return;
             const xy = projectFn(b.lat, b.lng || b.lon);
             if (!xy) return;
@@ -571,7 +624,7 @@
     }
 
     function firstVisibleLaneXy(lane, projectFn) {
-        const a = -halfW + (lane - 0.5) * LANE_M;
+        const a = acrossForLane(lane);
         for (let ch = 40; ch <= 480; ch += 40) {
             const ll = llAt(ch, a);
             const xy = projectFn(ll.lat, ll.lng);
@@ -887,6 +940,7 @@
                 if (Number.isFinite(Number(d.takeoff_above_water_m))) {
                     window.__takeoffAboveWaterM = Number(d.takeoff_above_water_m);
                 }
+                applySurvey(d.course_survey);
             }
         } catch (_) {}
         if (!window.CvOverlayDraw) return;

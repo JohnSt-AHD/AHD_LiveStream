@@ -1,7 +1,8 @@
 /**
  * vMix broadcast graphics — title, lower third, draw, results, leader, tracker.
- * Keys: d/l/r/t = play in · w = leader · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = CV crew tags (Milford) / CV boat tags (Karāpiro) / CV draw (KRI) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–8 = leader lane · n/p = next/prev race · o = out · c = clear.
- * URL: ?g=d  &race=1  &regatta=nzmm2026  (&autoplay=1 to run in on load)
+ * Keys: d/l/r/t = play in · w = leader · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = CV crew tags (Milford) / CV boat tags (Karāpiro) / CV draw (KRI) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out · c = clear.
+ * URL on load: ?g=d  &race=1  &regatta=wktc2026r2  (&autoplay=1 to run in on load)
+ * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=c clear)
  */
 const VG_GRAPHIC_ALIASES = {
     t: 'title',
@@ -106,9 +107,9 @@ function vgResolveGraphicAlias(raw) {
 
 const VG_HOLD_MS = 3000;
 const VG_OUTRO_MS = 3000;
-const VG_KRI_FADE_MS = 1500;
-const VG_KRI_LANE_STAGGER_MS = 500;
-const VG_KRI_LANE_FADE_MS = 1100;
+const VG_KRI_FADE_MS = 450;
+const VG_KRI_LANE_STAGGER_MS = 60;
+const VG_KRI_LANE_FADE_MS = 400;
 const VG_MILFORD_FADE_MS = 500;
 const VG_KARAPIRO_FADE_MS = 700;
 
@@ -427,7 +428,9 @@ function vgIsCsvLike(text) {
     if (t.length < 20 || !t.includes(',')) return false;
     if (/^<!doctype html/i.test(t) || /<html[\s>]/i.test(t)) return false;
     if (/nothing published/i.test(t)) return false;
-    return /event|race|day |competitor|lane_/i.test(t);
+    if (/event|race|day |competitor|lane_/i.test(t)) return true;
+    // results.csv has no header. A race row looks like: 1,1P,e,1,"",Official,1,CAMC 1,4:34.40
+    return /(?:^|\n)\s*\d+\s*,[^\n]*\b(?:official|provisional|unofficial)\b/i.test(t);
 }
 
 function vgHasLaneColumns(text) {
@@ -718,7 +721,7 @@ const VG_DEFAULT_LEADER_LANE = 4;
 
 /** In-page live race (wins over URL ?race= after n/p or hub sync). */
 let vgLiveRaceOverride = null;
-/** Milford leader overlay: selected lane 1–8 from current draw. */
+/** Milford / KRI leader overlay: selected lane 1–9 from current draw. */
 let vgLeaderLane = null;
 
 function vgInitLiveRaceOverride() {
@@ -846,6 +849,19 @@ function vgSetLiveRace(raceLabel) {
     }
 }
 
+/** Tell the hub the race this overlay just landed on. A race-only cue does not step again. */
+function vgPublishLiveRace() {
+    if (!vgCueListenEnabled()) return;
+    const race = vgGetRaceParam();
+    if (!race) return;
+    const params = new URLSearchParams();
+    params.set('race', race);
+    fetch(`/api/vmix-cue?${params}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+    }).catch(() => {});
+}
+
 function vgStepLiveRace(delta) {
     const races = vgState.races;
     if (!races.length) {
@@ -857,6 +873,7 @@ function vgStepLiveRace(delta) {
         if (next) vgSetLiveRace(next.race);
     }
     vgRefreshLiveRaceContent();
+    vgPublishLiveRace();
 }
 
 function vgFindDrawLane(race, laneNum) {
@@ -867,7 +884,7 @@ function vgFindDrawLane(race, laneNum) {
 function vgClampLeaderLane(value) {
     const n = parseInt(String(value), 10);
     if (!Number.isFinite(n)) return VG_DEFAULT_LEADER_LANE;
-    return Math.min(8, Math.max(1, n));
+    return Math.min(9, Math.max(1, n));
 }
 
 function vgGetLeaderLane() {
@@ -1722,6 +1739,11 @@ function vgGetOutroFadeMs(graphic) {
 }
 
 function vgGetVideoProfile(graphic) {
+    if (vgIsKriTheme() && vgKriUsesCssBackground(graphic)) {
+        const merged = vgMergePlaybackProfile(graphic, { textInMs: 0 });
+        merged.textInMs = 0;
+        return merged;
+    }
     if (vgKarapiroOwns(graphic) || (vgIsKarapiroTheme() && vgKriUsesCssBackground(graphic))) {
         return vgMergePlaybackProfile(graphic, { textInMs: 0 });
     }
@@ -4341,25 +4363,74 @@ function vgRefreshHoldContent() {
     vgRefreshLiveRaceContent();
 }
 
+let vgLastAppliedCueId = 0;
+
+function vgKnownGraphic(raw) {
+    const key = String(raw || '').toLowerCase();
+    return vgGraphicFromShortcut(key) || VG_GRAPHIC_ALIASES[key] || null;
+}
+
+/** Lane keys while a leader / course graphic is already up. */
+function vgHandleLaneShortcut(lane) {
+    if (
+        (vgPlayback.graphic === 'leader' || vgPlayback.graphic === 'cvleader') &&
+        (vgIsMilfordBroadcastTheme() || vgIsKriTheme()) &&
+        vgPlayback.state !== 'idle'
+    ) {
+        if (lane < 1 || lane > 9) return;
+        if (vgPlayback.graphic === 'cvleader') {
+            vgSetLeaderLane(lane);
+            window.KriVmixCvLeader?.setLane?.(lane);
+        } else {
+            vgSelectLeaderLane(lane);
+        }
+        return;
+    }
+    if (vgIsCourseScrollGraphic(vgPlayback.graphic) && vgPlayback.state !== 'idle') {
+        const maxLane = window.KriVmixCourseScroll?.LANE_COUNT || 10;
+        if (lane >= 1 && lane <= maxLane) {
+            if (lane <= 8) vgSetLeaderLane(lane);
+            window.KriVmixCourseScroll?.setLeaderLane?.(lane);
+        }
+    }
+}
+
 function vgHandleRemoteTrigger(raw) {
     if (!raw) return;
     try {
-        const msg = JSON.parse(raw);
-        if (msg.action === 'out') {
-            vgTriggerOut();
-            return;
-        }
-        if (msg.action === 'clear' || msg.action === 'c') {
-            vgTriggerClear();
-            return;
-        }
-        if (msg.action === 'in' && msg.graphic) {
-            const g = vgResolveGraphicAlias(msg.graphic);
-            vgTriggerIn(g);
-        }
+        vgApplyCue(JSON.parse(raw));
     } catch {
         /* ignore */
     }
+}
+
+/** URL / hub cue. A new graphic replaces whatever is already on. */
+function vgApplyCue(msg) {
+    if (!msg || !msg.action) return;
+    if (msg.id && msg.id === vgLastAppliedCueId) return;
+    if (msg.id) vgLastAppliedCueId = msg.id;
+
+    if (msg.race) {
+        vgSetLiveRace(msg.race);
+        vgRefreshLiveRaceContent();
+    }
+    if (msg.step === 1 || msg.step === -1) vgStepLiveRace(msg.step);
+    if (msg.action === 'out') {
+        vgTriggerOut();
+        return;
+    }
+    if (msg.action === 'clear') {
+        vgTriggerClear();
+        return;
+    }
+    if (msg.action === 'in' && msg.graphic) {
+        const graphic = vgKnownGraphic(msg.graphic);
+        if (graphic) {
+            if (vgPlayback.state !== 'idle') vgTriggerClear();
+            vgTriggerIn(graphic);
+        }
+    }
+    if (msg.lane) vgHandleLaneShortcut(msg.lane);
 }
 
 function vgBindKeyboard() {
@@ -4410,14 +4481,9 @@ function vgBindKeyboard() {
             vgPlayback.state !== 'idle'
         ) {
             const lane = parseInt(e.key, 10);
-            if (lane >= 1 && lane <= 8) {
+            if (lane >= 1 && lane <= 9) {
                 e.preventDefault();
-                if (vgPlayback.graphic === 'cvleader') {
-                    vgSetLeaderLane(lane);
-                    window.KriVmixCvLeader?.setLane?.(lane);
-                } else {
-                    vgSelectLeaderLane(lane);
-                }
+                vgHandleLaneShortcut(lane);
                 return;
             }
         }
@@ -4426,8 +4492,7 @@ function vgBindKeyboard() {
             const maxLane = window.KriVmixCourseScroll?.LANE_COUNT || 10;
             if (Number.isFinite(lane) && lane >= 1 && lane <= maxLane) {
                 e.preventDefault();
-                if (lane <= 8) vgSetLeaderLane(lane);
-                window.KriVmixCourseScroll?.setLeaderLane?.(lane);
+                vgHandleLaneShortcut(lane);
                 return;
             }
         }
@@ -4471,6 +4536,61 @@ function vgBindKeyboard() {
             vgLiveRaceOverride = String(race).trim();
         }
         vgRefreshLiveRaceContent();
+    });
+}
+
+function vgCueListenEnabled() {
+    const params = new URLSearchParams(location.search);
+    if (params.get('cue') === '0' || params.get('listen') === '0') return false;
+    if (vgIsLayoutDevMode()) return false;
+    return location.protocol === 'http:' || location.protocol === 'https:';
+}
+
+/**
+ * Long-poll /api/vmix-cue so a URL (or the hub buttons) can take a graphic
+ * while the vMix Web Browser input is not the active window.
+ * The first response only records the current id, so a stale cue is not replayed on reload.
+ */
+function vgStartCuePoll() {
+    if (!vgCueListenEnabled()) return;
+    let seen = 0;
+    let primed = false;
+    let stopped = false;
+
+    const tick = async () => {
+        if (stopped) return;
+        const url = primed
+            ? `/api/vmix-cue?after=${encodeURIComponent(seen)}`
+            : '/api/vmix-cue?boot=1';
+        try {
+            const res = await fetch(url, {
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+            });
+            if (!res.ok) throw new Error(String(res.status));
+            const data = await res.json();
+            if (stopped) return;
+            const id = Number(data?.id) || 0;
+            if (!primed) {
+                primed = true;
+                seen = id;
+                if (data?.liveRace) {
+                    vgSetLiveRace(data.liveRace);
+                    vgRefreshLiveRaceContent();
+                }
+            } else if (id !== seen) {
+                seen = id;
+                if (data?.action) vgApplyCue(data);
+            }
+            tick();
+        } catch {
+            window.setTimeout(tick, 1500);
+        }
+    };
+
+    tick();
+    window.addEventListener('pagehide', () => {
+        stopped = true;
     });
 }
 
@@ -4543,6 +4663,7 @@ async function vgInit() {
     }
 
     vgBindRemoteTriggers();
+    vgStartCuePoll();
 
     try {
         const ch = new BroadcastChannel('altitudehd-rowit');

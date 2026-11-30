@@ -1,0 +1,35 @@
+{
+  "pollMs": 2000,
+  "unifi": {
+    "baseUrl": "https://192.168.0.1",
+    "siteId": "default",
+    "apiKey": ""
+  },
+  "receiver": {
+    "name": "Broadcast PC",
+    "host": "192.168.0.32",
+    "nicMbps": 1000
+  },
+  "devices": [
+    {
+      "id": "birddog-x4",
+      "name": "BirdDog X4",
+      "type": "birddog",
+      "host": "192.168.0.117"
+    },
+    {
+      "id": "kiloview-re3",
+      "name": "Kiloview RE-3",
+      "type": "kiloview-re3",
+      "host": "192.168.0.28"
+    },
+    {
+      "id": "hdmi-1",
+      "name": "HDMI_1",
+      "type": "kiloview-ren",
+      "host": "192.168.0.79",
+      "username": "admin",
+      "password": ""
+    }
+  ]
+}

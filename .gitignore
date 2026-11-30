@@ -22,3 +22,6 @@ docs/device-registry/CrewSight-Device-Registry-*.csv
 
 # Graphics-PC race cue logs (written by /api/race-cues)
 public/data/race-cues/**/*.json
+
+# NDI watcher secrets (UniFi key and encoder passwords). Copy the example.
+ndi-health.config.json

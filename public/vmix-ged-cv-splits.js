@@ -32,8 +32,11 @@
         }
 
         function boardFingerprint(mark, rows) {
-            return `${mark}|${(rows || [])
-                .map((r) => `${r.lane}:${r.elapsed_ms}`)
+            const names = (latestDraw?.lanes || [])
+                .map((l) => `${l.lane}:${l.shortLabel || l.code || ""}`)
+                .join(",");
+            return `${mark}|${names}|${(rows || [])
+                .map((r) => `${r.lane}:${r.placing}:${r.time}`)
                 .join(",")}`;
         }
 
@@ -81,6 +84,7 @@
             const fp = boardFingerprint(mark, rows);
             const markChanged = shownMark !== mark;
             const dataChanged = fp !== fingerprint;
+            if (!dataChanged && !markChanged && !root.hidden) return;
             fingerprint = fp;
             shownMark = mark;
 

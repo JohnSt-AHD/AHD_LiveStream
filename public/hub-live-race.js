@@ -1,6 +1,7 @@
 /**
  * Hub live race selector — drives vMix draw / lower third / results, and
  * pushes the same race to the CV laptop Setup API.
+ * The race number is shared with Stream Deck NEXT / PREV through /api/vmix-cue.
  *
  * Auto mode: follow schedule time + published RowIT results (from hub-regatta).
  * Manual: ± / type-in / "Use current" — stays until "Resume auto".
@@ -165,12 +166,63 @@ function saveLiveRace(value, { manual = false, source = 'hub' } = {}) {
     );
     syncLiveRaceUi();
     pushLiveRaceToCv(race, { source: manual ? 'hub-manual' : source });
+    if (source !== 'vmix') publishLiveRaceCue(race);
+}
+
+function publishLiveRaceCue(race) {
+    const params = new URLSearchParams();
+    params.set('race', race);
+    fetch(`/api/vmix-cue?${params}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+    }).catch(() => {});
+}
+
+/** Follow the overlay's announced race. Stream Deck NEXT/PREV resolve there, then show up here. */
+function startLiveRaceCueSync() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    let seen = 0;
+    let primed = false;
+
+    const applyShared = (race) => {
+        const next = String(race || '').trim();
+        if (!next || next === loadLiveRace()) return;
+        saveLiveRace(next, { manual: true, source: 'vmix' });
+    };
+
+    const tick = async () => {
+        const url = primed
+            ? `/api/vmix-cue?after=${encodeURIComponent(seen)}`
+            : '/api/vmix-cue?boot=1';
+        try {
+            const res = await fetch(url, {
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+            });
+            if (!res.ok) throw new Error(String(res.status));
+            const data = await res.json();
+            const id = Number(data?.id) || 0;
+            if (!primed) {
+                primed = true;
+                seen = id;
+                applyShared(data?.liveRace);
+            } else if (id !== seen) {
+                seen = id;
+                if (data?.action === 'race') applyShared(data.race);
+            }
+            tick();
+        } catch {
+            window.setTimeout(tick, 1500);
+        }
+    };
+
+    tick();
 }
 
 function clampLeaderLane(value) {
     const n = parseInt(String(value), 10);
     if (!Number.isFinite(n)) return DEFAULT_LEADER_LANE;
-    return Math.min(8, Math.max(1, n));
+    return Math.min(9, Math.max(1, n));
 }
 
 function loadLeaderLane() {
@@ -559,6 +611,7 @@ function bindLiveRaceControls() {
     reloadLiveRaceDaysheet();
     syncLiveRaceUi();
     syncLeaderLaneUi();
+    startLiveRaceCueSync();
     // Initial push so CV matches hub on page load
     pushLiveRaceToCv(loadLiveRace(), {
         source: isAutoLiveRace() ? 'hub-auto' : 'hub-manual',

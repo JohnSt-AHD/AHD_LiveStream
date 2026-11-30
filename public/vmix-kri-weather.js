@@ -1103,17 +1103,17 @@
         if (!panel) return;
 
         initMap();
-        await refreshWeather();
-        startRefreshTimer();
 
-        /* Lock map view before fade-in so course fit is not visible as a late zoom. */
+        /* Start the fade on the trigger. Weather fetches fill the panel while it comes in. */
         void panel.offsetWidth;
         syncMapLayout(true);
-
         panel.classList.remove('vg-kri-weather--outro', 'vg-kri-weather--hold');
         panel.classList.add('vg-kri-weather--intro');
         void panel.offsetWidth;
         panel.classList.add('vg-kri-weather--visible');
+
+        refreshWeather();
+        startRefreshTimer();
 
         await wait(INTRO_MS);
         panel.classList.remove('vg-kri-weather--intro');

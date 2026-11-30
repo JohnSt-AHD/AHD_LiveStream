@@ -48,18 +48,20 @@ const VMIX_TRIGGERS = [
     { key: 'p', graphic: 'Previous race', desc: 'Live race number −1 on daysheet (updates draw/LT/results on air)' },
 ];
 
-const VMIX_LS_TRIGGER = 'altitudeHdVmixTrigger_v1';
-
 function hubSendVmixTrigger(action, graphic) {
     const payload = { action, graphic: graphic || null, t: Date.now() };
-    try {
-        localStorage.setItem(VMIX_LS_TRIGGER, JSON.stringify(payload));
-    } catch {
-        /* ignore */
-    }
     document.dispatchEvent(
         new CustomEvent('altitudehd:vmixtrigger', { detail: payload }),
     );
+    const params = new URLSearchParams();
+    if (action === 'out') params.set('g', 'o');
+    else if (action === 'clear') params.set('g', 'c');
+    else if (graphic) params.set('g', graphic);
+    else return;
+    fetch(`/api/vmix-cue?${params}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+    }).catch(() => {});
 }
 
 function hubVmixBaseUrl(page) {
@@ -324,7 +326,23 @@ function hubBindKpFestiveToggle() {
     hubSyncKpFestiveUi();
 }
 
+function hubFillVmixCueHint() {
+    const hint = document.getElementById('hubVmixTriggerHint');
+    if (!hint) return;
+    const base = `${location.origin}/api/vmix-cue`;
+    hint.replaceChildren();
+    hint.append(
+        'Open the overlay once in a vMix Web Browser input. These URLs play it without that input being selected: ',
+    );
+    const link = document.createElement('a');
+    link.href = `${base}?g=l`;
+    link.textContent = `${base}?g=l`;
+    hint.append(link);
+    hint.append(' — same keys as the buttons, plus o out, c clear, n / p next race, and &lane=4.');
+}
+
 function initHubVmixGuide() {
+    hubFillVmixCueHint();
     hubBindKpFestiveToggle();
     hubRenderVmixGuide();
     hubUpdateVmixLinkCards();

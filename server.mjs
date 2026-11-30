@@ -322,6 +322,7 @@ server.listen(PORT, HOST, () => {
     console.log('');
     console.log('CV Python: set CV_API_URL to');
     console.log(`  ${local}/api/cv-position`);
+    console.log(`  ${local}/api/vmix-cue?g=l`);
     seedWatchedFromEnv();
     const codes = watchedCodes();
     if (codes.length) {
