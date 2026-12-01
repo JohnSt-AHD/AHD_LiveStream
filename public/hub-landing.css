@@ -822,6 +822,23 @@ button.hub-stat:hover .hub-stat-value {
     scroll-margin-top: 84px;
 }
 
+/* Live graphics uses the screen; the rest of the hub stays in the 1280 column. */
+.hub-page #hubViewBroadcast > #hubScheduleSection {
+    --live-graphics-width: min(1880px, calc(100vw - 48px));
+    width: var(--live-graphics-width);
+    max-width: none;
+    margin-left: calc((100% - var(--live-graphics-width)) / 2);
+    margin-right: calc((100% - var(--live-graphics-width)) / 2);
+}
+
+@media (max-width: 900px) {
+    .hub-page #hubViewBroadcast > #hubScheduleSection {
+        --live-graphics-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
 /* Race setter sits in the daysheet card, not a second panel. */
 .hub-daysheet-box .hub-live-race {
     background: transparent;
