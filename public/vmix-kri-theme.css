@@ -1132,6 +1132,11 @@
     letter-spacing: 0.12em;
 }
 
+/* The distance ticks carry their unit (500m, 1000m …); a centred axis title only crowds them. */
+[data-vmix-theme='kri'] .vg-speed-chart__axis-title:not(.vg-speed-chart__axis-title--y) {
+    display: none;
+}
+
 [data-vmix-theme='kri'] .vg-speed-chart__trace {
     stroke-width: 3.4;
     filter: none;
