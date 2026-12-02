@@ -4,7 +4,6 @@ html, body {
   height: 1080px;
   overflow: hidden;
   background: transparent;
-  font-family: "Segoe UI", system-ui, sans-serif;
 }
 
 canvas {
@@ -13,14 +12,30 @@ canvas {
   height: 1080px;
 }
 
+/* Status read-out: a KRI context tab (tokens and Barlow from vmix-kri-theme.css). */
 .hud {
   position: absolute;
-  left: 48px;
-  bottom: 40px;
+  left: var(--kri-safe-x, 72px);
+  bottom: var(--kri-safe-y, 64px);
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 1px 24px 0;
+  font: 700 23px/1 var(--kri-font-cond, "Segoe UI", system-ui, sans-serif);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
   color: #fff;
-  font-size: 28px;
-  font-weight: 650;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-  letter-spacing: 0.02em;
   pointer-events: none;
+}
+
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(var(--kri-skew, -15deg));
+  border-radius: 4px 9px 9px 4px;
+  background: var(--kri-plate-navy, rgba(12, 31, 61, 0.92));
 }
