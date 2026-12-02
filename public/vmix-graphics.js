@@ -112,7 +112,7 @@ const VG_KRI_LANE_STAGGER_MS = 60;
 const VG_KRI_LANE_FADE_MS = 400;
 /** Row slots on the KRI boards: a 5-boat and a 9-boat draw share one board size. */
 const VG_KRI_BOARD_SLOTS = 9;
-const VG_KRI_SCHEDULE_SLOTS = 10;
+const VG_KRI_SCHEDULE_SLOTS = 7;
 /** Rows cascade in, then leave in reverse order (last row first) before the head. */
 const VG_KRI_ROW_SELECTOR = '.kri-rows > .kri-row';
 const VG_MILFORD_FADE_MS = 500;
@@ -3317,7 +3317,7 @@ function vgKriRepeatedClubs(codes) {
     return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
 }
 
-function vgKriRow({ index, code, value = '', tone = '', repeated = null, targets = {} }) {
+function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = null, targets = {} }) {
     const club = vgParseClubCode(code);
     const info = vgClubInfo(club.id, vgState.lookup);
     const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}`);
@@ -3337,8 +3337,29 @@ function vgKriRow({ index, code, value = '', tone = '', repeated = null, targets
     }
     li.appendChild(name);
 
-    if (value) li.appendChild(vgEl('span', 'kri-row-value', value));
+    if (value || delta) {
+        const cell = vgEl('span', 'kri-row-value');
+        if (value) cell.appendChild(vgEl('span', 'kri-row-time', value));
+        if (delta) cell.appendChild(vgEl('span', 'kri-row-delta', delta));
+        li.appendChild(cell);
+    }
     return li;
+}
+
+/** RowIT finish times as "m:ss.xx" / "mm:ss.xx" → seconds, or null. */
+function vgKriParseRaceTime(raw) {
+    const m = String(raw || '').trim().match(/^(\d+):(\d{2}(?:\.\d+)?)$/);
+    if (!m) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/** Gap behind the winner, e.g. "+0.35" / "+1:02.10". */
+function vgKriFormatTimeDelta(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0.005) return '';
+    if (seconds < 60) return `+${seconds.toFixed(2)}`;
+    const m = Math.floor(seconds / 60);
+    const s = seconds - m * 60;
+    return `+${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
 
 /** Row list on a fixed slot grid, so a 5-boat and a 9-boat board share one size. */
@@ -3352,17 +3373,6 @@ function vgKriRows(rows, { id, slots = 0 } = {}) {
         row.style.setProperty('--kri-i', String(i));
         list.appendChild(row);
     });
-    /* Three or more spare slots: fill them with the KRI mark rather than bare plate. */
-    if (total - rows.length >= 3) {
-        const fill = vgEl('li', 'kri-rows-fill');
-        fill.style.gridRow = `${rows.length + 1} / -1`;
-        fill.setAttribute('aria-hidden', 'true');
-        const mark = document.createElement('img');
-        mark.src = KRI_LOGO_MARK_SRC;
-        mark.alt = '';
-        fill.appendChild(mark);
-        list.appendChild(fill);
-    }
     return list;
 }
 
@@ -4362,7 +4372,7 @@ function vgRenderSchedule(layer, raceParam) {
     vgSetLayerGraphicClass(layer, 'vg-layer--schedule');
     layer.dataset.vgLayout = 'schedule';
 
-    const { current, upcoming } = vgGetUpcomingRaces(raceParam, 10);
+    const { current, upcoming } = vgGetUpcomingRaces(raceParam, VG_KRI_SCHEDULE_SLOTS);
 
     if (vgIsKarapiroTheme()) {
         vgRenderKarapiroBoard(layer, current || { race: '', raceNum: '', lanes: [], eventType: '', round: '', division: '' }, 'schedule');
@@ -4370,21 +4380,30 @@ function vgRenderSchedule(layer, raceParam) {
         return;
     }
 
-    const rows = upcoming.map((race) => {
-        const isCurrent =
-            current && race.race === current.race && race.raceNum === current.raceNum;
-        const li = vgEl('li', `kri-row kri-row--schedule${isCurrent ? ' kri-row--current' : ''}`);
+    let prevTimeKey = '';
+    const rows = upcoming.map((race, i) => {
+        /* Blue fill only on the first / next race in the list — everything else stays neutral. */
+        const isNext = i === 0;
+        const li = vgEl('li', `kri-row kri-row--schedule${isNext ? ' kri-row--current' : ''}`);
+        const timeKey = race.startAt instanceof Date && !Number.isNaN(race.startAt)
+            ? `${race.startAt.getHours()}:${race.startAt.getMinutes()}`
+            : vgFormatScheduleTime(race.startAt);
+        const showTime = timeKey !== prevTimeKey;
+        prevTimeKey = timeKey;
         const [clock, meridiem] = vgFormatScheduleTime(race.startAt).split(' ');
-        const time = vgEl('span', 'kri-row-idx', clock);
+        const time = vgEl('span', `kri-row-idx${showTime ? '' : ' kri-row-idx--blank'}`, clock || '');
         if (meridiem) time.appendChild(vgEl('small', '', meridiem));
         li.appendChild(time);
-        li.appendChild(vgEl('span', 'kri-row-race', `Race ${race.race}`));
+        /* Race codes without the repeating "RACE" label — e.g. "1 (A)". */
+        li.appendChild(vgEl('span', 'kri-row-race', String(race.race || '').trim() || '—'));
         const name = vgEl('span', 'kri-row-name', vgExpandEventName(race.eventType, vgState.lookup));
         name.dataset.kriFit = '0.66';
         li.appendChild(name);
-        li.appendChild(
-            vgEl('span', 'kri-row-value', vgFormatRoundLabel(race.round, race.division) || '—'),
+        const roundCell = vgEl('span', 'kri-row-value');
+        roundCell.appendChild(
+            vgEl('span', 'kri-row-time', vgFormatRoundLabel(race.round, race.division) || '—'),
         );
+        li.appendChild(roundCell);
         return li;
     });
     if (!rows.length) {
@@ -4560,14 +4579,29 @@ function vgRenderResults(layer, race) {
         const result = vgState.results.get(race.raceNum);
         const placings = result?.placings || [];
         const repeated = vgKriRepeatedClubs(placings.map((p) => p.competitor));
+        const winnerSecs = (() => {
+            const win = placings.find((p) => p.place === 1 && /\d/.test(p.time));
+            return win ? vgKriParseRaceTime(win.time) : null;
+        })();
         const rows = placings.map((p) => {
             /* RowIT files non-finishers (SCR / DNS / DNF …) under place 99 with the code as the time. */
             const finished = p.place < 90 && /\d/.test(p.time);
+            let tone = '';
+            if (!finished) tone = 'out';
+            else if (p.place === 1) tone = 'first';
+            else if (p.place === 2) tone = 'second';
+            else if (p.place === 3) tone = 'third';
+            const secs = finished ? vgKriParseRaceTime(p.time) : null;
+            const delta =
+                finished && p.place > 1 && winnerSecs != null && secs != null
+                    ? vgKriFormatTimeDelta(secs - winnerSecs)
+                    : '';
             return vgKriRow({
                 index: finished ? String(p.place) : '–',
                 code: p.competitor,
                 value: p.time,
-                tone: !finished ? 'out' : p.place === 1 ? 'first' : '',
+                delta,
+                tone,
                 repeated,
                 targets: { index: 'results-lane-n', logo: 'results-logo', crew: 'results-crew' },
             });

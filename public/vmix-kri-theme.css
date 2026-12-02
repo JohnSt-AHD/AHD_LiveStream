@@ -473,72 +473,128 @@
     background: url('assets/kri/suit-placeholder.svg') center / contain no-repeat;
 }
 
-/* —— Rows: the bar at list scale —— */
+/* —— Board list rows (draw / results / schedule) ——
+ * One continuous slanted plate under the header. Rows sit flat inside it with
+ * hairline dividers — no floating pills, so the live video no longer shows
+ * through as a venetian-blind stripe.
+ */
 [data-vmix-theme='kri'] .kri-rows {
-    --kri-row-gap: 10px;
+    --kri-idx-w: 88px;
+    --kri-suit-badge: 52px;
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-rows: repeat(var(--kri-slots, 9), minmax(0, 1fr));
-    row-gap: var(--kri-row-gap);
     margin: 0;
-    padding: 0;
+    padding: 6px 0 10px;
     list-style: none;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The unified frosted plate: one skew, one right radius, continuous left slant. */
+[data-vmix-theme='kri'] .kri-rows::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--kri-bleed, 0px) * -0.35) 0 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
+    border-radius: 0 16px 16px 0;
+    background: rgba(248, 251, 255, 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Soft index column tint across the whole plate (lane / place / time). */
+[data-vmix-theme='kri'] .kri-rows::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 12px;
+    left: 0;
+    z-index: -1;
+    width: calc(var(--kri-bleed, 0px) + var(--kri-idx-w));
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
+    background: rgba(12, 31, 61, 0.07);
+    border-radius: 0 2px 2px 0;
+    pointer-events: none;
 }
 
 [data-vmix-theme='kri'] .kri-row {
-    --kri-idx-w: 104px;
-    --kri-idx-edge: calc(var(--kri-bleed, 0px) + var(--kri-idx-w));
-    --kri-row-idx: var(--kri-plate-blue);
-    --kri-row-solid: var(--kri-plate-solid);
-    --kri-row-body: var(--kri-plate-white);
     --kri-row-ink: var(--kri-ink);
-    --kri-suit-cell: 92px;
+    --kri-row-idx-ink: var(--kri-ink);
     position: relative;
-    isolation: isolate;
     display: flex;
     align-items: center;
     min-width: 0;
     min-height: 0;
-    padding-left: var(--kri-bleed, 0px);
+    padding: 0 36px 0 var(--kri-bleed, 0px);
     color: var(--kri-row-ink);
 }
 
-/* One fill per row (index cell | solid white suit cell | 80% body): no seams on the slants. */
-[data-vmix-theme='kri'] .kri-row::before {
+/* Hairline divider between rows — stops short of the skewed right edge. */
+[data-vmix-theme='kri'] .kri-row + .kri-row::after {
     content: '';
     position: absolute;
-    inset: 0;
-    z-index: -1;
-    transform: skewX(var(--kri-skew));
-    border-radius: 0 12px 12px 0;
-    /* Stops sit 1px apart so the slanted colour joins are anti-aliased. */
-    background: linear-gradient(
-        90deg,
-        var(--kri-row-idx) calc(var(--kri-idx-edge) - 0.5px),
-        var(--kri-row-solid) calc(var(--kri-idx-edge) + 0.5px),
-        var(--kri-row-solid) calc(var(--kri-idx-edge) + var(--kri-suit-cell) - 0.5px),
-        var(--kri-row-body) calc(var(--kri-idx-edge) + var(--kri-suit-cell) + 0.5px)
-    );
+    top: 0;
+    left: calc(var(--kri-bleed, 0px) + 18px);
+    right: 48px;
+    height: 1px;
+    background: var(--kri-rule);
+    pointer-events: none;
 }
 
 [data-vmix-theme='kri'] .kri-row-idx {
     flex: 0 0 var(--kri-idx-w);
-    font: 700 46px / 1 var(--kri-font-cond);
+    font: 700 40px / 1 var(--kri-font-cond);
     font-variant-numeric: tabular-nums;
     text-align: center;
-    color: #fff;
+    color: var(--kri-row-idx-ink);
 }
 
 [data-vmix-theme='kri'] .kri-row .kri-suit {
-    margin: 0 calc((var(--kri-suit-cell) - var(--kri-suit-w)) / 2);
+    --kri-suit-w: 34px;
+    flex: 0 0 var(--kri-suit-badge);
+    width: var(--kri-suit-badge);
+    height: var(--kri-suit-badge);
+    margin: 0 4px 0 10px;
+    border-radius: 10px;
+    background: rgba(12, 31, 61, 0.06);
+}
+
+/* Crop to the singlet inside the badge — hide the tiny club code under the art. */
+[data-vmix-theme='kri'] .kri-row .kri-suit-img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    opacity: 0;
+}
+
+[data-vmix-theme='kri'] .kri-row .kri-suit-img[data-suit='square'] {
+    object-view-box: inset(0 21.5% 15.5% 21.2%);
+    opacity: 1;
+}
+
+[data-vmix-theme='kri'] .kri-row .kri-suit-img[data-suit='tall'] {
+    object-view-box: inset(3.3% 12.7% 25.6% 9.1%);
+    opacity: 1;
+}
+
+[data-vmix-theme='kri'] .kri-row .kri-suit--empty {
+    background:
+        rgba(12, 31, 61, 0.06)
+        url('assets/kri/suit-placeholder.svg') center / 58% no-repeat;
 }
 
 [data-vmix-theme='kri'] .kri-row-name {
     flex: 1 1 auto;
     min-width: 0;
-    margin-left: 26px;
-    padding: 0.06em 0;
+    margin-left: 18px;
+    padding: 0.04em 0;
     overflow: hidden;
-    font: 600 36px / 1.15 var(--kri-font);
+    font: 600 34px / 1.15 var(--kri-font);
     letter-spacing: -0.003em;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -550,7 +606,7 @@
     margin-left: 0.4em;
     padding: 0.08em 0.42em 0.04em;
     border-radius: 5px;
-    background: rgba(0, 121, 209, 0.16);
+    background: rgba(0, 121, 209, 0.14);
     font: 700 0.64em / 1.1 var(--kri-font-cond);
     vertical-align: 0.14em;
     color: var(--kri-blue-deep);
@@ -558,21 +614,41 @@
 
 [data-vmix-theme='kri'] .kri-row-value {
     flex: 0 0 auto;
-    margin: 0 44px 0 24px;
-    font: 700 38px / 1 var(--kri-font-cond);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    margin: 0 8px 0 20px;
+    min-width: 7.2em;
+    font: 700 34px / 1 var(--kri-font-cond);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
+    text-align: right;
     white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .kri-row-time {
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-vmix-theme='kri'] .kri-row-delta {
+    font: 600 18px / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--kri-ink-soft);
 }
 
 [data-vmix-theme='kri'] .kri-row--empty {
     justify-content: center;
-    font: 600 30px / 1.2 var(--kri-font);
+    font: 600 28px / 1.2 var(--kri-font);
     color: var(--kri-ink-soft);
 }
 
-[data-vmix-theme='kri'] .kri-row--empty::before {
-    background: var(--kri-plate-white);
+[data-vmix-theme='kri'] .kri-row--empty + .kri-row::after,
+[data-vmix-theme='kri'] .kri-row + .kri-row--empty::after {
+    display: none;
 }
 
 /* —— Boards: draw / results / schedule (pinned to the left and bottom frame edges) —— */
@@ -592,22 +668,22 @@
     display: flex;
     flex-direction: column;
     width: calc(var(--kri-board-w) + var(--kri-bleed));
+    filter: var(--kri-shadow);
 }
 
-/*
- * Navy plate behind the rows. It runs from the head to the bottom frame edge, so the
- * board keeps one size whether five boats or nine are listed.
- */
+/* Soft navy under-plate so a short list still reads as one board to the bottom. */
 [data-vmix-theme='kri'] .kri-board::before {
     content: '';
     position: absolute;
-    top: calc(var(--kri-tab-h) + var(--kri-rail-h) + 8px);
-    right: -30px;
+    top: calc(var(--kri-tab-h) + var(--kri-rail-h) + 6px);
+    right: -18px;
     bottom: 0;
     left: 0;
-    z-index: -1;
-    border-radius: 0 14px 0 0;
-    background: var(--kri-plate-board);
+    z-index: -2;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
+    border-radius: 0 16px 16px 0;
+    background: rgba(12, 31, 61, 0.22);
 }
 
 [data-vmix-theme='kri'] .kri-board .kri-bar {
@@ -636,89 +712,142 @@
 [data-vmix-theme='kri'] .kri-board .kri-rows {
     flex: 1 1 auto;
     min-height: 0;
-    margin-top: 18px;
+    margin-top: 14px;
 }
 
-/* Spare slots under a short list carry a quiet KRI mark instead of sitting empty. */
+/* Spare slots stay empty plate — the quiet mark was reading as clutter under short lists. */
 [data-vmix-theme='kri'] .kri-rows-fill {
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
-    min-height: 0;
-    padding: 0 44px 40px 0;
+    display: none;
 }
 
-[data-vmix-theme='kri'] .kri-rows-fill img {
-    display: block;
-    width: auto;
-    height: min(100%, 230px);
-    filter: brightness(0) invert(1);
-    opacity: 0.1;
+/* Draw: lane numbers share the quiet navy weight of results places. */
+[data-vmix-theme='kri'] .kri-board--draw .kri-row-idx {
+    color: var(--kri-ink);
+    opacity: 0.78;
 }
 
-/* Results: placings on navy, the winner on brand blue. */
-[data-vmix-theme='kri'] .kri-board--results .kri-row {
-    --kri-row-idx: rgba(12, 31, 61, 0.86);
+/* Results: winner row is the only blue fill; 1–3 get a podium accent on the left. */
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first {
+    --kri-row-ink: #fff;
+    --kri-row-idx-ink: #fff;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 121, 209, 0.94) 0%,
+        rgba(0, 121, 209, 0.88) 100%
+    );
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first .kri-row-crew {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first .kri-row-delta {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first .kri-suit {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first + .kri-row::after,
+[data-vmix-theme='kri'] .kri-row--first::after {
+    display: none;
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--second::before,
+[data-vmix-theme='kri'] .kri-board--results .kri-row--third::before,
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first::before {
+    content: '';
+    position: absolute;
+    top: 18%;
+    bottom: 18%;
+    left: calc(var(--kri-bleed, 0px) + 10px);
+    width: 5px;
+    border-radius: 99px;
+    background: var(--kri-podium, transparent);
 }
 
 [data-vmix-theme='kri'] .kri-board--results .kri-row--first {
-    --kri-row-idx: var(--kri-plate-blue);
+    --kri-podium: linear-gradient(180deg, var(--kri-gold-a), var(--kri-gold-b));
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--second {
+    --kri-podium: linear-gradient(180deg, #d7dee8, #9aa7b8);
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--third {
+    --kri-podium: linear-gradient(180deg, #d4a574, #a66b3a);
 }
 
 [data-vmix-theme='kri'] .kri-board--results .kri-row--out {
-    --kri-row-idx: rgba(12, 31, 61, 0.5);
     --kri-row-ink: var(--kri-ink-soft);
+    --kri-row-idx-ink: var(--kri-ink-soft);
+    opacity: 0.72;
 }
 
-/* Schedule: start time in the index cell; the race on the water is inverted. */
-[data-vmix-theme='kri'] .kri-row--schedule {
-    --kri-idx-w: 168px;
-    --kri-suit-cell: 0px;
+/* Schedule: time column is wider; only the next race gets the blue fill. */
+[data-vmix-theme='kri'] .kri-board--schedule .kri-rows {
+    --kri-idx-w: 148px;
 }
 
-[data-vmix-theme='kri'] .kri-row--schedule .kri-row-idx {
-    font-size: 40px;
+[data-vmix-theme='kri'] .kri-board--schedule .kri-row-idx {
+    font-size: 34px;
 }
 
-[data-vmix-theme='kri'] .kri-row--schedule .kri-row-idx small {
+[data-vmix-theme='kri'] .kri-board--schedule .kri-row-idx small {
     margin-left: 0.22em;
-    font-size: 0.5em;
+    font-size: 0.48em;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+}
+
+[data-vmix-theme='kri'] .kri-row-idx--blank {
+    visibility: hidden;
 }
 
 [data-vmix-theme='kri'] .kri-row-race {
-    flex: 0 0 164px;
-    margin-left: 30px;
-    font: 600 24px / 1 var(--kri-font-cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    flex: 0 0 118px;
+    margin-left: 18px;
+    font: 600 22px / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
     white-space: nowrap;
     color: var(--kri-ink-soft);
 }
 
-[data-vmix-theme='kri'] .kri-row--schedule .kri-row-name {
+[data-vmix-theme='kri'] .kri-board--schedule .kri-row-name {
     margin-left: 8px;
-    font-size: 32px;
+    font-size: 30px;
 }
 
-[data-vmix-theme='kri'] .kri-row--schedule .kri-row-value {
-    font: 600 24px / 1 var(--kri-font-cond);
-    letter-spacing: 0.08em;
+[data-vmix-theme='kri'] .kri-board--schedule .kri-row-value {
+    min-width: 0;
+    font: 600 22px / 1 var(--kri-font-cond);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--kri-ink-soft);
 }
 
 [data-vmix-theme='kri'] .kri-row--current {
-    --kri-row-idx: var(--kri-blue-deep);
-    --kri-row-body: var(--kri-blue);
     --kri-row-ink: #fff;
+    --kri-row-idx-ink: #fff;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 121, 209, 0.96) 0%,
+        rgba(0, 96, 191, 0.92) 100%
+    );
 }
 
 [data-vmix-theme='kri'] .kri-row--current .kri-row-race,
 [data-vmix-theme='kri'] .kri-row--current .kri-row-value {
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.84);
+}
+
+[data-vmix-theme='kri'] .kri-row--current + .kri-row::after,
+[data-vmix-theme='kri'] .kri-row--current::after {
+    display: none;
 }
 
 /* —— Lower third —— */
@@ -1799,7 +1928,8 @@
 }
 
 [data-vmix-theme='kri'] .vg-layer--fade-in .kri-board::before,
-[data-vmix-theme='kri'] .vg-layer--fade-in .kri-rows-fill {
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-rows::before,
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-rows::after {
     animation: kri-fade-in 0.45s ease both;
 }
 
@@ -1822,7 +1952,8 @@
 }
 
 [data-vmix-theme='kri'] .vg-layer--fade-out .kri-board::before,
-[data-vmix-theme='kri'] .vg-layer--fade-out .kri-rows-fill {
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-rows::before,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-rows::after {
     animation: kri-fade-out 0.42s ease both;
     animation-delay: var(--vg-kri-outro-chrome-delay, 0s);
 }
