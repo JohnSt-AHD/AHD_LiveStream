@@ -3498,8 +3498,8 @@ function vgRenderLower(layer, race) {
         body.appendChild(raceEl);
         body.appendChild(vgEl('h2', 'vg-lower-event', fullName));
         panel.appendChild(body);
+        panel.appendChild(vgKriCreateLowerSponsorBox());
         main.appendChild(panel);
-        main.appendChild(vgKriCreateLowerSponsorBox());
         wrap.appendChild(main);
         shell.appendChild(wrap);
         layer.appendChild(shell);
@@ -4005,10 +4005,8 @@ function vgRenderDraw(layer, race) {
         }
         body.appendChild(list);
         panel.appendChild(body);
+        panel.appendChild(vgKriCreateLowerSponsorBox());
         shell.appendChild(panel);
-        const drawSponsor = vgKriCreateLowerSponsorBox();
-        drawSponsor.classList.add('vg-kri-lower-sponsor-box--draw');
-        shell.appendChild(drawSponsor);
         layer.appendChild(shell);
         return;
     }

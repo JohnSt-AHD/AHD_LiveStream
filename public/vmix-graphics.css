@@ -752,10 +752,11 @@ body.cv-clip-still .cv-clip-video {
     border-radius: 0 22px 0 0;
 }
 
+/* Race sponsor sits on the graphic itself (not hanging off into empty stage). */
 [data-vmix-theme='kri'] .vg-kri-lower-sponsor-box {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    right: 14px;
+    bottom: 12px;
     top: auto;
     z-index: 3;
     box-sizing: border-box;
@@ -764,11 +765,12 @@ body.cv-clip-still .cv-clip-video {
     align-items: stretch;
     justify-content: flex-start;
     gap: 3px;
-    width: 188px;
-    height: 78%;
-    min-height: 98px;
+    width: 168px;
+    height: 100px;
+    min-height: 100px;
+    max-height: calc(100% - 24px);
     padding: 6px 8px 8px;
-    transform: translateX(40%);
+    transform: none;
     background: #ffffff;
     border: 2px solid #ffffff;
     border-radius: 8px;
@@ -796,15 +798,15 @@ body.cv-clip-still .cv-clip-video {
     display: block;
 }
 
-/* Draw race sponsor: sibling of the panel so overflow:hidden does not clip it. */
-[data-vmix-theme='kri'] .vg-kri-shell > .vg-kri-lower-sponsor-box--draw {
-    left: min(1040px, 68%);
-    right: auto;
-    bottom: 28px;
-    width: 176px;
+/* Draw: sponsor badge inset on the blue panel bottom-right. */
+[data-vmix-theme='kri'] .vg-kri-panel--draw > .vg-kri-lower-sponsor-box {
+    right: 20px;
+    bottom: 20px;
+    width: 168px;
     height: 112px;
     min-height: 112px;
-    transform: translateX(-58%);
+    max-height: none;
+    transform: none;
     z-index: 4;
 }
 
@@ -1474,11 +1476,11 @@ body.cv-clip-still .cv-clip-video {
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--lower:has(.vg-kri-lower-progression-box) .vg-kri-lower-body {
-    padding-right: max(110px, min(300px, 42%));
+    padding-right: max(190px, min(300px, 42%));
 }
 
-[data-vmix-theme='kri'] .vg-kri-lower-main .vg-kri-lower-body {
-    padding-right: 110px;
+[data-vmix-theme='kri'] .vg-kri-panel--lower:has(.vg-kri-lower-sponsor-box) .vg-kri-lower-body {
+    padding-right: 190px;
 }
 
 [data-vmix-theme='kri'] .vg-kri-panel--lower .vg-lower-meta {
