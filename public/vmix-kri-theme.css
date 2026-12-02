@@ -187,6 +187,12 @@
     text-rendering: optimizeLegibility;
 }
 
+/* Review footage (?video=1) has another event's bug burnt in top-left: crop to the clean 80%. */
+[data-vmix-theme='kri'] .vg-bg.vg-bg--example-video .vg-bg-video {
+    transform: scale(1.25);
+    transform-origin: 100% 100%;
+}
+
 [data-vmix-theme='kri'] .vg-layer--title,
 [data-vmix-theme='kri'] .vg-layer--lower,
 [data-vmix-theme='kri'] .vg-layer--draw,
