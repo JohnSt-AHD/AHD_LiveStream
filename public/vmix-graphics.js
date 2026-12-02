@@ -110,6 +110,11 @@ const VG_OUTRO_MS = 3000;
 const VG_KRI_FADE_MS = 450;
 const VG_KRI_LANE_STAGGER_MS = 60;
 const VG_KRI_LANE_FADE_MS = 400;
+/** Row slots on the KRI boards: a 5-boat and a 9-boat draw share one board size. */
+const VG_KRI_BOARD_SLOTS = 9;
+const VG_KRI_SCHEDULE_SLOTS = 10;
+/** Rows cascade in, then leave in reverse order (last row first) before the head. */
+const VG_KRI_ROW_SELECTOR = '.kri-rows > .kri-row';
 const VG_MILFORD_FADE_MS = 500;
 const VG_KARAPIRO_FADE_MS = 700;
 
@@ -1047,7 +1052,8 @@ function vgMilfordRaceChip(race) {
 }
 
 function vgScheduleMetaText() {
-    return `Current time - ${vgFormatScheduleTime(new Date())}`;
+    const now = vgFormatScheduleTime(new Date());
+    return vgIsKriTheme() ? `Time now · ${now}` : `Current time - ${now}`;
 }
 
 let vgScheduleClockTimer = null;
@@ -1760,12 +1766,14 @@ function vgMergePlaybackProfile(graphic, base) {
     return out;
 }
 
-/** KRI draw/results: reverse lane cascade duration (last row leaves first). */
+function vgKriCascades(graphic) {
+    return graphic === 'draw' || graphic === 'results' || graphic === 'schedule';
+}
+
+/** KRI boards: reverse row cascade duration (last row leaves first). */
 function vgGetKriLaneCascadeOutroMs(graphic) {
     const layer = vgGetLayerEl();
-    const lanes = layer
-        ? layer.querySelectorAll('.vg-kri-lanes .vg-lane')
-        : [];
+    const lanes = layer ? layer.querySelectorAll(VG_KRI_ROW_SELECTOR) : [];
     const n = Math.max(1, lanes.length);
     const chromeDelay = (n - 1) * VG_KRI_LANE_STAGGER_MS;
     return chromeDelay + Math.max(VG_KRI_LANE_FADE_MS, VG_KRI_FADE_MS);
@@ -1778,7 +1786,7 @@ function vgGetOutroFadeMs(graphic) {
     if (vgIsKarapiroTheme()) return VG_KARAPIRO_FADE_MS;
     if (vgIsKriTheme()) {
         const g = graphic || vgPlayback.graphic;
-        if (g === 'draw' || g === 'results') return vgGetKriLaneCascadeOutroMs(g);
+        if (vgKriCascades(g)) return vgGetKriLaneCascadeOutroMs(g);
         return VG_KRI_FADE_MS;
     }
     return VG_MILFORD_FADE_MS;
@@ -1885,13 +1893,14 @@ function vgStartKriOutroFade() {
         bg.classList.add('vg-bg--fade-out');
     }
     if (layer) {
-        const lanes = layer.querySelectorAll('.vg-kri-lanes .vg-lane');
+        const lanes = layer.querySelectorAll(VG_KRI_ROW_SELECTOR);
         const n = lanes.length;
         const chromeDelaySec =
             n > 0 ? ((n - 1) * VG_KRI_LANE_STAGGER_MS) / 1000 : 0;
         if (
             layer.classList.contains('vg-layer--draw') ||
-            layer.classList.contains('vg-layer--results')
+            layer.classList.contains('vg-layer--results') ||
+            layer.classList.contains('vg-layer--schedule')
         ) {
             layer.style.setProperty(
                 '--vg-kri-outro-chrome-delay',
@@ -2782,6 +2791,7 @@ function vgApplySavedLayout(graphic) {
     const theme = document.body?.dataset?.vmixTheme;
     if (!theme || !graphic || !window.VmixLayout) return;
     window.VmixLayout.apply(theme, graphic);
+    if (theme === 'kri') vgKriFitText(vgGetLayerEl());
 }
 
 function vgEl(tag, className, text) {
@@ -3047,43 +3057,6 @@ const KRI_SPONSOR_ASSETS = 'assets/kri/sponsors/';
 /** @type {string[]} */
 let vgKriSponsorImages = [];
 
-function vgKriCreateShell(opts = {}) {
-    const shell = vgEl('div', 'vg-kri-shell');
-    shell.dataset.vgLayout = 'kri-shell';
-    const logo = document.createElement('img');
-    logo.className = 'vg-kri-logo';
-    if (opts.useMarkLogo) {
-        logo.classList.add('vg-kri-logo--mark');
-        logo.src = KRI_LOGO_MARK_SRC;
-    } else {
-        logo.src = KRI_LOGO_SRC;
-    }
-    logo.alt = '';
-    logo.dataset.vgLayout = 'kri-logo';
-    shell.appendChild(logo);
-    return shell;
-}
-
-function vgKriCreatePanel(modifier) {
-    const panel = vgEl('div', `vg-kri-panel${modifier ? ` vg-kri-panel--${modifier}` : ''}`);
-    panel.dataset.vgLayout = modifier ? `kri-panel-${modifier}` : 'kri-panel';
-    return panel;
-}
-
-function vgKriCreateLowerLogoBox() {
-    const box = vgEl('div', 'vg-kri-lower-logo-box');
-    box.dataset.vgLayout = 'kri-lower-logo-box';
-    const img = document.createElement('img');
-    img.className = 'vg-kri-lower-logo-mark';
-    img.src = KRI_LOGO_MARK_SRC;
-    img.alt = '';
-    img.width = 73;
-    img.height = 73;
-    img.dataset.vgLayout = 'kri-lower-logo-mark';
-    box.appendChild(img);
-    return box;
-}
-
 async function vgLoadKriSponsorImages() {
     if (vgKriSponsorImages.length) return vgKriSponsorImages;
     try {
@@ -3095,7 +3068,7 @@ async function vgLoadKriSponsorImages() {
             }
         }
     } catch {
-        /* ignore — sponsor box hidden if list empty */
+        /* ignore — sponsor plate hidden if list empty */
     }
     return vgKriSponsorImages;
 }
@@ -3106,110 +3079,298 @@ function vgKriRandomSponsorUrl() {
     return `${KRI_SPONSOR_ASSETS}${encodeURIComponent(file)}`;
 }
 
-function vgKriCreateLowerSponsorBox() {
-    const box = vgEl('div', 'vg-kri-lower-sponsor-box');
-    box.dataset.vgLayout = 'kri-lower-sponsor';
-    box.appendChild(vgEl('span', 'vg-kri-lower-sponsor-label', 'Race Sponsor'));
+/*
+ * —— KRI broadcast package ——
+ * Every KRI graphic is built from the same parts: a slanted bar (brand-blue
+ * index cell + white body), navy / blue context tabs above it, and rows that
+ * repeat the bar at list scale. Styles: vmix-kri-theme.css.
+ */
+
+const KRI_FONT_FACES = [
+    '500 20px Barlow',
+    '600 20px Barlow',
+    '700 20px Barlow',
+    '800 20px Barlow',
+    '600 20px "Barlow Condensed"',
+    '700 20px "Barlow Condensed"',
+];
+
+/** Self-hosted Barlow must be in before text is measured (auto-fit) or first cued on air. */
+async function vgKriLoadFonts() {
+    if (!vgIsKriTheme() || !document.fonts?.load) return;
+    /* "ā" pulls the latin-ext subset too (Karāpiro, Whakatāne …). */
+    const all = Promise.all(
+        KRI_FONT_FACES.map((face) => document.fonts.load(face, 'Karāpiro 0123')),
+    ).catch(() => {});
+    await Promise.race([all, new Promise((resolve) => setTimeout(resolve, 2500))]);
+}
+
+/** Suit art comes as 55×90 (transparent) or 1890² (on white); CSS crops each to the singlet. */
+function vgKriTagSuitArt(img) {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    img.dataset.suit = img.naturalWidth / img.naturalHeight > 0.85 ? 'square' : 'tall';
+}
+
+/** Tag every club-suit image as it loads, including those the data modules build. */
+function vgKriWatchSuitArt() {
+    if (!vgIsKriTheme()) return;
+    document.addEventListener(
+        'load',
+        (e) => {
+            const img = e.target;
+            if (img?.tagName !== 'IMG') return;
+            if (/\/school-logos\//.test(img.currentSrc || img.src || '')) vgKriTagSuitArt(img);
+        },
+        true,
+    );
+}
+
+function vgKriStage(kind) {
+    const stage = vgEl('div', `kri-stage kri-stage--${kind}`);
+    stage.dataset.vgLayout = 'kri-shell';
+    return stage;
+}
+
+/** @param {{ text: string, tone?: string, id?: string }[]} tabs */
+function vgKriTabs(tabs) {
+    const row = vgEl('div', 'kri-tabs');
+    for (const tab of tabs) {
+        if (!tab || !String(tab.text || '').trim()) continue;
+        const el = vgEl('span', `kri-tab${tab.tone ? ` kri-tab--${tab.tone}` : ''}`, tab.text);
+        if (tab.id) el.dataset.vgLayout = tab.id;
+        row.appendChild(el);
+    }
+    return row;
+}
+
+function vgKriMarkCell() {
+    const cell = vgEl('div', 'kri-cell kri-cell--mark');
+    const img = document.createElement('img');
+    img.className = 'kri-mark';
+    img.src = KRI_LOGO_MARK_SRC;
+    img.alt = '';
+    img.dataset.vgLayout = 'kri-lower-logo-mark';
+    cell.appendChild(img);
+    return cell;
+}
+
+/** Sponsor plate that closes a bar; null when no sponsor artwork is configured. */
+function vgKriSponsorCell() {
     const src = vgKriRandomSponsorUrl();
-    if (src) {
-        const img = document.createElement('img');
-        img.className = 'vg-kri-lower-sponsor-img';
-        img.src = src;
-        img.alt = '';
-        img.dataset.vgLayout = 'kri-lower-sponsor-img';
-        box.appendChild(img);
-    }
-    return box;
+    if (!src) return null;
+    const cell = vgEl('div', 'kri-cell kri-cell--sponsor');
+    cell.dataset.vgLayout = 'kri-lower-sponsor';
+    const label = vgEl('span', 'kri-sponsor-label');
+    label.appendChild(vgEl('span', '', 'Race'));
+    label.appendChild(vgEl('span', '', 'Sponsor'));
+    cell.appendChild(label);
+    const img = document.createElement('img');
+    img.className = 'kri-sponsor-logo';
+    img.src = src;
+    img.alt = '';
+    img.dataset.vgLayout = 'kri-lower-sponsor-img';
+    cell.appendChild(img);
+    return cell;
 }
 
-function vgKriSponsorFileName() {
-    if (!vgKriSponsorImages.length) return '';
-    return vgKriSponsorImages[Math.floor(Math.random() * vgKriSponsorImages.length)] || '';
-}
+/**
+ * Slanted headline bar: tabs, then [KRI mark | title (+ sub line) | sponsor].
+ * Shared by the lower third, title card and the draw / results / schedule heads.
+ */
+function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false, ids = {} }) {
+    const bar = vgEl('div', 'kri-bar');
+    if (ids.bar) bar.dataset.vgLayout = ids.bar;
+    bar.appendChild(vgKriTabs(tabs));
 
-function vgKriSponsorDisplayName(file) {
-    return String(file || '')
-        .replace(/\.[^.]+$/, '')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+    const rail = vgEl('div', 'kri-rail');
+    rail.appendChild(vgEl('span', 'kri-wake kri-wake--top'));
+    rail.appendChild(vgEl('span', 'kri-wake kri-wake--bottom'));
+    rail.appendChild(vgKriMarkCell());
 
-/** Reference-style slanted lower third: logo | title | sponsor + round tab. */
-function vgKriCreateReferenceLower(race, fullName) {
-    const wrap = vgEl('div', 'vg-kri-lower-wrap vg-kri-lower-wrap--ref');
-    wrap.dataset.vgLayout = 'kri-lower-wrap';
-
-    const bar = vgEl('div', 'vg-kri-lower-bar');
-    bar.dataset.vgLayout = 'kri-lower-bar';
-    bar.appendChild(vgEl('span', 'vg-kri-lower-accent vg-kri-lower-accent--top'));
-    bar.appendChild(vgEl('span', 'vg-kri-lower-accent vg-kri-lower-accent--bottom'));
-
-    const roundLabel = vgFormatRoundLabel(race.round, race.division);
-    if (roundLabel) {
-        const tab = vgEl('div', 'vg-kri-lower-tab');
-        tab.dataset.vgLayout = 'kri-lower-tab';
-        const tabText = vgEl('span', 'vg-kri-lower-tab-text', roundLabel);
-        tab.appendChild(tabText);
-        bar.appendChild(tab);
+    const body = vgEl('div', 'kri-cell kri-cell--body');
+    const titleEl = vgEl(titleTag, 'kri-bar-title', title);
+    titleEl.dataset.kriFit = '0.6';
+    if (ids.title) titleEl.dataset.vgLayout = ids.title;
+    body.appendChild(titleEl);
+    if (sub) {
+        const subEl = vgEl('p', 'kri-bar-sub', sub);
+        if (ids.sub) subEl.dataset.vgLayout = ids.sub;
+        body.appendChild(subEl);
     }
+    rail.appendChild(body);
 
-    const rail = vgEl('div', 'vg-kri-lower-rail');
-    rail.dataset.vgLayout = 'kri-lower-rail';
-
-    const logoCell = vgEl('div', 'vg-kri-lower-logo-cell');
-    logoCell.dataset.vgLayout = 'kri-lower-logo-box';
-    const logoImg = document.createElement('img');
-    logoImg.className = 'vg-kri-lower-logo-mark';
-    logoImg.src = KRI_LOGO_MARK_SRC;
-    logoImg.alt = '';
-    logoImg.dataset.vgLayout = 'kri-lower-logo-mark';
-    logoCell.appendChild(logoImg);
-    rail.appendChild(logoCell);
-
-    const titleCell = vgEl('div', 'vg-kri-lower-title-cell');
-    titleCell.dataset.vgLayout = 'kri-lower-body';
-    const titleInner = vgEl('div', 'vg-kri-lower-title-inner');
-    titleInner.appendChild(vgEl('h2', 'vg-lower-event', fullName));
-    if (race.progression) {
-        titleInner.appendChild(
-            vgEl('p', 'vg-kri-lower-progression-inline', race.progression),
-        );
+    if (sponsor) {
+        const cell = vgKriSponsorCell();
+        if (cell) rail.appendChild(cell);
     }
-    titleCell.appendChild(titleInner);
-    rail.appendChild(titleCell);
-
-    rail.appendChild(vgEl('div', 'vg-kri-lower-divider'));
-
-    const sponsorCell = vgEl('div', 'vg-kri-lower-sponsor-cell');
-    sponsorCell.dataset.vgLayout = 'kri-lower-sponsor';
-    const sponsorFile = vgKriSponsorFileName();
-    const sponsorSrc = sponsorFile
-        ? `${KRI_SPONSOR_ASSETS}${encodeURIComponent(sponsorFile)}`
-        : '';
-    const sponsorName = vgKriSponsorDisplayName(sponsorFile);
-    if (sponsorName) {
-        sponsorCell.appendChild(
-            vgEl('span', 'vg-kri-lower-sponsor-name', sponsorName),
-        );
-    }
-    if (sponsorSrc) {
-        const img = document.createElement('img');
-        img.className = 'vg-kri-lower-sponsor-img';
-        img.src = sponsorSrc;
-        img.alt = sponsorName || '';
-        img.dataset.vgLayout = 'kri-lower-sponsor-img';
-        sponsorCell.appendChild(img);
-    } else if (!sponsorName) {
-        sponsorCell.appendChild(
-            vgEl('span', 'vg-kri-lower-sponsor-name', 'Race sponsor'),
-        );
-    }
-    rail.appendChild(sponsorCell);
-
     bar.appendChild(rail);
-    wrap.appendChild(bar);
+    return bar;
+}
+
+/**
+ * Club row suit, cropped to the singlet. The source art comes in two layouts
+ * (55×90 transparent, 1890² on white) and both carry a tiny club code under
+ * the suit that is unreadable at broadcast size.
+ */
+function vgKriSuit(info, layoutTarget) {
+    const wrap = vgEl('span', 'kri-suit');
+    if (layoutTarget) wrap.dataset.vgLayoutTarget = layoutTarget;
+    if (!info?.logoUrl) {
+        wrap.classList.add('kri-suit--empty');
+        return wrap;
+    }
+    const img = document.createElement('img');
+    img.className = 'kri-suit-img';
+    img.alt = '';
+    img.addEventListener('load', () => vgKriTagSuitArt(img));
+    img.src = info.logoUrl;
+    if (img.complete) vgKriTagSuitArt(img);
+    wrap.appendChild(img);
     return wrap;
+}
+
+function vgKriClubName(code) {
+    const club = vgParseClubCode(code);
+    return vgClubInfo(club.id, vgState.lookup).name || String(code || '').trim();
+}
+
+/** Club names that appear more than once in a list, so those crews show their number. */
+function vgKriRepeatedClubs(codes) {
+    const seen = new Map();
+    for (const code of codes) {
+        const name = vgKriClubName(code);
+        if (name) seen.set(name, (seen.get(name) || 0) + 1);
+    }
+    return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
+}
+
+function vgKriRow({ index, code, value = '', tone = '', repeated = null, targets = {} }) {
+    const club = vgParseClubCode(code);
+    const info = vgClubInfo(club.id, vgState.lookup);
+    const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}`);
+
+    const idx = vgEl('span', 'kri-row-idx', index);
+    if (targets.index) idx.dataset.vgLayoutTarget = targets.index;
+    li.appendChild(idx);
+    li.appendChild(vgKriSuit(info, targets.logo));
+
+    const clubName = vgKriClubName(code);
+    const name = vgEl('span', 'kri-row-name');
+    name.dataset.kriFit = '0.66';
+    if (targets.crew) name.dataset.vgLayoutTarget = targets.crew;
+    name.appendChild(document.createTextNode(clubName));
+    if (club.crewNum && repeated?.has(clubName)) {
+        name.appendChild(vgEl('span', 'kri-row-crew', club.crewNum));
+    }
+    li.appendChild(name);
+
+    if (value) li.appendChild(vgEl('span', 'kri-row-value', value));
+    return li;
+}
+
+/** Row list on a fixed slot grid, so a 5-boat and a 9-boat board share one size. */
+function vgKriRows(rows, { id, slots = 0 } = {}) {
+    const list = vgEl('ul', 'kri-rows');
+    if (id) list.dataset.vgLayout = id;
+    const total = Math.max(slots, rows.length, 1);
+    list.style.setProperty('--kri-slots', String(total));
+    list.style.setProperty('--kri-count', String(Math.max(rows.length, 1)));
+    rows.forEach((row, i) => {
+        row.style.setProperty('--kri-i', String(i));
+        list.appendChild(row);
+    });
+    /* Three or more spare slots: fill them with the KRI mark rather than bare plate. */
+    if (total - rows.length >= 3) {
+        const fill = vgEl('li', 'kri-rows-fill');
+        fill.style.gridRow = `${rows.length + 1} / -1`;
+        fill.setAttribute('aria-hidden', 'true');
+        const mark = document.createElement('img');
+        mark.src = KRI_LOGO_MARK_SRC;
+        mark.alt = '';
+        fill.appendChild(mark);
+        list.appendChild(fill);
+    }
+    return list;
+}
+
+function vgKriBoard(kind, bar, list) {
+    const stage = vgKriStage(kind);
+    const board = vgEl('div', `kri-board kri-board--${kind}`);
+    board.dataset.vgLayout = `kri-panel-${kind}`;
+    board.appendChild(bar);
+    board.appendChild(list);
+    stage.appendChild(board);
+    return stage;
+}
+
+function vgKriRaceContext(race) {
+    const round = vgFormatRoundLabel(race.round, race.division);
+    return [`Race ${race.race}`, round].filter(Boolean).join(' · ');
+}
+
+/** KRI leader / CV lane tag: [lane | suit + crew] with an optional Leader tab. */
+function vgKriTag(entry, laneNum, { leader = false, cvDraw = false, slot = null } = {}) {
+    const club = vgParseClubCode(entry.code);
+    const info = vgClubInfo(club.id, vgState.lookup);
+
+    const card = vgEl('div', `vg-kri-leader-card kri-tag${cvDraw ? ' vg-kri-cv-draw-card' : ''}`);
+    card.dataset.vgLayout = cvDraw ? 'cv-draw-card' : 'leader-card';
+    if (cvDraw) {
+        card.dataset.drawLane = String(laneNum);
+        if (slot != null) card.dataset.cvSlot = String(slot);
+    }
+
+    /* vmix-kri-cv-draw.js adds / removes the Leader <p> in this wrap as the lead changes. */
+    const tabs = vgEl('div', 'vg-kri-leader-badges kri-tag-tabs');
+    tabs.dataset.vgLayout = cvDraw ? 'cv-draw-badges' : 'leader-badges';
+    if (leader) {
+        const badge = vgEl('p', 'vg-leader-badge', 'Leader');
+        badge.dataset.vgLayout = cvDraw ? 'cv-draw-leader-badge' : 'leader-badge';
+        tabs.appendChild(badge);
+    }
+    card.appendChild(tabs);
+
+    const rail = vgEl('div', 'vg-kri-leader-panel kri-tag-rail');
+    rail.dataset.vgLayout = cvDraw ? 'cv-draw-panel' : 'leader-panel';
+    if (cvDraw && leader) rail.classList.add('vg-kri-cv-draw-panel--leader-glow');
+
+    const lane = vgEl('span', 'vg-leader-badge-lane kri-tag-lane', String(laneNum));
+    lane.dataset.vgLayout = cvDraw ? 'cv-draw-lane-badge' : 'leader-badge-lane';
+    rail.appendChild(lane);
+    rail.appendChild(vgKriSuit(info));
+
+    const crew = vgEl('p', 'vg-leader-crew kri-tag-name', info.name || String(entry.code || '').trim());
+    crew.dataset.vgLayout = cvDraw ? 'cv-draw-crew' : 'leader-crew';
+    rail.appendChild(crew);
+
+    card.appendChild(rail);
+    return card;
+}
+
+/**
+ * Fit single-line text marked data-kri-fit (value = smallest allowed scale):
+ * first switch to the condensed cut at full size, then step the size down, so long
+ * club and event names squeeze the way a CG operator would set them instead of clipping.
+ */
+function vgKriFitText(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-kri-fit]').forEach((el) => {
+        if (!el.clientWidth) return;
+        el.classList.remove('kri-condensed');
+        if (!el._kriFitMax) el._kriFitMax = parseFloat(getComputedStyle(el).fontSize) || 0;
+        const max = el._kriFitMax;
+        if (!max) return;
+        el.style.fontSize = `${max}px`;
+        const overflows = () => el.scrollWidth > el.clientWidth + 0.5;
+        if (!overflows()) return;
+        el.classList.add('kri-condensed');
+        const min = max * (parseFloat(el.dataset.kriFit) || 0.7);
+        let size = max;
+        while (overflows() && size > min) {
+            size -= 1;
+            el.style.fontSize = `${size}px`;
+        }
+    });
 }
 
 const VG_KP_FESTIVE_LS = 'altitudeHdKpFestive_v1';
@@ -3472,90 +3633,6 @@ function vgRenderKarapiroLeader(layer, race, laneNum) {
     layer.appendChild(wrap);
 }
 
-function vgKriAppendHead(panel, { kicker, title, meta, layoutId = 'kri-head', parts = null }) {
-    const head = vgEl('div', 'vg-kri-head');
-    head.dataset.vgLayout = layoutId;
-    if (kicker) {
-        const p = vgEl('p', 'vg-kri-kicker', kicker);
-        if (parts?.kicker) p.dataset.vgLayout = parts.kicker;
-        head.appendChild(p);
-    }
-    if (title) {
-        const h = vgEl('h2', 'vg-kri-heading', title);
-        if (parts?.title) h.dataset.vgLayout = parts.title;
-        head.appendChild(h);
-    }
-    if (meta) {
-        const p = vgEl('p', 'vg-kri-meta', meta);
-        if (parts?.meta) p.dataset.vgLayout = parts.meta;
-        head.appendChild(p);
-    }
-    panel.appendChild(head);
-    return head;
-}
-
-function vgKriAppendCols(panel, labels, { layoutId = 'kri-cols' } = {}) {
-    const cols = vgEl('div', 'vg-kri-cols');
-    cols.dataset.vgLayout = layoutId;
-    for (const { text, className } of labels) {
-        cols.appendChild(vgEl('span', className ? `vg-kri-col ${className}` : 'vg-kri-col', text));
-    }
-    panel.appendChild(cols);
-    return cols;
-}
-
-function vgKriBuildLaneLogo(info, layoutTarget) {
-    const wrap = vgEl('span', 'vg-lane-logo-wrap');
-    if (layoutTarget) wrap.dataset.vgLayoutTarget = layoutTarget;
-    wrap.appendChild(vgEl('span', 'vg-lane-logo-halo'));
-    if (info.logoUrl) {
-        const img = document.createElement('img');
-        img.className = 'vg-lane-logo';
-        img.src = info.logoUrl;
-        img.alt = '';
-        if (layoutTarget) img.dataset.vgLayoutTarget = layoutTarget;
-        wrap.appendChild(img);
-    } else {
-        const ph = vgEl('span', 'vg-lane-logo vg-lane-logo--empty');
-        if (layoutTarget) ph.dataset.vgLayoutTarget = layoutTarget;
-        wrap.appendChild(ph);
-    }
-    return wrap;
-}
-
-function vgBuildKriDrawLaneRow(entry, lookup) {
-    const li = vgEl('li', 'vg-lane vg-lane--draw');
-    const laneN = vgEl('span', 'vg-lane-n', String(entry.lane));
-    laneN.dataset.vgLayoutTarget = 'draw-lane-n';
-    li.appendChild(laneN);
-    const club = vgParseClubCode(entry.code);
-    const info = vgClubInfo(club.id, lookup);
-    li.appendChild(vgKriBuildLaneLogo(info, 'draw-logo'));
-    const crew = vgEl('div', 'vg-lane-crew');
-    crew.dataset.vgLayoutTarget = 'draw-crew';
-    crew.appendChild(vgEl('span', 'vg-lane-club', info.name));
-    li.appendChild(crew);
-    return li;
-}
-
-function vgBuildKriResultsLaneRow(entry, lookup) {
-    const li = vgEl('li', 'vg-lane');
-    const laneN = vgEl('span', 'vg-lane-n', String(entry.lane));
-    laneN.dataset.vgLayoutTarget = 'results-lane-n';
-    li.appendChild(laneN);
-    const club = vgParseClubCode(entry.code);
-    const info = vgClubInfo(club.id, lookup);
-    li.appendChild(vgKriBuildLaneLogo(info, 'results-logo'));
-    const crew = vgEl('div', 'vg-lane-crew');
-    crew.dataset.vgLayoutTarget = 'results-crew';
-    crew.appendChild(vgEl('span', 'vg-lane-club', info.name));
-    li.appendChild(crew);
-    if (entry.time) {
-        li.appendChild(vgEl('span', 'vg-lane-time', entry.time));
-    }
-    return li;
-}
-
 function vgRenderTitle(layer, race) {
     vgSetLayerGraphicClass(layer, 'vg-layer--title');
     layer.dataset.vgLayout = 'title';
@@ -3570,12 +3647,22 @@ function vgRenderTitle(layer, race) {
           ? vgFormatDayLabel(vgState.races[0].dayLabel)
           : '';
     if (vgIsKriTheme()) {
-        const shell = vgKriCreateShell();
-        const panel = vgKriCreatePanel('title');
-        panel.appendChild(vgEl('h1', 'vg-title-code', headline));
-        if (day) panel.appendChild(vgEl('p', 'vg-title-date', day));
-        shell.appendChild(panel);
-        layer.appendChild(shell);
+        const stage = vgKriStage('title');
+        const lockup = document.createElement('img');
+        lockup.className = 'kri-lockup';
+        lockup.src = KRI_LOGO_SRC;
+        lockup.alt = '';
+        lockup.dataset.vgLayout = 'kri-logo';
+        stage.appendChild(lockup);
+        stage.appendChild(
+            vgKriBar({
+                tabs: [{ text: day, id: 'title-date' }],
+                title: headline,
+                titleTag: 'h1',
+                ids: { bar: 'kri-panel-title', title: 'title-code' },
+            }),
+        );
+        layer.appendChild(stage);
         return;
     }
     if (vgIsMilfordTheme()) {
@@ -3615,10 +3702,21 @@ function vgRenderLower(layer, race) {
         return;
     }
     if (vgIsKriTheme()) {
-        const shell = vgKriCreateShell({ useMarkLogo: true });
-        shell.classList.add('vg-kri-shell--lower');
-        shell.appendChild(vgKriCreateReferenceLower(race, fullName));
-        layer.appendChild(shell);
+        const stage = vgKriStage('lower');
+        const progression = String(race.progression || '').trim();
+        stage.appendChild(
+            vgKriBar({
+                tabs: [
+                    { text: vgFormatRoundLabel(race.round, race.division), id: 'lower-meta' },
+                    { text: `Race ${race.race}`, tone: 'blue', id: 'lower-race' },
+                ],
+                title: fullName,
+                sub: progression ? progression.charAt(0).toUpperCase() + progression.slice(1) : '',
+                sponsor: true,
+                ids: { bar: 'kri-lower-wrap', title: 'lower-event', sub: 'lower-progression' },
+            }),
+        );
+        layer.appendChild(stage);
         return;
     }
     const raceNumber = `Race ${race.race}`;
@@ -3751,6 +3849,7 @@ function vgBuildLaneRow(entry, lookup, mode) {
 function vgBuildKriLeaderCard(race, laneNum) {
     const entry = vgFindDrawLane(race, laneNum);
     if (!entry) return null;
+    if (vgIsKriTheme()) return vgKriTag(entry, laneNum, { leader: true });
 
     const club = vgParseClubCode(entry.code);
     const info = vgClubInfo(club.id, vgState.lookup);
@@ -3793,6 +3892,13 @@ function vgBuildKriLeaderCard(race, laneNum) {
 function vgBuildKriCvDrawCard(race, laneNum, opts = {}) {
     const entry = vgFindDrawLane(race, laneNum);
     if (!entry) return null;
+    if (vgIsKriTheme()) {
+        return vgKriTag(entry, laneNum, {
+            leader: Boolean(opts.isLeader),
+            cvDraw: true,
+            slot: opts.slot,
+        });
+    }
 
     const club = vgParseClubCode(entry.code);
     const info = vgClubInfo(club.id, vgState.lookup);
@@ -4087,43 +4193,31 @@ function vgRenderDraw(layer, race) {
     }
 
     if (vgIsKriTheme()) {
-        const shell = vgKriCreateShell({ useMarkLogo: true });
-        const panel = vgKriCreatePanel('draw');
-        vgKriAppendHead(panel, {
-            kicker: 'Start list',
-            title: fullName,
-            meta: metaText,
-            layoutId: 'draw-head',
-            parts: {
-                kicker: 'draw-kicker',
-                title: 'draw-title',
-                meta: 'draw-meta',
-            },
-        });
-        const body = vgEl('div', 'vg-kri-draw-body');
-        body.dataset.vgLayout = 'draw-body';
-        vgKriAppendCols(
-            body,
-            [
-                { text: 'Lane', className: 'vg-kri-col--lane' },
-                { text: '', className: 'vg-kri-col--logo' },
-                { text: 'Crew', className: 'vg-kri-col--crew' },
-            ],
-            { layoutId: 'draw-cols' },
+        const entries = race.lanes.filter((lane) => lane.code);
+        const repeated = vgKriRepeatedClubs(entries.map((lane) => lane.code));
+        const rows = entries.map((lane) =>
+            vgKriRow({
+                index: String(lane.lane),
+                code: lane.code,
+                repeated,
+                targets: { index: 'draw-lane-n', logo: 'draw-logo', crew: 'draw-crew' },
+            }),
         );
-        const list = vgEl('ul', 'vg-kri-lanes vg-draw-lanes');
-        list.dataset.vgLayout = 'draw-lanes';
-        for (const lane of race.lanes) {
-            if (!lane.code) continue;
-            list.appendChild(
-                vgBuildKriDrawLaneRow({ lane: lane.lane, code: lane.code }, vgState.lookup),
-            );
+        if (!rows.length) {
+            rows.push(vgEl('li', 'kri-row kri-row--empty', 'Start list not available'));
         }
-        body.appendChild(list);
-        panel.appendChild(body);
-        panel.appendChild(vgKriCreateLowerSponsorBox());
-        shell.appendChild(panel);
-        layer.appendChild(shell);
+        const bar = vgKriBar({
+            tabs: [
+                { text: 'Start List', id: 'draw-kicker' },
+                { text: vgKriRaceContext(race), tone: 'blue', id: 'draw-meta' },
+            ],
+            title: fullName,
+            sponsor: true,
+            ids: { bar: 'draw-head', title: 'draw-title' },
+        });
+        layer.appendChild(
+            vgKriBoard('draw', bar, vgKriRows(rows, { id: 'draw-lanes', slots: VG_KRI_BOARD_SLOTS })),
+        );
         return;
     }
 
@@ -4171,67 +4265,42 @@ function vgRenderSchedule(layer, raceParam) {
         return;
     }
 
-    const shell = vgKriCreateShell({ useMarkLogo: true });
-    const panel = vgKriCreatePanel('schedule');
-
-    const metaText = vgScheduleMetaText();
-    vgKriAppendHead(panel, {
-        kicker: 'Upcoming',
-        title: 'Schedule',
-        meta: metaText,
-        layoutId: 'schedule-head',
-        parts: {
-            kicker: 'schedule-kicker',
-            title: 'schedule-title',
-            meta: 'schedule-meta',
-        },
-    });
-
-    const body = vgEl('div', 'vg-kri-draw-body');
-    body.dataset.vgLayout = 'schedule-body';
-    vgKriAppendCols(
-        body,
-        [
-            { text: 'Time', className: 'vg-schedule-col--time' },
-            { text: 'Race', className: 'vg-schedule-col--race' },
-            { text: 'Event', className: 'vg-schedule-col--event' },
-            { text: 'Round', className: 'vg-schedule-col--round' },
-        ],
-        { layoutId: 'schedule-cols' },
-    );
-
-    const list = vgEl('ul', 'vg-schedule-rows');
-    list.dataset.vgLayout = 'schedule-rows';
-
-    if (!upcoming.length) {
-        list.appendChild(
-            vgEl('li', 'vg-schedule-row vg-schedule-row--empty', 'No races on daysheet'),
+    const rows = upcoming.map((race) => {
+        const isCurrent =
+            current && race.race === current.race && race.raceNum === current.raceNum;
+        const li = vgEl('li', `kri-row kri-row--schedule${isCurrent ? ' kri-row--current' : ''}`);
+        const [clock, meridiem] = vgFormatScheduleTime(race.startAt).split(' ');
+        const time = vgEl('span', 'kri-row-idx', clock);
+        if (meridiem) time.appendChild(vgEl('small', '', meridiem));
+        li.appendChild(time);
+        li.appendChild(vgEl('span', 'kri-row-race', `Race ${race.race}`));
+        const name = vgEl('span', 'kri-row-name', vgExpandEventName(race.eventType, vgState.lookup));
+        name.dataset.kriFit = '0.66';
+        li.appendChild(name);
+        li.appendChild(
+            vgEl('span', 'kri-row-value', vgFormatRoundLabel(race.round, race.division) || '—'),
         );
-    } else {
-        for (const race of upcoming) {
-            const li = vgEl('li', 'vg-schedule-row');
-            if (
-                current &&
-                race.race === current.race &&
-                race.raceNum === current.raceNum
-            ) {
-                li.classList.add('vg-schedule-row--current');
-            }
-            const fullName = vgExpandEventName(race.eventType, vgState.lookup);
-            li.appendChild(vgEl('span', 'vg-schedule-time', vgFormatScheduleTime(race.startAt)));
-            li.appendChild(vgEl('span', 'vg-schedule-race', `Race ${race.race}`));
-            li.appendChild(vgEl('span', 'vg-schedule-event', fullName));
-            const round = [race.round, race.division ? `Div ${race.division}` : '']
-                .filter(Boolean)
-                .join(' · ');
-            li.appendChild(vgEl('span', 'vg-schedule-round', round || '—'));
-            list.appendChild(li);
-        }
+        return li;
+    });
+    if (!rows.length) {
+        rows.push(vgEl('li', 'kri-row kri-row--empty', 'No races on daysheet'));
     }
-    body.appendChild(list);
-    panel.appendChild(body);
-    shell.appendChild(panel);
-    layer.appendChild(shell);
+    const bar = vgKriBar({
+        tabs: [
+            { text: 'Schedule', id: 'schedule-kicker' },
+            { text: vgScheduleMetaText(), tone: 'blue', id: 'schedule-meta' },
+        ],
+        title: 'Coming Up',
+        sub: vgRegattaTitle(),
+        ids: { bar: 'schedule-head', title: 'schedule-title' },
+    });
+    layer.appendChild(
+        vgKriBoard(
+            'schedule',
+            bar,
+            vgKriRows(rows, { id: 'schedule-rows', slots: VG_KRI_SCHEDULE_SLOTS }),
+        ),
+    );
     vgStartScheduleClock();
 }
 
@@ -4383,54 +4452,41 @@ function vgRenderResults(layer, race) {
     }
 
     if (vgIsKriTheme()) {
-        const shell = vgKriCreateShell({ useMarkLogo: true });
-        const panel = vgKriCreatePanel('results');
-        vgKriAppendHead(panel, {
-            kicker: 'Results',
-            title: fullName,
-            meta: metaText,
-            layoutId: 'results-head',
-            parts: {
-                kicker: 'results-kicker',
-                title: 'results-title',
-                meta: 'results-meta',
-            },
-        });
-        const body = vgEl('div', 'vg-kri-draw-body');
-        body.dataset.vgLayout = 'results-body';
-        vgKriAppendCols(
-            body,
-            [
-                { text: 'Placing', className: 'vg-kri-col--lane' },
-                { text: '', className: 'vg-kri-col--logo' },
-                { text: 'Crew', className: 'vg-kri-col--crew' },
-                { text: 'Time', className: 'vg-kri-col--time' },
-            ],
-            { layoutId: 'results-cols' },
-        );
-        const list = vgEl('ul', 'vg-kri-lanes vg-draw-lanes vg-draw-lanes--results');
-        list.dataset.vgLayout = 'results-lanes';
         const result = vgState.results.get(race.raceNum);
-        if (result?.placings?.length) {
-            for (const p of result.placings) {
-                list.appendChild(
-                    vgBuildKriResultsLaneRow(
-                        {
-                            lane: p.place,
-                            code: p.competitor,
-                            time: p.time,
-                        },
-                        vgState.lookup,
-                    ),
-                );
-            }
-        } else {
-            list.appendChild(vgEl('li', 'vg-lane vg-lane--empty', 'Results not available'));
+        const placings = result?.placings || [];
+        const repeated = vgKriRepeatedClubs(placings.map((p) => p.competitor));
+        const rows = placings.map((p) => {
+            /* RowIT files non-finishers (SCR / DNS / DNF …) under place 99 with the code as the time. */
+            const finished = p.place < 90 && /\d/.test(p.time);
+            return vgKriRow({
+                index: finished ? String(p.place) : '–',
+                code: p.competitor,
+                value: p.time,
+                tone: !finished ? 'out' : p.place === 1 ? 'first' : '',
+                repeated,
+                targets: { index: 'results-lane-n', logo: 'results-logo', crew: 'results-crew' },
+            });
+        });
+        if (!rows.length) {
+            rows.push(vgEl('li', 'kri-row kri-row--empty', 'Results not available'));
         }
-        body.appendChild(list);
-        panel.appendChild(body);
-        shell.appendChild(panel);
-        layer.appendChild(shell);
+        const status = String(result?.status || '').trim();
+        const bar = vgKriBar({
+            tabs: [
+                { text: status ? `${status} Results` : 'Results', id: 'results-kicker' },
+                { text: vgKriRaceContext(race), tone: 'blue', id: 'results-meta' },
+            ],
+            title: fullName,
+            sponsor: true,
+            ids: { bar: 'results-head', title: 'results-title' },
+        });
+        layer.appendChild(
+            vgKriBoard(
+                'results',
+                bar,
+                vgKriRows(rows, { id: 'results-lanes', slots: VG_KRI_BOARD_SLOTS }),
+            ),
+        );
         return;
     }
 
@@ -4758,6 +4814,7 @@ async function vgReload() {
 
 async function vgInit() {
     vgEnableBrowserPreview();
+    vgKriWatchSuitArt();
     window.VmixKarapiro?.init?.();
     vgInitLiveRaceOverride();
     vgLeaderLane = vgGetLeaderLane();
@@ -4765,8 +4822,10 @@ async function vgInit() {
     vgBindKeyboard();
 
     try {
-        await vgReload();
+        await Promise.all([vgReload(), vgKriLoadFonts()]);
         window.VmixKarapiro?.paintOps?.();
+        /* The layout editor (?dev=1) previews before the daysheet is in; show it again with data. */
+        if (vgIsLayoutDevMode() && vgPlayback.graphic) vgDevPreviewHold(vgPlayback.graphic);
     } catch (e) {
         const err = document.getElementById('vgError');
         if (err) {

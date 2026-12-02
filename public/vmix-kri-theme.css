@@ -1,0 +1,1806 @@
+/**
+ * KRI broadcast package — vmix-kri.html
+ *
+ * One shape language for every KRI graphic:
+ *   · slanted bars: brand-blue index cell + white body (existing 80% plates)
+ *   · navy / blue context tabs above the bar
+ *   · rows repeat the bar at list scale
+ *   · Barlow (titles, names) + Barlow Condensed (numerals, labels) — the KRI brand faces
+ *
+ * Shapes are drawn by skewed pseudo-elements, so text and artwork are never
+ * transformed and stay pixel-sharp. Everything is scoped to the kri theme.
+ */
+
+/* —— Fonts (self-hosted, SIL OFL — assets/kri/fonts/OFL.txt) —— */
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 500;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-500-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 500;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-500.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 600;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-600-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 600;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-600.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-700-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 800;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-800-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    font-style: normal;
+    font-weight: 800;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-800.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    font-style: normal;
+    font-weight: 600;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-condensed-600-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    font-style: normal;
+    font-weight: 600;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-condensed-600.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-condensed-700-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('assets/kri/fonts/barlow-condensed-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* —— Tokens —— */
+[data-vmix-theme='kri'] {
+    /* Existing KRI brand colours */
+    --kri-blue: #0079d1;
+    --kri-blue-deep: #0060bf;
+    --kri-sky: #38bdf8;
+    --kri-navy: #0c1f3d;
+    --kri-gold-a: #f5d76e;
+    --kri-gold-b: #c9a227;
+
+    /* Names the shared CV / course modules read */
+    --kri-brand-blue: var(--kri-blue);
+    --kri-brand-blue-dark: var(--kri-blue-deep);
+    --kri-brand-blue-light: var(--kri-sky);
+    --kri-brand-white: #ffffff;
+
+    /* Plates keep the existing 80% transparency */
+    --kri-plate-white: rgba(255, 255, 255, 0.8);
+    --kri-plate-blue: rgba(0, 121, 209, 0.8);
+    --kri-plate-navy: rgba(12, 31, 61, 0.92);
+    --kri-plate-board: rgba(12, 31, 61, 0.8);
+    --kri-plate-solid: #ffffff;
+
+    --kri-ink: #0c1f3d;
+    --kri-ink-soft: rgba(12, 31, 61, 0.68);
+    --kri-rule: rgba(12, 31, 61, 0.14);
+
+    --kri-skew: -15deg;
+    --kri-slant: 0.26795; /* tan(15deg): horizontal run per unit of height */
+
+    --kri-font: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+    --kri-font-cond: 'Barlow Condensed', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+
+    --kri-shadow: drop-shadow(0 8px 18px rgba(12, 31, 61, 0.24));
+    --kri-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --kri-ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+
+    /* Frame margins for floating graphics */
+    --kri-safe-x: 72px;
+    --kri-safe-y: 64px;
+
+    /* Bar defaults (lower third scale) */
+    --kri-rail-h: 100px;
+    --kri-mark-w: 116px;
+    --kri-mark-size: 62px;
+    --kri-title-size: 42px;
+    --kri-tab-h: 38px;
+    --kri-tab-size: 20px;
+
+    font-family: var(--kri-font);
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+[data-vmix-theme='kri'] .vg-layer--title,
+[data-vmix-theme='kri'] .vg-layer--lower,
+[data-vmix-theme='kri'] .vg-layer--draw,
+[data-vmix-theme='kri'] .vg-layer--results,
+[data-vmix-theme='kri'] .vg-layer--schedule,
+[data-vmix-theme='kri'] .vg-layer--leader {
+    inset: 0;
+    width: auto;
+    height: auto;
+    padding: 0;
+    text-align: left;
+}
+
+[data-vmix-theme='kri'] .kri-stage,
+[data-vmix-theme='kri'] .vg-layer--leader .vg-leader-wrap {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* —— Tabs —— */
+[data-vmix-theme='kri'] .kri-tabs,
+[data-vmix-theme='kri'] .kri-tag-tabs {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: var(--kri-tab-h);
+    /* Left edge continues the slanted line between the mark cell and the body. */
+    margin-left: calc(var(--kri-mark-w) + var(--kri-rail-h) * var(--kri-slant) / 2);
+}
+
+[data-vmix-theme='kri'] .kri-tabs:empty,
+[data-vmix-theme='kri'] .kri-tag-tabs:empty {
+    display: none;
+}
+
+[data-vmix-theme='kri'] .kri-tab,
+[data-vmix-theme='kri'] .kri-tag .vg-leader-badge {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: var(--kri-tab-h);
+    margin: 0;
+    padding: 1px calc(var(--kri-tab-size) * 1.05) 0;
+    font: 700 var(--kri-tab-size) / 1 var(--kri-font-cond);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-tab::before,
+[data-vmix-theme='kri'] .kri-tag .vg-leader-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 100%;
+    border-radius: 7px 7px 0 0;
+    background: var(--kri-plate-navy);
+}
+
+[data-vmix-theme='kri'] .kri-tab--blue::before {
+    background: var(--kri-blue);
+}
+
+[data-vmix-theme='kri'] .kri-tag .vg-leader-badge {
+    color: var(--kri-navy);
+}
+
+[data-vmix-theme='kri'] .kri-tag .vg-leader-badge::before {
+    background: linear-gradient(135deg, var(--kri-gold-a), var(--kri-gold-b));
+}
+
+/* —— Bar: [mark | body | sponsor] —— */
+[data-vmix-theme='kri'] .kri-bar {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+}
+
+[data-vmix-theme='kri'] .kri-rail,
+[data-vmix-theme='kri'] .kri-tag-rail {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: stretch;
+    max-width: 100%;
+    filter: var(--kri-shadow);
+}
+
+[data-vmix-theme='kri'] .kri-rail {
+    height: var(--kri-rail-h);
+}
+
+[data-vmix-theme='kri'] .kri-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+[data-vmix-theme='kri'] .kri-cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+}
+
+[data-vmix-theme='kri'] .kri-cell--mark {
+    flex: 0 0 var(--kri-mark-w);
+    justify-content: center;
+}
+
+[data-vmix-theme='kri'] .kri-cell--mark::before {
+    /* 1px under the body so the two plates never leave a seam on the slant. */
+    right: -1px;
+    border-radius: 4px 0 0 4px;
+    background: var(--kri-plate-blue);
+}
+
+[data-vmix-theme='kri'] .kri-mark {
+    display: block;
+    width: var(--kri-mark-size);
+    height: var(--kri-mark-size);
+    object-fit: contain;
+    /* The mark is brand blue; knock it out to white on the blue cell. */
+    filter: brightness(0) invert(1);
+}
+
+[data-vmix-theme='kri'] .kri-cell--body {
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 calc(var(--kri-title-size) * 1.05) 0 calc(var(--kri-title-size) * 0.8);
+}
+
+[data-vmix-theme='kri'] .kri-cell--body::before {
+    background: var(--kri-plate-white);
+}
+
+[data-vmix-theme='kri'] .kri-cell:last-child::before {
+    border-radius: 0 16px 16px 0;
+}
+
+[data-vmix-theme='kri'] .kri-bar-title {
+    max-width: 100%;
+    margin: 0;
+    padding-bottom: 0.06em;
+    overflow: hidden;
+    font: 800 var(--kri-title-size) / 1.12 var(--kri-font);
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--kri-ink);
+}
+
+/* Auto-fit (vgKriFitText): long lines move to the condensed cut before they shrink. */
+[data-vmix-theme='kri'] .kri-bar-title.kri-condensed {
+    font-family: var(--kri-font-cond);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+[data-vmix-theme='kri'] .kri-row-name.kri-condensed {
+    font-family: var(--kri-font-cond);
+    letter-spacing: 0.005em;
+}
+
+[data-vmix-theme='kri'] .kri-bar-sub {
+    max-width: 100%;
+    margin: 2px 0 0;
+    overflow: hidden;
+    font: 600 calc(var(--kri-title-size) * 0.5) / 1.2 var(--kri-font);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--kri-ink-soft);
+}
+
+/* Sponsor plate is solid white so partner artwork is never tinted by the picture. */
+[data-vmix-theme='kri'] .kri-cell--sponsor {
+    flex: 0 0 auto;
+    gap: 16px;
+    padding: 0 calc(var(--kri-rail-h) * 0.4) 0 calc(var(--kri-rail-h) * 0.3);
+}
+
+[data-vmix-theme='kri'] .kri-cell--sponsor::before {
+    background: var(--kri-plate-solid);
+}
+
+[data-vmix-theme='kri'] .kri-sponsor-label {
+    display: flex;
+    flex-direction: column;
+    font: 700 15px / 1.15 var(--kri-font-cond);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-sponsor-logo {
+    display: block;
+    width: auto;
+    height: calc(var(--kri-rail-h) * 0.62);
+    max-width: calc(var(--kri-rail-h) * 2);
+    object-fit: contain;
+}
+
+/* Wake lines: the thin blue strokes that trail the bar. */
+[data-vmix-theme='kri'] .kri-wake {
+    position: absolute;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--kri-blue);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+[data-vmix-theme='kri'] .kri-wake--top {
+    top: -14px;
+    right: 30px;
+    width: 28%;
+    min-width: 110px;
+    max-width: 300px;
+}
+
+[data-vmix-theme='kri'] .kri-wake--bottom {
+    bottom: -14px;
+    left: calc(var(--kri-mark-w) * 0.82);
+    width: 40%;
+    min-width: 150px;
+    max-width: 440px;
+}
+
+/* —— Club row suit (cropped to the singlet) —— */
+[data-vmix-theme='kri'] .kri-suit {
+    --kri-suit-w: 40px;
+    position: relative;
+    flex: 0 0 var(--kri-suit-w);
+    width: var(--kri-suit-w);
+    height: calc(var(--kri-suit-w) * 1.48);
+    overflow: hidden;
+}
+
+[data-vmix-theme='kri'] .kri-suit-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    height: auto;
+    opacity: 0;
+}
+
+/* 1890² art: suit spans 21.2%–78.5% of the width, 0–84.5% of the height. */
+[data-vmix-theme='kri'] .kri-suit-img[data-suit='square'] {
+    left: -37%;
+    width: 174%;
+    opacity: 1;
+}
+
+/* 55×90 art: suit spans 9.1%–87.3% of the width, 3.3%–74.4% of the height. */
+[data-vmix-theme='kri'] .kri-suit-img[data-suit='tall'] {
+    top: -4.7%;
+    left: -11.6%;
+    width: 128%;
+    opacity: 1;
+}
+
+/* —— Rows: the bar at list scale —— */
+[data-vmix-theme='kri'] .kri-rows {
+    --kri-row-gap: 10px;
+    display: grid;
+    grid-template-rows: repeat(var(--kri-slots, 9), minmax(0, 1fr));
+    row-gap: var(--kri-row-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-vmix-theme='kri'] .kri-row {
+    --kri-idx-w: 104px;
+    --kri-idx-edge: calc(var(--kri-bleed, 0px) + var(--kri-idx-w));
+    --kri-row-idx: var(--kri-plate-blue);
+    --kri-row-solid: var(--kri-plate-solid);
+    --kri-row-body: var(--kri-plate-white);
+    --kri-row-ink: var(--kri-ink);
+    --kri-suit-cell: 92px;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding-left: var(--kri-bleed, 0px);
+    color: var(--kri-row-ink);
+}
+
+/* One fill per row (index cell | solid white suit cell | 80% body): no seams on the slants. */
+[data-vmix-theme='kri'] .kri-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 0 12px 12px 0;
+    /* Stops sit 1px apart so the slanted colour joins are anti-aliased. */
+    background: linear-gradient(
+        90deg,
+        var(--kri-row-idx) calc(var(--kri-idx-edge) - 0.5px),
+        var(--kri-row-solid) calc(var(--kri-idx-edge) + 0.5px),
+        var(--kri-row-solid) calc(var(--kri-idx-edge) + var(--kri-suit-cell) - 0.5px),
+        var(--kri-row-body) calc(var(--kri-idx-edge) + var(--kri-suit-cell) + 0.5px)
+    );
+}
+
+[data-vmix-theme='kri'] .kri-row-idx {
+    flex: 0 0 var(--kri-idx-w);
+    font: 700 46px / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-row .kri-suit {
+    margin: 0 calc((var(--kri-suit-cell) - var(--kri-suit-w)) / 2);
+}
+
+[data-vmix-theme='kri'] .kri-row-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 26px;
+    padding: 0.06em 0;
+    overflow: hidden;
+    font: 600 36px / 1.15 var(--kri-font);
+    letter-spacing: -0.003em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Crew number, shown only when a club has more than one boat in the race. */
+[data-vmix-theme='kri'] .kri-row-crew {
+    display: inline-block;
+    margin-left: 0.4em;
+    padding: 0.08em 0.42em 0.04em;
+    border-radius: 5px;
+    background: rgba(0, 121, 209, 0.16);
+    font: 700 0.64em / 1.1 var(--kri-font-cond);
+    vertical-align: 0.14em;
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-row-value {
+    flex: 0 0 auto;
+    margin: 0 44px 0 24px;
+    font: 700 38px / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .kri-row--empty {
+    justify-content: center;
+    font: 600 30px / 1.2 var(--kri-font);
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-row--empty::before {
+    background: var(--kri-plate-white);
+}
+
+/* —— Boards: draw / results / schedule (pinned to the left and bottom frame edges) —— */
+[data-vmix-theme='kri'] .kri-board {
+    /* Bars run off the left frame edge by this much, so the edge is always covered. */
+    --kri-bleed: 44px;
+    --kri-board-w: 980px;
+    --kri-rail-h: 104px;
+    --kri-mark-w: calc(var(--kri-bleed) + 104px);
+    --kri-mark-size: 60px;
+    --kri-title-size: 44px;
+    position: absolute;
+    top: 38px;
+    bottom: 0;
+    left: calc(var(--kri-bleed) * -1);
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    width: calc(var(--kri-board-w) + var(--kri-bleed));
+}
+
+/*
+ * Navy plate behind the rows. It runs from the head to the bottom frame edge, so the
+ * board keeps one size whether five boats or nine are listed.
+ */
+[data-vmix-theme='kri'] .kri-board::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--kri-tab-h) + var(--kri-rail-h) + 8px);
+    right: -30px;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    border-radius: 0 14px 0 0;
+    background: var(--kri-plate-board);
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-bar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: stretch;
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-tabs {
+    align-self: flex-start;
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-cell--mark {
+    justify-content: flex-end;
+    padding-right: 22px;
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-cell--body {
+    flex: 1 1 auto;
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-wake--bottom {
+    display: none;
+}
+
+[data-vmix-theme='kri'] .kri-board .kri-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 18px;
+}
+
+/* Spare slots under a short list carry a quiet KRI mark instead of sitting empty. */
+[data-vmix-theme='kri'] .kri-rows-fill {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    min-height: 0;
+    padding: 0 44px 40px 0;
+}
+
+[data-vmix-theme='kri'] .kri-rows-fill img {
+    display: block;
+    width: auto;
+    height: min(100%, 230px);
+    filter: brightness(0) invert(1);
+    opacity: 0.1;
+}
+
+/* Results: placings on navy, the winner on brand blue. */
+[data-vmix-theme='kri'] .kri-board--results .kri-row {
+    --kri-row-idx: rgba(12, 31, 61, 0.86);
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first {
+    --kri-row-idx: var(--kri-plate-blue);
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--out {
+    --kri-row-idx: rgba(12, 31, 61, 0.5);
+    --kri-row-ink: var(--kri-ink-soft);
+}
+
+/* Schedule: start time in the index cell; the race on the water is inverted. */
+[data-vmix-theme='kri'] .kri-row--schedule {
+    --kri-idx-w: 168px;
+    --kri-suit-cell: 0px;
+}
+
+[data-vmix-theme='kri'] .kri-row--schedule .kri-row-idx {
+    font-size: 40px;
+}
+
+[data-vmix-theme='kri'] .kri-row--schedule .kri-row-idx small {
+    margin-left: 0.22em;
+    font-size: 0.5em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+[data-vmix-theme='kri'] .kri-row-race {
+    flex: 0 0 164px;
+    margin-left: 30px;
+    font: 600 24px / 1 var(--kri-font-cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-row--schedule .kri-row-name {
+    margin-left: 8px;
+    font-size: 32px;
+}
+
+[data-vmix-theme='kri'] .kri-row--schedule .kri-row-value {
+    font: 600 24px / 1 var(--kri-font-cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-row--current {
+    --kri-row-idx: var(--kri-blue-deep);
+    --kri-row-body: var(--kri-blue);
+    --kri-row-ink: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-row--current .kri-row-race,
+[data-vmix-theme='kri'] .kri-row--current .kri-row-value {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+/* —— Lower third —— */
+[data-vmix-theme='kri'] .kri-stage--lower .kri-bar {
+    position: absolute;
+    bottom: var(--kri-safe-y);
+    left: var(--kri-safe-x);
+    max-width: 1560px;
+}
+
+/* —— Title card —— */
+[data-vmix-theme='kri'] .kri-stage--title .kri-bar {
+    --kri-rail-h: 172px;
+    --kri-mark-w: 196px;
+    --kri-mark-size: 104px;
+    --kri-title-size: 86px;
+    --kri-tab-h: 50px;
+    --kri-tab-size: 27px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: 1640px;
+    transform: translate(-50%, -50%);
+}
+
+[data-vmix-theme='kri'] .kri-stage--title .kri-wake {
+    height: 6px;
+}
+
+[data-vmix-theme='kri'] .kri-stage--title .kri-wake--top {
+    top: -20px;
+}
+
+[data-vmix-theme='kri'] .kri-stage--title .kri-wake--bottom {
+    bottom: -20px;
+}
+
+[data-vmix-theme='kri'] .kri-lockup {
+    position: absolute;
+    top: var(--kri-safe-y);
+    right: var(--kri-safe-x);
+    display: block;
+    width: auto;
+    height: 76px;
+}
+
+/* —— Leader tag (w) and CV lane tags (x / h) —— */
+[data-vmix-theme='kri'] .kri-tag {
+    --kri-rail-h: 68px;
+    --kri-mark-w: 74px;
+    --kri-suit-cell: calc(var(--kri-rail-h) * 1.02);
+    --kri-tab-h: 34px;
+    --kri-tab-size: 18px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+[data-vmix-theme='kri'] .kri-tag-rail {
+    align-items: center;
+    height: var(--kri-rail-h);
+    padding-right: calc(var(--kri-rail-h) * 0.42);
+}
+
+[data-vmix-theme='kri'] .kri-tag-rail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 3px 12px 12px 3px;
+    background: linear-gradient(
+        90deg,
+        var(--kri-plate-blue) calc(var(--kri-mark-w) - 0.5px),
+        var(--kri-plate-solid) calc(var(--kri-mark-w) + 0.5px),
+        var(--kri-plate-solid) calc(var(--kri-mark-w) + var(--kri-suit-cell) - 0.5px),
+        var(--kri-plate-white) calc(var(--kri-mark-w) + var(--kri-suit-cell) + 0.5px)
+    );
+}
+
+[data-vmix-theme='kri'] .kri-tag-lane {
+    flex: 0 0 var(--kri-mark-w);
+    margin: 0;
+    font: 700 calc(var(--kri-rail-h) * 0.6) / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-tag .kri-suit {
+    --kri-suit-w: calc(var(--kri-rail-h) * 0.46);
+    margin: 0 calc((var(--kri-suit-cell) - var(--kri-suit-w)) / 2);
+}
+
+[data-vmix-theme='kri'] .kri-tag-name {
+    max-width: 560px;
+    margin: 0 0 0 calc(var(--kri-rail-h) * 0.3);
+    padding: 0.06em 0;
+    overflow: hidden;
+    font: 700 calc(var(--kri-rail-h) * 0.44) / 1.15 var(--kri-font);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .vg-layer--leader .kri-tag {
+    position: absolute;
+    top: var(--kri-safe-y);
+    right: var(--kri-safe-x);
+    left: auto;
+}
+
+/* CV-linked tags (x: leader, h: every lane) hang off a connector to the boat. */
+[data-vmix-theme='kri'] .kri-cv-leader .vg-kri-leader-panel,
+[data-vmix-theme='kri'] .kri-cv-draw .vg-kri-leader-panel,
+[data-vmix-theme='kri'] .kri-cv-draw .vg-kri-cv-draw-panel--leader-glow {
+    background: none;
+    box-shadow: none;
+}
+
+[data-vmix-theme='kri'] .kri-cv-draw .kri-tag {
+    --kri-rail-h: 54px;
+    --kri-mark-w: 58px;
+    --kri-tab-h: 28px;
+    --kri-tab-size: 16px;
+}
+
+[data-vmix-theme='kri'] .kri-cv-draw .kri-tag-name {
+    max-width: 380px;
+}
+
+/* The leading crew: gold lane cell under the gold Leader tab. */
+[data-vmix-theme='kri'] .vg-kri-cv-draw-card--leader .kri-tag-rail::before {
+    background:
+        linear-gradient(135deg, var(--kri-gold-a), var(--kri-gold-b)) 0 0 / calc(var(--kri-mark-w) + 0.5px) 100% no-repeat,
+        linear-gradient(
+            90deg,
+            transparent calc(var(--kri-mark-w) - 0.5px),
+            var(--kri-plate-solid) calc(var(--kri-mark-w) + 0.5px),
+            var(--kri-plate-solid) calc(var(--kri-mark-w) + var(--kri-suit-cell) - 0.5px),
+            var(--kri-plate-white) calc(var(--kri-mark-w) + var(--kri-suit-cell) + 0.5px)
+        );
+}
+
+[data-vmix-theme='kri'] .vg-kri-cv-draw-card--leader .kri-tag-lane {
+    color: var(--kri-navy);
+}
+
+[data-vmix-theme='kri'] .kri-cv-leader__connector,
+[data-vmix-theme='kri'] .kri-cv-draw__connector {
+    fill: var(--kri-blue);
+    filter: drop-shadow(0 2px 5px rgba(12, 31, 61, 0.35));
+}
+
+/*
+ * Module logos (live tracking, speed chart, course lanes) are plain <img>s. Where the
+ * engine supports object-view-box they get the same singlet crop; otherwise the full
+ * art shows, as before. data-suit is set from the art's aspect ratio in vmix-graphics.js.
+ */
+[data-vmix-theme='kri'] .kri-live-tracking__logo[data-suit='square'],
+[data-vmix-theme='kri'] .vg-speed-chart__legend-logo[data-suit='square'],
+[data-vmix-theme='kri'] .kri-course-scroll__lane-logo[data-suit='square'] {
+    object-view-box: inset(0 21.5% 15.5% 21.2%);
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__logo[data-suit='tall'],
+[data-vmix-theme='kri'] .vg-speed-chart__legend-logo[data-suit='tall'],
+[data-vmix-theme='kri'] .kri-course-scroll__lane-logo[data-suit='tall'] {
+    object-view-box: inset(3.3% 12.7% 25.6% 9.1%);
+}
+
+/* —— Live tracking (k): ranked rows on a navy plate, bottom right —— */
+[data-vmix-theme='kri'] .kri-live-tracking {
+    right: var(--kri-safe-x);
+    bottom: var(--kri-safe-y);
+    width: 448px;
+    --kri-tab-h: 36px;
+    --kri-tab-size: 19px;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__panel {
+    position: relative;
+    overflow: visible;
+    padding: 14px 20px 14px 14px;
+    border: 0;
+    border-radius: 0 14px 14px 0;
+    background: var(--kri-plate-board);
+    box-shadow: none;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__head {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__title,
+[data-vmix-theme='kri'] .kri-live-tracking__to-go,
+[data-vmix-theme='kri'] .vg-speed-chart__title,
+[data-vmix-theme='kri'] .vg-speed-chart__meta {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: var(--kri-tab-h);
+    margin: 0;
+    padding: 1px calc(var(--kri-tab-size) * 1.05) 0;
+    font: 700 var(--kri-tab-size) / 1 var(--kri-font-cond);
+    letter-spacing: 0.09em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__title::before,
+[data-vmix-theme='kri'] .kri-live-tracking__to-go::before,
+[data-vmix-theme='kri'] .vg-speed-chart__title::before,
+[data-vmix-theme='kri'] .vg-speed-chart__meta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 100%;
+    border-radius: 7px 7px 0 0;
+    background: var(--kri-plate-navy);
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__to-go::before,
+[data-vmix-theme='kri'] .vg-speed-chart__meta::before {
+    background: var(--kri-blue);
+}
+
+/* Row pitch is fixed in vmix-kri-live-tracking.js (48 + 8 px); zoom lifts it to broadcast size. */
+[data-vmix-theme='kri'] .kri-live-tracking__list {
+    zoom: 1.2;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__row {
+    isolation: isolate;
+    grid-template-columns: 42px 42px minmax(0, 1fr) auto auto;
+    column-gap: 0;
+    padding: 0 16px 0 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 2px 8px 8px 2px;
+    background: linear-gradient(
+        90deg,
+        var(--kri-plate-blue) 41.6px,
+        var(--kri-plate-solid) 42.4px,
+        var(--kri-plate-solid) 83.6px,
+        var(--kri-plate-white) 84.4px
+    );
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__rank {
+    font: 700 27px / 1 var(--kri-font-cond);
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__logo {
+    justify-self: center;
+    width: 21px;
+    height: 31px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    object-fit: contain;
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__name {
+    margin-left: 14px;
+    font: 700 23px / 1 var(--kri-font-cond);
+    letter-spacing: 0.05em;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__split {
+    margin-left: 10px;
+    font: 600 19px / 1 var(--kri-font-cond);
+    letter-spacing: 0.02em;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-live-tracking__gap {
+    min-width: 3.4em;
+    margin-left: 10px;
+    font: 700 19px / 1 var(--kri-font-cond);
+    letter-spacing: 0.02em;
+    text-align: right;
+    color: var(--kri-blue-deep);
+}
+
+/* —— Speed chart (v): one wide bar across the lower frame —— */
+[data-vmix-theme='kri'] .vg-speed-chart {
+    --kri-rail-h: 302px;
+    --kri-mark-w: 124px;
+    height: 404px;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__panel {
+    overflow: visible;
+    height: calc(100% - var(--kri-safe-y));
+    margin: 0 var(--kri-safe-x) var(--kri-safe-y);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    gap: 0;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__head {
+    flex: 0 0 var(--kri-tab-h);
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 5px;
+    margin-left: calc(var(--kri-mark-w) + var(--kri-rail-h) * var(--kri-slant) / 2);
+    padding: 0;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__body {
+    position: relative;
+    isolation: isolate;
+    padding: 18px 70px 10px calc(var(--kri-mark-w) + 62px);
+    filter: var(--kri-shadow);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 4px 16px 16px 4px;
+    background: linear-gradient(
+        90deg,
+        var(--kri-plate-blue) calc(var(--kri-mark-w) - 0.5px),
+        var(--kri-plate-white) calc(var(--kri-mark-w) + 0.5px)
+    );
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__body::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--kri-mark-w) / 2);
+    z-index: -1;
+    width: 66px;
+    height: 66px;
+    transform: translate(-50%, -50%);
+    background: url('assets/kri/kri-logo.png') center / contain no-repeat;
+    filter: brightness(0) invert(1);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__svg {
+    min-height: 0;
+    overflow: visible;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__plot-bg {
+    fill: rgba(255, 255, 255, 0.55);
+    stroke: rgba(12, 31, 61, 0.22);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__grid {
+    stroke: rgba(12, 31, 61, 0.12);
+    stroke-dasharray: none;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__marker-line {
+    stroke: rgba(12, 31, 61, 0.26);
+    stroke-width: 1.5;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__ylabel,
+[data-vmix-theme='kri'] .vg-speed-chart__xlabel {
+    fill: var(--kri-ink);
+    font: 600 18px var(--kri-font-cond);
+    letter-spacing: 0.03em;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__axis-title {
+    fill: var(--kri-ink-soft);
+    font: 700 14px var(--kri-font-cond);
+    letter-spacing: 0.12em;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__trace {
+    stroke-width: 3.4;
+    filter: none;
+}
+
+/* Trace palette from the KRI brand hues (the sample feed ships tints that vanish on white). */
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(1),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='0'] {
+    --kri-trace: #0c1f3d;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(2),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='1'] {
+    --kri-trace: #0079d1;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(3),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='2'] {
+    --kri-trace: #c9a227;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(4),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='3'] {
+    --kri-trace: #38bdf8;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(5),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='4'] {
+    --kri-trace: #0060bf;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(6),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='5'] {
+    --kri-trace: #6b7a90;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(7),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='6'] {
+    --kri-trace: #93c5fd;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(8),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='7'] {
+    --kri-trace: #f5d76e;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat:nth-child(9),
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx='8'] {
+    --kri-trace: #2a3f5f;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat[data-boat-idx] .vg-speed-chart__trace {
+    stroke: var(--kri-trace, currentColor);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__boat[data-boat-idx] .vg-speed-chart__dot {
+    fill: var(--kri-trace, currentColor);
+    stroke: #fff;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item {
+    gap: 7px;
+    padding: 3px 12px 3px 4px;
+    border-radius: 3px 8px 8px 3px;
+    background: var(--kri-plate-solid);
+    box-shadow: 0 2px 6px rgba(12, 31, 61, 0.2);
+    font: 600 17px / 1.1 var(--kri-font);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-item[data-boat-idx] .vg-speed-chart__legend-swatch {
+    width: 6px;
+    height: 24px;
+    border-radius: 2px;
+    background: var(--kri-trace) !important;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-label {
+    max-width: 290px;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-rank {
+    min-width: 1.2em;
+    font: 700 19px / 1 var(--kri-font-cond);
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-logo {
+    width: 17px;
+    height: 25px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+}
+
+[data-vmix-theme='kri'] .vg-speed-chart__legend-gap {
+    font: 700 16px / 1 var(--kri-font-cond);
+    letter-spacing: 0.02em;
+    color: var(--kri-blue-deep);
+}
+
+/* —— Course underlay (u): lane tags and distance read-out —— */
+[data-vmix-theme='kri'] .kri-course-scroll__lane {
+    gap: 5px;
+    min-width: 76px;
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane-num,
+[data-vmix-theme='kri'] .kri-course-scroll__leader-badge {
+    position: relative;
+    isolation: isolate;
+    min-width: 46px;
+    height: 30px;
+    padding: 1px 12px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font: 700 21px / 1 var(--kri-font-cond);
+    letter-spacing: 0.03em;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane-num::before,
+[data-vmix-theme='kri'] .kri-course-scroll__leader-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 3px 7px 7px 3px;
+    background: var(--kri-blue);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__leader-badge {
+    min-width: 0;
+    height: 26px;
+    font-size: 16px;
+    letter-spacing: 0.09em;
+    color: var(--kri-navy);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__leader-badge::before,
+[data-vmix-theme='kri'] .kri-course-scroll__lane--leader .kri-course-scroll__lane-num::before {
+    background: linear-gradient(135deg, var(--kri-gold-a), var(--kri-gold-b));
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane--leader .kri-course-scroll__lane-num {
+    background: none;
+    color: var(--kri-navy);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane-body,
+[data-vmix-theme='kri'] .kri-course-scroll__lane--leader .kri-course-scroll__lane-body {
+    gap: 5px;
+    padding: 8px 10px 7px;
+    border: 0;
+    border-radius: 3px 9px 9px 3px;
+    background: var(--kri-plate-solid);
+    box-shadow: 0 5px 14px rgba(12, 31, 61, 0.28);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane--leader .kri-course-scroll__lane-body {
+    box-shadow:
+        0 0 0 3px var(--kri-gold-b),
+        0 5px 14px rgba(12, 31, 61, 0.28);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane-logo {
+    width: 28px;
+    height: 41px;
+    object-fit: contain;
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane-code {
+    font: 700 18px / 1 var(--kri-font-cond);
+    letter-spacing: 0.06em;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__lane--empty .kri-course-scroll__lane-code {
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__hud {
+    top: var(--kri-safe-y);
+    left: var(--kri-safe-x);
+    --kri-rail-h: 100px;
+    --kri-mark-w: 104px;
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__hud-inner {
+    position: relative;
+    isolation: isolate;
+    gap: 0;
+    min-height: var(--kri-rail-h);
+    padding: 0 44px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    filter: var(--kri-shadow);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__hud-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 4px 16px 16px 4px;
+    background: linear-gradient(
+        90deg,
+        var(--kri-plate-blue) calc(var(--kri-mark-w) - 0.5px),
+        var(--kri-plate-white) calc(var(--kri-mark-w) + 0.5px)
+    );
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__logo {
+    width: 56px;
+    height: 56px;
+    margin: 0 calc((var(--kri-mark-w) - 56px) / 2);
+    filter: brightness(0) invert(1);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__hud-text {
+    padding-left: 28px;
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__kicker {
+    margin: 0 0 3px;
+    font: 700 16px / 1.1 var(--kri-font-cond);
+    letter-spacing: 0.12em;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__distance {
+    font: 800 36px / 1 var(--kri-font);
+    letter-spacing: -0.005em;
+    font-variant-numeric: tabular-nums;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-course-scroll__meta {
+    margin: 5px 0 0;
+    font: 600 16px / 1.2 var(--kri-font);
+    color: var(--kri-ink-soft);
+}
+
+/* —— Weather (m): map with read-outs, same plates and type —— */
+[data-vmix-theme='kri'] .kri-weather-stage,
+[data-vmix-theme='kri'] .kri-weather-stage svg text {
+    font-family: var(--kri-font);
+}
+
+[data-vmix-theme='kri'] .kri-weather-logo {
+    top: var(--kri-safe-y);
+    right: var(--kri-safe-x);
+}
+
+[data-vmix-theme='kri'] .kri-weather-panel {
+    bottom: var(--kri-safe-y);
+    left: var(--kri-safe-x);
+    overflow: visible;
+    width: 540px;
+    padding: 0 0 20px;
+    border: 0;
+    border-radius: 0 16px 16px 0;
+    background: var(--kri-plate-white);
+    box-shadow: 0 10px 24px rgba(12, 31, 61, 0.24);
+    color: var(--kri-ink);
+    --kri-tab-h: 38px;
+    --kri-tab-size: 20px;
+}
+
+/* No gloss sweeps: the package is flat. */
+[data-vmix-theme='kri'] .kri-weather-panel::before,
+[data-vmix-theme='kri'] .kri-weather-rowing::before {
+    display: none;
+}
+
+/* Head: navy location tab above a brand-blue title band. */
+[data-vmix-theme='kri'] .kri-weather-panel__head {
+    position: relative;
+    padding: 20px 26px 18px 30px;
+    border-radius: 0 16px 0 0;
+    background: var(--kri-blue);
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-weather-panel__kicker {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: var(--kri-tab-h);
+    margin: 0;
+    padding: 1px calc(var(--kri-tab-size) * 1.05) 0;
+    font: 700 var(--kri-tab-size) / 1 var(--kri-font-cond);
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-weather-panel__kicker::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 100%;
+    border-radius: 7px 7px 0 0;
+    background: var(--kri-plate-navy);
+}
+
+[data-vmix-theme='kri'] .kri-weather-panel__title {
+    font: 800 42px / 1.1 var(--kri-font);
+    letter-spacing: -0.005em;
+    color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-weather-condition-icon {
+    width: 76px;
+    height: 76px;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+[data-vmix-theme='kri'] .kri-weather-condition-icon__svg {
+    width: 60px;
+    height: 60px;
+    opacity: 1;
+}
+
+[data-vmix-theme='kri'] .kri-weather-panel__updated {
+    margin: 4px 0 0;
+    font: 600 17px / 1.2 var(--kri-font);
+    color: rgba(255, 255, 255, 0.86);
+}
+
+[data-vmix-theme='kri'] .kri-weather-current,
+[data-vmix-theme='kri'] .kri-weather-forecast,
+[data-vmix-theme='kri'] .kri-weather-status {
+    margin-right: 26px;
+    margin-left: 30px;
+}
+
+[data-vmix-theme='kri'] .kri-weather-section-head,
+[data-vmix-theme='kri'] .kri-weather-section-title {
+    margin: 16px 0 10px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid var(--kri-rule);
+}
+
+[data-vmix-theme='kri'] .kri-weather-section-title {
+    font: 700 17px / 1.1 var(--kri-font-cond);
+    letter-spacing: 0.12em;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-weather-section-head .kri-weather-section-title {
+    margin: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+[data-vmix-theme='kri'] .kri-weather-current-condition {
+    font: 700 17px / 1.1 var(--kri-font);
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-current-grid {
+    gap: 8px;
+}
+
+[data-vmix-theme='kri'] .kri-weather-stat,
+[data-vmix-theme='kri'] .kri-weather-forecast-item {
+    border-radius: 3px 9px 9px 3px;
+    background: var(--kri-plate-solid);
+    box-shadow: none;
+}
+
+[data-vmix-theme='kri'] .kri-weather-stat {
+    padding: 9px 14px 10px;
+}
+
+[data-vmix-theme='kri'] .kri-weather-stat__label {
+    margin-bottom: 3px;
+    font: 700 15px / 1.1 var(--kri-font-cond);
+    letter-spacing: 0.12em;
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-stat__value {
+    font: 800 28px / 1.1 var(--kri-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-stat__sub {
+    margin-top: 1px;
+    font: 600 15px / 1.2 var(--kri-font);
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-weather-forecast-list {
+    gap: 6px;
+}
+
+[data-vmix-theme='kri'] .kri-weather-forecast-item {
+    grid-template-columns: 74px 30px 1fr auto;
+    gap: 10px;
+    padding: 7px 14px 7px 12px;
+    font: 600 17px / 1.2 var(--kri-font);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-forecast-item__time {
+    font: 700 20px / 1 var(--kri-font-cond);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-forecast-item__rain {
+    font: 700 17px / 1 var(--kri-font-cond);
+    letter-spacing: 0.03em;
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-status {
+    margin-top: 10px;
+    font: 500 14px / 1.2 var(--kri-font);
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-legend {
+    top: 152px;
+    right: var(--kri-safe-x);
+    width: 230px;
+    padding: 10px 14px 11px;
+    border: 0;
+    border-radius: 3px 10px 10px 3px;
+    background: var(--kri-plate-solid);
+    box-shadow: 0 6px 16px rgba(12, 31, 61, 0.2);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-legend__title {
+    font: 700 15px / 1.1 var(--kri-font-cond);
+    letter-spacing: 0.12em;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-legend__labels {
+    font: 700 16px / 1 var(--kri-font-cond);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-stack {
+    right: var(--kri-safe-x);
+    bottom: var(--kri-safe-y);
+    gap: 8px;
+    opacity: 1;
+}
+
+[data-vmix-theme='kri'] .kri-weather-rowing,
+[data-vmix-theme='kri'] .kri-weather-chart {
+    border: 0;
+    border-radius: 3px 12px 12px 3px;
+    background: var(--kri-plate-white);
+    box-shadow: 0 6px 16px rgba(12, 31, 61, 0.2);
+}
+
+[data-vmix-theme='kri'] .kri-weather-rowing__title {
+    font: 700 17px / 1.1 var(--kri-font-cond);
+    letter-spacing: 0.12em;
+    color: var(--kri-ink-soft);
+}
+
+[data-vmix-theme='kri'] .kri-weather-rowing__pace {
+    font: 800 26px / 1.15 var(--kri-font);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-rowing__wind {
+    font: 700 18px / 1.2 var(--kri-font);
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-chart__title {
+    fill: var(--kri-ink-soft);
+    font: 700 12px var(--kri-font-cond);
+    letter-spacing: 0.1em;
+}
+
+[data-vmix-theme='kri'] .kri-weather-chart__axis {
+    fill: var(--kri-ink);
+    font: 600 11px var(--kri-font-cond);
+}
+
+[data-vmix-theme='kri'] .kri-weather-legend {
+    right: 500px;
+    bottom: var(--kri-safe-y);
+    left: 640px;
+    font: 600 15px / 1.35 var(--kri-font);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-speed-label {
+    border: 0;
+    border-radius: 2px 7px 7px 2px;
+    background: var(--kri-plate-solid);
+    box-shadow: 0 2px 6px rgba(12, 31, 61, 0.22);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-speed-value {
+    font: 700 19px / 1 var(--kri-font-cond);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-wind-speed-unit {
+    font: 700 11px / 1 var(--kri-font-cond);
+    letter-spacing: 0.06em;
+    color: var(--kri-blue-deep);
+}
+
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label__text,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label span {
+    border: 0;
+    border-radius: 2px 6px 6px 2px;
+    font: 700 14px / 1.25 var(--kri-font-cond);
+    letter-spacing: 0.06em;
+}
+
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--distance .kri-course-label__text,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--distance span {
+    background: var(--kri-plate-solid);
+    color: var(--kri-ink);
+}
+
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--endpoint .kri-course-label__text,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--endpoint span {
+    background: var(--kri-navy);
+    font-size: 15px;
+}
+
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--start .kri-course-label__text,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--start span,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--finish .kri-course-label__text,
+[data-vmix-theme='kri'] .kri-weather-map .kri-course-label--finish span {
+    background: var(--kri-blue);
+}
+
+/* —— Motion: bars and rows slide in from the left, then leave in reverse —— */
+@keyframes kri-in {
+    from {
+        opacity: 0;
+        transform: translateX(-36px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes kri-out {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-36px);
+    }
+}
+
+@keyframes kri-tab-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes kri-wake-in {
+    from {
+        opacity: 0;
+        transform: scaleX(0);
+    }
+    to {
+        opacity: 0.9;
+        transform: scaleX(1);
+    }
+}
+
+@keyframes kri-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes kri-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+/* The layer itself never fades: its parts animate. */
+[data-vmix-theme='kri'] .vg-layer--title.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--lower.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--draw.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--results.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--schedule.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--leader.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--title.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--lower.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--draw.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--results.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--schedule.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--leader.vg-layer--fade-out {
+    animation: none;
+    opacity: 1;
+    visibility: visible;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-rail,
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-tag-rail {
+    animation: kri-in 0.5s var(--kri-ease-out) both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-tabs,
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-tag-tabs {
+    animation: kri-tab-in 0.4s var(--kri-ease-out) 0.18s both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-wake {
+    transform-origin: 0 50%;
+    animation: kri-wake-in 0.6s var(--kri-ease-out) 0.3s both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-lockup {
+    animation: kri-fade-in 0.5s ease both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-row {
+    animation: kri-in 0.4s var(--kri-ease-out) both;
+    animation-delay: calc(0.12s + var(--kri-i, 0) * 60ms);
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-board::before,
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-rows-fill {
+    animation: kri-fade-in 0.45s ease both;
+}
+
+/* Out: rows leave last-first, then the head (delay set from JS per row count). */
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-row {
+    animation: kri-out 0.4s var(--kri-ease-in) both;
+    animation-delay: calc((var(--kri-count, 1) - 1 - var(--kri-i, 0)) * 60ms);
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-rail,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-tag-rail,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-tabs,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-tag-tabs {
+    animation: kri-out 0.42s var(--kri-ease-in) both;
+    animation-delay: var(--vg-kri-outro-chrome-delay, 0s);
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-lockup {
+    animation: kri-fade-out 0.42s ease both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-board::before,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-rows-fill {
+    animation: kri-fade-out 0.42s ease both;
+    animation-delay: var(--vg-kri-outro-chrome-delay, 0s);
+}

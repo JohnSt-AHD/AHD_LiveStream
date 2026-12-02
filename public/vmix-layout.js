@@ -4,155 +4,23 @@
  */
 (function (global) {
     const LS_KEY = 'altitudeHdVmixLayout_v2';
-    const LAYOUT_BUILD = 31;
+    const LS_EPOCH_KEY = 'altitudeHdVmixLayoutEpoch_v1';
+    const LAYOUT_BUILD = 32;
+
+    /**
+     * Bump a theme's number when its graphics are redesigned. Tweaks saved in this
+     * browser for the old design (positions, colours, sizes) would otherwise be
+     * re-applied on top of the new one; they are parked under a backup key instead.
+     */
+    const THEME_LAYOUT_EPOCH = { kri: 2 };
 
     /** Baked-in layout defaults (localStorage overrides per region). */
     const DEFAULT_LAYOUTS = {
-        /* KRI draw: panel flush left+bottom via CSS; natural in-flow content; white text; larger crew. */
-        kri: {
-            draw: {
-                'draw-head': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-kicker': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-title': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-meta': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-body': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-cols': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-lanes': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-lane-n': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-logo': {
-                    width: '37px',
-                    height: '35px',
-                    color: 'rgb(255, 255, 255)',
-                },
-                'draw-crew': {
-                    color: 'rgb(255, 255, 255)',
-                    fontSize: '28px',
-                },
-            },
-            /* Match draw: CSS panel flow + white type on the blue gradient. */
-            results: {
-                'results-head': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-kicker': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-title': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-meta': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-body': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-cols': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-lanes': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-lane-n': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-logo': {
-                    width: '37px',
-                    height: '35px',
-                    color: 'rgb(255, 255, 255)',
-                },
-                'results-crew': {
-                    color: 'rgb(255, 255, 255)',
-                },
-            },
-            schedule: {
-                'schedule-head': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-kicker': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-title': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-meta': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-body': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-cols': {
-                    color: 'rgb(255, 255, 255)',
-                },
-                'schedule-rows': {
-                    color: 'rgb(255, 255, 255)',
-                },
-            },
-            leader: {
-                _playback: {
-                    textInMs: 0,
-                    outroMs: 1500,
-                },
-                'leader-card': {
-                    left: '1455px',
-                    top: '50px',
-                },
-                'leader-badges': {
-                    marginLeft: '10px',
-                    marginBottom: '-6px',
-                    width: '210px',
-                    height: '50px',
-                },
-                'leader-panel': {
-                    padding: '7px 12px 8px',
-                },
-                'leader-logo': {
-                    width: '59px',
-                    height: '53px',
-                },
-                'leader-crew': {
-                    maxWidth: '308px',
-                    fontSize: '19.2px',
-                    color: 'rgb(0, 96, 191)',
-                },
-                'leader-badge': {
-                    fontSize: '14.4px',
-                },
-                'leader-badge-lane': {
-                    fontSize: '14.4px',
-                },
-            },
-            /* Lower: CSS panel flow; keep meta as brand-blue accent, race/event white. */
-            lower: {
-                'lower-meta': {
-                    fontSize: '15px',
-                    color: '#0060BF',
-                },
-                'lower-race': {
-                    fontSize: '15px',
-                    color: 'rgb(255, 255, 255)',
-                },
-                'lower-event': {
-                    fontSize: '26px',
-                    color: 'rgb(255, 255, 255)',
-                },
-            },
-        },
+        /*
+         * KRI: the package is laid out entirely in vmix-kri-theme.css (bars, boards, tags),
+         * so there are no baked-in overrides. ?dev=1 tweaks still save per browser.
+         */
+        kri: {},
         /* Positions from Milford GT templates (1920×1080) in gt-templates/extracted/ */
         'rnz-milford': {
             draw: {
@@ -662,6 +530,33 @@
             /* quota */
         }
     }
+
+    function retireStaleThemeLayouts() {
+        try {
+            const epochs = JSON.parse(global.localStorage.getItem(LS_EPOCH_KEY) || '{}') || {};
+            let all = null;
+            let changed = false;
+            for (const [theme, epoch] of Object.entries(THEME_LAYOUT_EPOCH)) {
+                if (epochs[theme] === epoch) continue;
+                all = all || readAll();
+                if (all[theme]) {
+                    global.localStorage.setItem(
+                        `${LS_KEY}__${theme}_epoch${epochs[theme] || 1}`,
+                        JSON.stringify(all[theme]),
+                    );
+                    delete all[theme];
+                    writeAll(all);
+                }
+                epochs[theme] = epoch;
+                changed = true;
+            }
+            if (changed) global.localStorage.setItem(LS_EPOCH_KEY, JSON.stringify(epochs));
+        } catch {
+            /* storage unavailable */
+        }
+    }
+
+    retireStaleThemeLayouts();
 
     function getRegion(theme, graphic, id) {
         const defaults = DEFAULT_LAYOUTS[theme]?.[graphic]?.[id];
