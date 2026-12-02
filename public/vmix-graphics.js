@@ -3158,6 +3158,8 @@ async function vgKriLoadFonts() {
 /** Suit art comes as 55×90 (transparent) or 1890² (on white); CSS crops each to the singlet. */
 function vgKriTagSuitArt(img) {
     if (!img.naturalWidth || !img.naturalHeight) return;
+    /* The data modules use a blank white square for "no suit": CSS swaps in the neutral singlet. */
+    if (/placeholder-white\.svg/.test(img.currentSrc || img.src || '')) return;
     img.dataset.suit = img.naturalWidth / img.naturalHeight > 0.85 ? 'square' : 'tall';
 }
 
@@ -3290,6 +3292,10 @@ function vgKriSuit(info, layoutTarget) {
     img.className = 'kri-suit-img';
     img.alt = '';
     img.addEventListener('load', () => vgKriTagSuitArt(img));
+    img.addEventListener('error', () => {
+        img.remove();
+        wrap.classList.add('kri-suit--empty');
+    });
     img.src = info.logoUrl;
     if (img.complete) vgKriTagSuitArt(img);
     wrap.appendChild(img);

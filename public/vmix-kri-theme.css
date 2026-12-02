@@ -468,6 +468,11 @@
     opacity: 1;
 }
 
+/* A club with no suit art (or art that fails to load) gets a neutral singlet, not a blank cell. */
+[data-vmix-theme='kri'] .kri-suit--empty {
+    background: url('assets/kri/suit-placeholder.svg') center / contain no-repeat;
+}
+
 /* —— Rows: the bar at list scale —— */
 [data-vmix-theme='kri'] .kri-rows {
     --kri-row-gap: 10px;
@@ -883,6 +888,12 @@
 [data-vmix-theme='kri'] .vg-speed-chart__legend-logo[data-suit='tall'],
 [data-vmix-theme='kri'] .kri-course-scroll__lane-logo[data-suit='tall'] {
     object-view-box: inset(3.3% 12.7% 25.6% 9.1%);
+}
+
+/* The modules' "no suit" image is a blank white square: show the neutral singlet instead. */
+[data-vmix-theme='kri'] .kri-live-tracking__logo[src$='placeholder-white.svg'],
+[data-vmix-theme='kri'] .vg-speed-chart__legend-logo[src$='placeholder-white.svg'] {
+    content: url('assets/kri/suit-placeholder.svg');
 }
 
 /* —— Live tracking (k): ranked rows on a navy plate, bottom right —— */
