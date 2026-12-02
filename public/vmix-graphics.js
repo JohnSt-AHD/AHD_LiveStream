@@ -1114,7 +1114,7 @@ function vgEnableBrowserPreview() {
         const hint = document.createElement('p');
         hint.className = 'vg-preview-hint';
         hint.textContent =
-            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · J CV board · H crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd';
+            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · J CV board · H crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
         document.body.appendChild(hint);
     }
     vgFitPreviewStage();
@@ -1670,6 +1670,52 @@ function vgEnsureBgVideo() {
     return video;
 }
 
+/** Real race plate for judging semi-opaque KRI/Karāpiro CSS panels (`?video=1`). */
+const VG_EXAMPLE_RACE_VIDEO = 'assets/cv-demo/nzuu26.mp4';
+
+function vgWantsExampleVideo() {
+    const p = new URLSearchParams(location.search);
+    if (p.get('video') === '0' || p.get('underlay') === '0') return false;
+    return p.get('video') === '1' || p.get('underlay') === '1';
+}
+
+/** Loop example footage under CSS panels when ?video=1 (design review only). */
+function vgApplyExampleVideoUnderlay(graphic) {
+    if (!vgWantsExampleVideo() || !vgUsesCssBackground(graphic)) return false;
+    const bg = vgGetBgEl();
+    if (!bg) return false;
+    const video = vgEnsureBgVideo();
+    if (!video) return false;
+    const src = VG_EXAMPLE_RACE_VIDEO;
+    bg.style.backgroundImage = '';
+    bg.classList.remove('vg-bg--plain');
+    bg.classList.add('vg-bg--example-video');
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    if (video.dataset.src !== src) {
+        video.dataset.src = src;
+        video.src = src;
+        video.load();
+    }
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+    }
+    vgShowBackground(true);
+    return true;
+}
+
+function vgClearExampleVideoUnderlay() {
+    const bg = vgGetBgEl();
+    if (bg) bg.classList.remove('vg-bg--example-video');
+    const video = vgGetBgVideo();
+    if (video && video.dataset.src === VG_EXAMPLE_RACE_VIDEO) {
+        video.loop = false;
+        video.pause();
+    }
+}
+
 function vgClearPlaybackTimers() {
     if (vgPlayback.introTimer) {
         clearTimeout(vgPlayback.introTimer);
@@ -1979,6 +2025,7 @@ function vgLoadBackgroundAsset(graphic) {
 function vgResetBackground() {
     const bg = vgGetBgEl();
     const video = vgGetBgVideo();
+    vgClearExampleVideoUnderlay();
     if (video) {
         video.pause();
         video.playbackRate = 1;
@@ -1992,6 +2039,7 @@ function vgResetBackground() {
             'vg-bg--plain',
             'vg-bg--fade-in',
             'vg-bg--fade-out',
+            'vg-bg--example-video',
         );
     }
     vgHideMap();
@@ -2281,7 +2329,11 @@ function vgStartIntroPlayback(isVideo, video) {
     }
 
     const graphic = vgPlayback.graphic;
-    vgShowBackground(!vgKriDefersBackgroundFade() && !vgUsesCssBackground(graphic));
+    if (vgUsesCssBackground(graphic) && vgApplyExampleVideoUnderlay(graphic)) {
+        /* keep example race plate visible under CSS panels */
+    } else {
+        vgShowBackground(!vgKriDefersBackgroundFade() && !vgUsesCssBackground(graphic));
+    }
     vgShowTextLayer(false);
 
     /* CSS-built graphics: optional intro delay, then fade in on hold. */
@@ -2304,7 +2356,9 @@ function vgEnterHold() {
     vgPauseVideoAtHoldPoint(vgGetBgVideo());
     vgSetStageState('hold');
     if (vgUsesCssBackground(vgPlayback.graphic)) {
-        vgShowBackground(false);
+        if (!vgApplyExampleVideoUnderlay(vgPlayback.graphic)) {
+            vgShowBackground(false);
+        }
     } else if (vgKriDefersBackgroundFade()) {
         vgShowBackground(true);
         const bg = vgGetBgEl();
@@ -4806,7 +4860,11 @@ function vgDevPreviewHold(graphic) {
         video = loaded.video;
     }
     vgSetStageState('hold');
-    vgShowBackground(!vgUsesCssBackground(graphic));
+    if (vgUsesCssBackground(graphic) && vgApplyExampleVideoUnderlay(graphic)) {
+        /* example race plate under CSS panels */
+    } else {
+        vgShowBackground(!vgUsesCssBackground(graphic));
+    }
     if (vgMilfordRuntimeTracker(graphic)) {
         vgShowTextLayer(true);
         vgApplySavedLayout(graphic);

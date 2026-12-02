@@ -168,6 +168,19 @@ html.vg-preview .vg-stage {
     );
 }
 
+/* Design-review plate: loop real race footage under semi-opaque CSS panels (?video=1). */
+.vg-bg.vg-bg--example-video {
+    background: #000;
+}
+
+.vg-bg.vg-bg--example-video .vg-bg-video {
+    object-fit: cover;
+}
+
+[data-vmix-theme='kri'] .vg-bg.vg-bg--example-video.vg-bg--visible::after {
+    display: none;
+}
+
 [data-vmix-theme='beachsprints-milford'] .vg-bg--plain {
     background: linear-gradient(
         135deg,
