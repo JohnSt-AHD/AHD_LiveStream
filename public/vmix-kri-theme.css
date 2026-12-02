@@ -930,11 +930,25 @@
 
 [data-vmix-theme='kri'] .kri-tag-lane {
     flex: 0 0 var(--kri-mark-w);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: var(--kri-mark-w);
     margin: 0;
+    padding: 0;
     font: 700 calc(var(--kri-rail-h) * 0.6) / 1 var(--kri-font-cond);
     font-variant-numeric: tabular-nums;
     text-align: center;
     color: #fff;
+}
+
+[data-vmix-theme='kri'] .kri-cv-start .kri-tag--lane-only .kri-tag-rail {
+    padding-right: 0;
+}
+
+[data-vmix-theme='kri'] .kri-cv-start .kri-tag--lane-only .kri-tag-rail::before {
+    background: var(--kri-plate-blue);
 }
 
 [data-vmix-theme='kri'] .kri-tag .kri-suit {

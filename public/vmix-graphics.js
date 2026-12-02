@@ -1,6 +1,6 @@
 /**
  * vMix broadcast graphics — title, lower third, draw, results, leader, tracker.
- * Keys: d/l/r/t = play in · w = leader · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = CV crew tags (Milford) / CV boat tags (Karāpiro) / CV draw (KRI) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out · c = clear.
+ * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = CV crew tags (Milford) / CV boat tags (Karāpiro) / CV draw (KRI) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out · c = clear.
  * URL on load: ?g=d  &race=1  &regatta=wktc2026r2  (&autoplay=1 to run in on load)
  * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=c clear)
  */
@@ -97,6 +97,7 @@ function vgGraphicFromShortcut(key) {
         if (k === '0') return 'tracker';
     }
     if (k === 'j' && vgIsMilfordTheme()) return 'cvboard';
+    if (k === 'i' && vgIsKriTheme()) return 'cvstart';
     return VG_GRAPHIC_ALIASES[k] || null;
 }
 
@@ -836,6 +837,9 @@ function vgFindRaceByNumberStep(delta) {
 function vgSetLiveRace(raceLabel) {
     const race = String(raceLabel || '').trim();
     if (!race) return;
+    if (vgLiveRaceOverride && vgLiveRaceOverride !== race) {
+        window.AltitudeHdCvBroadcast?.clearLocalMap?.();
+    }
     vgLiveRaceOverride = race;
     try {
         localStorage.setItem(VG_LS_LIVE_RACE, race);
@@ -865,6 +869,15 @@ function vgPublishLiveRace() {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
     }).catch(() => {});
+}
+
+/** Graphic keys select the CV job. Draw, lower third, and results leave the job alone. */
+function vgPublishCvMode(graphic) {
+    const broadcast = window.AltitudeHdCvBroadcast;
+    if (!broadcast?.modeForGraphic || !vgCueListenEnabled()) return;
+    const mode = broadcast.modeForGraphic(graphic);
+    if (!mode || mode === broadcast.getMode?.()) return;
+    broadcast.publishMode(mode).catch(() => {});
 }
 
 function vgStepLiveRace(delta) {
@@ -1120,7 +1133,7 @@ function vgEnableBrowserPreview() {
         const hint = document.createElement('p');
         hint.className = 'vg-preview-hint';
         hint.textContent =
-            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · J CV board · H crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
+            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · I CV start · X CV leader · J CV board · H crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
         document.body.appendChild(hint);
     }
     vgFitPreviewStage();
@@ -1171,6 +1184,10 @@ function vgIsCvDrawGraphic(graphic) {
     return graphic === 'cvdraw';
 }
 
+function vgIsCvStartGraphic(graphic) {
+    return graphic === 'cvstart';
+}
+
 function vgIsLiveTrackingGraphic(graphic) {
     return graphic === 'livetracking';
 }
@@ -1199,6 +1216,7 @@ function vgKriUsesCssBackground(graphic) {
         !vgIsWeatherGraphic(g) &&
         !vgIsCvLeaderGraphic(g) &&
         !vgIsCvDrawGraphic(g) &&
+        !vgIsCvStartGraphic(g) &&
         !vgIsCourseScrollGraphic(g)
     );
 }
@@ -1250,6 +1268,10 @@ function vgCvDrawEnabled() {
         !!window.AltitudeHdCvBoatMap &&
         !!window.AltitudeHdCvOverlay
     );
+}
+
+function vgCvStartEnabled() {
+    return vgIsKriTheme() && !!window.KriVmixCvStart;
 }
 
 function vgLiveTrackingEnabled() {
@@ -1414,6 +1436,52 @@ async function vgStartCvDrawIntro() {
             err.hidden = false;
             err.textContent = e instanceof Error ? e.message : 'CV draw failed';
         }
+        vgResetToIdle();
+    }
+}
+
+async function vgStartCvStartIntro() {
+    vgShowBackground(false);
+    vgShowTextLayer(false);
+    vgHideMap();
+    const layer = vgGetLayerEl();
+    if (layer) {
+        layer.replaceChildren();
+        layer.className = 'vg-layer';
+    }
+    try {
+        if (!window.KriVmixCvStart) {
+            throw new Error('CV start module not loaded');
+        }
+        const holdTimer = setTimeout(() => {
+            if (vgPlayback.state === 'intro' && vgIsCvStartGraphic(vgPlayback.graphic)) {
+                vgSetStageState('hold');
+            }
+        }, window.KriVmixCvStart.INTRO_MS);
+        vgPlayback.profileTimers.push(holdTimer);
+
+        const race = vgFindRace(vgGetRaceParam());
+        await window.KriVmixCvStart.show({ race });
+        if (!vgIsCvStartGraphic(vgPlayback.graphic)) return;
+        vgSetStageState('hold');
+    } catch (e) {
+        const err = document.getElementById('vgError');
+        if (err) {
+            err.hidden = false;
+            err.textContent = e instanceof Error ? e.message : 'CV start failed';
+        }
+        vgResetToIdle();
+    }
+}
+
+async function vgStartCvStartOutro() {
+    if (!vgIsCvStartGraphic(vgPlayback.graphic)) return;
+    if (vgPlayback.state !== 'hold' && vgPlayback.state !== 'intro' && vgPlayback.state !== 'outro') return;
+    vgClearPlaybackTimers();
+    vgSetStageState('outro');
+    try {
+        if (window.KriVmixCvStart) await window.KriVmixCvStart.hide();
+    } finally {
         vgResetToIdle();
     }
 }
@@ -2481,6 +2549,7 @@ function vgResetToIdle() {
     if (window.KriVmixSpeedChart) window.KriVmixSpeedChart.remove();
     if (window.KriVmixCvLeader) window.KriVmixCvLeader.remove();
     if (window.KriVmixCvDraw) window.KriVmixCvDraw.remove();
+    if (window.KriVmixCvStart) window.KriVmixCvStart.remove();
     if (window.KriVmixLiveTracking) window.KriVmixLiveTracking.remove();
     if (window.KriVmixWeather) window.KriVmixWeather.remove();
     if (window.KriVmixCourseScroll) window.KriVmixCourseScroll.remove();
@@ -2529,6 +2598,7 @@ function vgTriggerIn(graphic) {
         if (vgIsLiveTrackingGraphic(graphic) && !vgLiveTrackingEnabled()) return;
         if (vgIsCvLeaderGraphic(graphic) && !vgCvLeaderEnabled()) return;
         if (vgIsCvDrawGraphic(graphic) && !vgCvDrawEnabled()) return;
+        if (vgIsCvStartGraphic(graphic) && !vgCvStartEnabled()) return;
         if (vgIsCourseScrollGraphic(graphic) && !vgCourseScrollEnabled()) return;
         if (vgIsWeatherGraphic(graphic) && !vgWeatherEnabled()) return;
     }
@@ -2556,6 +2626,11 @@ function vgTriggerIn(graphic) {
 
     if (!kpOwns && vgIsCvDrawGraphic(graphic)) {
         vgStartCvDrawIntro();
+        return;
+    }
+
+    if (!kpOwns && vgIsCvStartGraphic(graphic)) {
+        vgStartCvStartIntro();
         return;
     }
 
@@ -2629,6 +2704,10 @@ function vgTriggerOut() {
         }
         if (vgIsCvDrawGraphic(graphic)) {
             vgStartCvDrawOutro();
+            return;
+        }
+        if (vgIsCvStartGraphic(graphic)) {
+            vgStartCvStartOutro();
             return;
         }
         if (vgIsCourseScrollGraphic(graphic)) {
@@ -3422,7 +3501,10 @@ function vgKriTag(entry, laneNum, { leader = false, cvDraw = false, slot = null 
     rail.appendChild(lane);
     rail.appendChild(vgKriSuit(info));
 
-    const crew = vgEl('p', 'vg-leader-crew kri-tag-name', info.name || String(entry.code || '').trim());
+    const crewText = leader || cvDraw
+        ? (info.name || String(entry?.code || '').trim())
+        : (club.id ? club.id.toUpperCase() : '');
+    const crew = vgEl('p', 'vg-leader-crew kri-tag-name', crewText);
     crew.dataset.vgLayout = cvDraw ? 'cv-draw-crew' : 'leader-crew';
     rail.appendChild(crew);
 
@@ -3961,7 +4043,33 @@ function vgBuildLaneRow(entry, lookup, mode) {
     return li;
 }
 
-function vgBuildKriLeaderCard(race, laneNum) {
+function vgBuildKriStartCard(race, laneNum) {
+    const lane = Number(laneNum);
+    const entry = vgFindDrawLane(race, lane);
+    const card = vgKriTag(entry || { code: '' }, lane, { leader: false });
+    card.classList.add('vg-kri-cv-start-card');
+    const code = (card.querySelector('.kri-tag-name')?.textContent || '').trim();
+    if (!code) {
+        card.classList.add('kri-tag--lane-only');
+        card.querySelector('.kri-suit')?.remove();
+        card.querySelector('.kri-tag-name')?.remove();
+    }
+    return card;
+}
+
+function vgBuildKriLeaderCard(race, laneNum, opts = {}) {
+    if (opts.unnamed) {
+        const card = vgEl('div', 'vg-kri-leader-card');
+        card.dataset.vgLayout = 'leader-card';
+        card.dataset.unnamed = '1';
+        const badges = vgEl('div', 'vg-kri-leader-badges');
+        badges.appendChild(vgEl('p', 'vg-leader-badge', 'Leader'));
+        card.appendChild(badges);
+        const panel = vgEl('div', 'vg-kri-leader-panel');
+        panel.appendChild(vgEl('p', 'vg-leader-crew', 'Leader'));
+        card.appendChild(panel);
+        return card;
+    }
     const entry = vgFindDrawLane(race, laneNum);
     if (!entry) return null;
     if (vgIsKriTheme()) return vgKriTag(entry, laneNum, { leader: true });
@@ -4004,7 +4112,22 @@ function vgBuildKriLeaderCard(race, laneNum) {
 }
 
 /** KRI CV draw overlay (h) — lane crew card; optional gold leader glow. */
+function vgBuildKriCvSlotCard(slot) {
+    const card = vgEl('div', 'vg-kri-leader-card vg-kri-cv-draw-card');
+    card.dataset.vgLayout = 'cv-draw-card';
+    card.dataset.cvSlot = String(slot);
+    card.dataset.unnamed = '1';
+    const badges = vgEl('div', 'vg-kri-leader-badges');
+    badges.appendChild(vgEl('p', 'vg-leader-badge-lane', `CV ${slot}`));
+    card.appendChild(badges);
+    const panel = vgEl('div', 'vg-kri-leader-panel');
+    panel.appendChild(vgEl('p', 'vg-leader-crew', `CV ${slot}`));
+    card.appendChild(panel);
+    return card;
+}
+
 function vgBuildKriCvDrawCard(race, laneNum, opts = {}) {
+    if (opts.unnamed) return vgBuildKriCvSlotCard(opts.slot || laneNum || '');
     const entry = vgFindDrawLane(race, laneNum);
     if (!entry) return null;
     if (vgIsKriTheme()) {
@@ -4718,6 +4841,8 @@ function vgApplyCue(msg) {
     if (!msg || !msg.action) return;
     if (msg.id && msg.id === vgLastAppliedCueId) return;
     if (msg.id) vgLastAppliedCueId = msg.id;
+    window.AltitudeHdCvBroadcast?.ingestCue?.(msg);
+    if (msg.action === 'mode' || msg.action === 'lanemap' || msg.action === 'clearmap') return;
 
     if (msg.race) {
         vgSetLiveRace(msg.race);
@@ -4737,6 +4862,7 @@ function vgApplyCue(msg) {
         if (graphic) {
             if (vgPlayback.state !== 'idle') vgTriggerClear();
             vgTriggerIn(graphic);
+            vgPublishCvMode(graphic);
         }
     }
     if (msg.lane) vgHandleLaneShortcut(msg.lane);
@@ -4811,6 +4937,7 @@ function vgBindKeyboard() {
             /* Restart even if another graphic is already playing (L used to look dead). */
             if (vgPlayback.state !== 'idle') vgTriggerClear();
             vgTriggerIn(graphic);
+            vgPublishCvMode(graphic);
         }
     });
 
@@ -4860,6 +4987,28 @@ function vgCueListenEnabled() {
  * while the vMix Web Browser input is not the active window.
  * The first response only records the current id, so a stale cue is not replayed on reload.
  */
+/** Milford leader card follows the named boat furthest along the frame. */
+function vgBindLeaderFromAssignment() {
+    document.addEventListener('altitudehd:cvbroadcast', () => {
+        if (vgPlayback.graphic !== 'leader' || vgPlayback.state === 'idle') return;
+        if (window.AltitudeHdCvBroadcast?.getMode?.() !== 'leader') return;
+        const broadcast = window.AltitudeHdCvBroadcast;
+        const map = window.AltitudeHdCvBoatMap;
+        if (!broadcast || !map?.frontBoat) return;
+        const front = map.frontBoat(
+            {
+                boats: broadcast.getBoats(),
+                boat_direction: broadcast.getDirection(),
+            },
+            vgFindRace(vgGetRaceParam()),
+            vgState.lookup,
+            { mode: 'leader', laneMap: broadcast.getLaneMap() },
+        );
+        if (!front?.named || !front.drawLane || front.drawLane === vgGetLeaderLane()) return;
+        vgApplyLeaderLane(front.drawLane);
+    });
+}
+
 function vgStartCuePoll() {
     if (!vgCueListenEnabled()) return;
     let seen = 0;
@@ -4883,6 +5032,7 @@ function vgStartCuePoll() {
             if (!primed) {
                 primed = true;
                 seen = id;
+                window.AltitudeHdCvBroadcast?.ingestCue?.(data);
                 if (data?.liveRace) {
                     vgSetLiveRace(data.liveRace);
                     vgRefreshLiveRaceContent();
@@ -4920,6 +5070,7 @@ function vgBindRemoteTriggers() {
     if (!graphic) return;
     if (params.get('autoplay') === '1' || params.get('play') === '1') {
         vgTriggerIn(graphic);
+        vgPublishCvMode(graphic);
     }
 }
 
@@ -4976,6 +5127,8 @@ async function vgInit() {
 
     vgBindRemoteTriggers();
     vgStartCuePoll();
+    vgBindLeaderFromAssignment();
+    window.AltitudeHdCvBroadcast?.startBoatPoll?.();
 
     try {
         const ch = new BroadcastChannel('altitudehd-rowit');
@@ -5090,6 +5243,14 @@ function vgDevPreviewHold(graphic) {
         window.KriVmixCvDraw?.show({ race }).catch(() => {});
         return;
     }
+    if (vgIsCvStartGraphic(graphic) && vgIsKriTheme()) {
+        vgSetStageState('hold');
+        vgShowBackground(false);
+        vgShowTextLayer(false);
+        const race = vgFindRace(vgGetRaceParam());
+        window.KriVmixCvStart?.show({ race }).catch(() => {});
+        return;
+    }
     if (vgIsCourseScrollGraphic(graphic)) {
         vgSetStageState('hold');
         vgShowBackground(false);
@@ -5158,7 +5319,9 @@ window.VmixGraphics = {
     devSeekVideoHold: vgDevSeekVideoHold,
     devHoldVideoTimeMs: vgDevHoldVideoTimeMs,
     buildKriLeaderCard: vgBuildKriLeaderCard,
+    buildKriStartCard: vgBuildKriStartCard,
     buildKriCvDrawCard: vgBuildKriCvDrawCard,
+    buildKriCvSlotCard: vgBuildKriCvSlotCard,
     findRace: vgFindRace,
     getRaceParam: vgGetRaceParam,
     getLookup: () => vgState.lookup,
