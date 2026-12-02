@@ -982,11 +982,12 @@
     box-shadow: none;
 }
 
-[data-vmix-theme='kri'] .kri-cv-draw .kri-tag {
-    --kri-rail-h: 54px;
-    --kri-mark-w: 58px;
-    --kri-tab-h: 28px;
-    --kri-tab-size: 16px;
+[data-vmix-theme='kri'] .kri-cv-draw .kri-tag--lane-only .kri-tag-rail {
+    padding-right: 0;
+}
+
+[data-vmix-theme='kri'] .kri-cv-draw .kri-tag--lane-only .kri-tag-rail::before {
+    background: var(--kri-plate-blue);
 }
 
 [data-vmix-theme='kri'] .kri-cv-draw .kri-tag-name {

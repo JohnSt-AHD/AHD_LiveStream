@@ -1,8 +1,8 @@
 /**
 
- * KRI CV draw overlay (h) — same layout as CV leader (x), one instance per CV slot.
+ * KRI CV crew tags (h) — the same lane ticket as the start, one per CV boat.
 
- * Crew text is fixed at show; each card + connector tracks its boat at 45° up-right.
+ * The ticket runs up the course, with a gap between the CV point and the blue plate.
 
  */
 
@@ -49,6 +49,8 @@
     let raceBoatCount = DEFAULT_BOAT_COUNT;
 
     let instances = [];
+
+    let lastMapSig = '';
 
     let leaderSlot = null;
 
@@ -306,15 +308,31 @@
 
 
 
+    const CV_GAP = 56;
+
+
+
     function applyAnchor(inst, ax, ay) {
 
-        const { bx, by } = boxAnchor(inst, ax, ay);
+        const h = inst.cardWrap.offsetHeight || 68;
 
-        inst.connector.setAttribute('points', connectorPoints(inst, ax, ay, bx, by));
+        const deg = -90;
 
-        positionCard(inst, bx, by);
+        const rad = (deg * Math.PI) / 180;
 
-        inst.connector.classList.toggle('kri-cv-draw__connector--hidden', !inst.hasPos);
+        const sx = ax + CV_GAP * Math.cos(rad);
+
+        const sy = ay + CV_GAP * Math.sin(rad);
+
+        inst.cardWrap.style.left = `${sx}px`;
+
+        inst.cardWrap.style.top = `${sy - h / 2}px`;
+
+        inst.cardWrap.style.transformOrigin = 'left center';
+
+        inst.cardWrap.style.transform = `rotate(${deg}deg)`;
+
+        inst.connector.classList.add('kri-cv-draw__connector--hidden');
 
     }
 
@@ -408,11 +426,22 @@
 
 
 
+        const broadcast = global.AltitudeHdCvBroadcast;
+        const mode = broadcast?.getMode?.() || '';
+        const useMap = mode === 'identify' || mode === 'start' || mode === 'leader' || mode === 'timing';
+        const laneMap = broadcast?.getLaneMap?.() || [];
+
         for (let slot = 1; slot <= count; slot++) {
 
-            const draw = map.mapSlotToDraw(slot, race, boatDirection, lookup);
+            let draw = null;
+            if (useMap) {
+                const lane = map.resolveLane?.({ slot }, mode, laneMap);
+                draw = lane ? map.drawForLane?.(lane, race, lookup) : null;
+            } else {
+                draw = map.mapSlotToDraw(slot, race, boatDirection, lookup);
+            }
 
-            if (!draw?.lane) continue;
+            if (!draw?.lane && !useMap) continue;
 
 
 
@@ -434,7 +463,9 @@
 
 
 
-            const cardEl = build(race, draw.lane, { slot, isLeader: false });
+            const cardEl = draw?.lane
+                ? build(race, draw.lane, { slot, isLeader: false })
+                : global.VmixGraphics?.buildKriCvSlotCard?.(slot);
 
             if (!cardEl) continue;
 
@@ -454,7 +485,7 @@
 
                 slot,
 
-                drawLane: draw.lane,
+                drawLane: draw?.lane ?? null,
 
                 connector,
 
@@ -666,7 +697,17 @@
 
 
 
-        const enriched = map.enrichCvBoats(data, race, global.VmixGraphics?.getLookup?.() || null);
+        const broadcast = global.AltitudeHdCvBroadcast;
+        if (broadcast?.noteBoats) broadcast.noteBoats(data);
+        const enriched = map.enrichCvBoats(data, race, global.VmixGraphics?.getLookup?.() || null, {
+            mode: broadcast?.getMode?.() || '',
+            laneMap: broadcast?.getLaneMap?.() || [],
+        });
+        const mapSig = JSON.stringify(broadcast?.getLaneMap?.() || []);
+        if (mapSig !== lastMapSig) {
+            lastMapSig = mapSig;
+            mountInstances(activeRace, raceBoatCount, String(data?.boat_direction || 'left_to_right'));
+        }
 
         const bySlot = {};
 
@@ -713,8 +754,6 @@
         }
 
 
-
-        setLeaderGlow(pickLeaderSlot(enriched, data));
 
         requestSmooth();
 

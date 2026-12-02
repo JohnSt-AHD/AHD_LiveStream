@@ -3501,7 +3501,7 @@ function vgKriTag(entry, laneNum, { leader = false, cvDraw = false, slot = null 
     rail.appendChild(lane);
     rail.appendChild(vgKriSuit(info));
 
-    const crewText = leader || cvDraw
+    const crewText = leader
         ? (info.name || String(entry?.code || '').trim())
         : (club.id ? club.id.toUpperCase() : '');
     const crew = vgEl('p', 'vg-leader-crew kri-tag-name', crewText);
@@ -4131,11 +4131,18 @@ function vgBuildKriCvDrawCard(race, laneNum, opts = {}) {
     const entry = vgFindDrawLane(race, laneNum);
     if (!entry) return null;
     if (vgIsKriTheme()) {
-        return vgKriTag(entry, laneNum, {
-            leader: Boolean(opts.isLeader),
+        const card = vgKriTag(entry, laneNum, {
+            leader: false,
             cvDraw: true,
             slot: opts.slot,
         });
+        const code = (card.querySelector('.kri-tag-name')?.textContent || '').trim();
+        if (!code) {
+            card.classList.add('kri-tag--lane-only');
+            card.querySelector('.kri-suit')?.remove();
+            card.querySelector('.kri-tag-name')?.remove();
+        }
+        return card;
     }
 
     const club = vgParseClubCode(entry.code);

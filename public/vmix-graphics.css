@@ -2919,8 +2919,8 @@ body.cv-clip-still .cv-clip-video {
     position: absolute;
     left: 0;
     top: 0;
-    transform: translate(0, -100%);
-    transform-origin: bottom left;
+    transform: rotate(-90deg);
+    transform-origin: left center;
     pointer-events: none;
     z-index: 2;
     isolation: isolate;
