@@ -2499,10 +2499,14 @@ function vgResetToIdle() {
     }
 }
 
+/** Review pages pass ?record=0 so replaying a draw or results cannot log into a race-day recording. */
+function vgRaceRecordEnabled() {
+    return new URLSearchParams(location.search).get('record') !== '0';
+}
+
 function vgPostRaceCue(graphic) {
     if (graphic !== 'draw' && graphic !== 'results') return;
-    /* Preview / review pages (?cue=0, ?dev=1) are off the cue bus and must not log race-day cues. */
-    if (!vgCueListenEnabled()) return;
+    if (!vgRaceRecordEnabled()) return;
     fetch('/api/race-cues', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -247,11 +247,12 @@
             const grid = document.getElementById('suiteGrid');
             const frames = [];
 
-            /* cue=0 keeps every tile off the on-air cue bus and out of the race-day cue log. */
+            /* cue=0 keeps a tile off the on-air cue bus; record=0 keeps it out of a race-day recording. */
             function overlayUrl(g, { full = false } = {}) {
                 const q = new URLSearchParams({ g: g.key, race: state.race, regatta: state.regatta });
                 q.set('autoplay', '1');
                 q.set('cue', '0');
+                q.set('record', '0');
                 if (g.loop) q.set('loop', '1');
                 if (g.cv) q.set('streamId', 'suite-preview');
                 if (full) q.set('video', '1');
