@@ -3079,10 +3079,52 @@ async function vgLoadKriSponsorImages() {
     return vgKriSponsorImages;
 }
 
-function vgKriRandomSponsorUrl() {
-    if (!vgKriSponsorImages.length) return '';
-    const file = vgKriSponsorImages[Math.floor(Math.random() * vgKriSponsorImages.length)];
+function vgKriSponsorUrl(file) {
     return `${KRI_SPONSOR_ASSETS}${encodeURIComponent(file)}`;
+}
+
+/**
+ * Sponsor logos the KRI page has fetched ahead of air: url -> { img, w, h, failed }.
+ * A bar can then reserve the logo's width before its own <img> loads, and a missing file is never cued.
+ * @type {Map<string, { img: HTMLImageElement, w: number, h: number, failed: boolean }>}
+ */
+const vgKriSponsorArt = new Map();
+
+/** Fetch each sponsor logo once. Resolves when all have loaded or failed, or after 1.5 s. */
+function vgKriPreloadSponsorArt() {
+    if (!vgIsKriTheme()) return Promise.resolve();
+    const pending = [];
+    for (const file of vgKriSponsorImages) {
+        const url = vgKriSponsorUrl(file);
+        if (vgKriSponsorArt.has(url)) continue;
+        const img = new Image();
+        const art = { img, w: 0, h: 0, failed: false };
+        vgKriSponsorArt.set(url, art);
+        pending.push(
+            new Promise((resolve) => {
+                img.onload = () => {
+                    art.w = img.naturalWidth;
+                    art.h = img.naturalHeight;
+                    resolve();
+                };
+                img.onerror = () => {
+                    art.failed = true;
+                    resolve();
+                };
+            }),
+        );
+        img.src = url;
+    }
+    if (!pending.length) return Promise.resolve();
+    return Promise.race([Promise.all(pending), new Promise((resolve) => setTimeout(resolve, 1500))]);
+}
+
+function vgKriRandomSponsorUrl() {
+    const files = vgKriSponsorArt.size
+        ? vgKriSponsorImages.filter((file) => !vgKriSponsorArt.get(vgKriSponsorUrl(file))?.failed)
+        : vgKriSponsorImages;
+    if (!files.length) return '';
+    return vgKriSponsorUrl(files[Math.floor(Math.random() * files.length)]);
 }
 
 /*
@@ -3108,6 +3150,8 @@ async function vgKriLoadFonts() {
     const all = Promise.all(
         KRI_FONT_FACES.map((face) => document.fonts.load(face, 'Karāpiro 0123')),
     ).catch(() => {});
+    /* Slow link: text measured in the fallback face is fitted again once Barlow lands. */
+    all.then(() => vgKriFitText(vgGetLayerEl()));
     await Promise.race([all, new Promise((resolve) => setTimeout(resolve, 2500))]);
 }
 
@@ -3172,9 +3216,26 @@ function vgKriSponsorCell() {
     cell.appendChild(label);
     const img = document.createElement('img');
     img.className = 'kri-sponsor-logo';
-    img.src = src;
     img.alt = '';
     img.dataset.vgLayout = 'kri-lower-sponsor-img';
+    /* Known size: the cell is its final width from the first frame, so the title is fitted once. */
+    const art = vgKriSponsorArt.get(src);
+    if (art?.w && art?.h) {
+        img.width = art.w;
+        img.height = art.h;
+    }
+    /* Unknown size (cold cache): the logo widens the cell when it lands, so fit the title again. */
+    const refit = () => vgKriFitText(vgGetLayerEl());
+    img.addEventListener('load', refit, { once: true });
+    img.addEventListener(
+        'error',
+        () => {
+            cell.remove();
+            refit();
+        },
+        { once: true },
+    );
+    img.src = src;
     cell.appendChild(img);
     return cell;
 }
@@ -3353,10 +3414,29 @@ function vgKriTag(entry, laneNum, { leader = false, cvDraw = false, slot = null 
     return card;
 }
 
+/** Narrowest a wide sponsor logo may be squeezed (× bar height) to make room for a long title. */
+const VG_KRI_SPONSOR_MIN_W = 1.35;
+
 /**
- * Fit single-line text marked data-kri-fit (value = smallest allowed scale):
- * first switch to the condensed cut at full size, then step the size down, so long
- * club and event names squeeze the way a CG operator would set them instead of clipping.
+ * Narrow a sponsor logo by up to `need` px, never below VG_KRI_SPONSOR_MIN_W.
+ * With `onlyIfEnough` the logo is left alone unless it can give the whole amount.
+ */
+function vgKriSqueezeSponsor(logo, need, onlyIfEnough) {
+    const rail = logo.closest('.kri-rail');
+    const width = logo.offsetWidth;
+    const spare = width - Math.min(width, (rail?.offsetHeight || 0) * VG_KRI_SPONSOR_MIN_W);
+    if (spare <= 0 || (onlyIfEnough && spare < need + 1)) return;
+    logo.style.maxWidth = `${width - Math.min(need + 1, spare)}px`;
+}
+
+/**
+ * Fit single-line text marked data-kri-fit (value = smallest allowed scale) the way a CG
+ * operator would set it instead of clipping. In order:
+ *   1. bar titles only: a wide sponsor logo gives way, if that alone keeps the headline
+ *      at full weight (so one race reads the same whichever sponsor is drawn);
+ *   2. the condensed cut at full size;
+ *   3. bar titles only: the sponsor logo gives what it can;
+ *   4. the size steps down.
  */
 function vgKriFitText(root) {
     if (!root) return;
@@ -3367,12 +3447,25 @@ function vgKriFitText(root) {
         const max = el._kriFitMax;
         if (!max) return;
         el.style.fontSize = `${max}px`;
-        const overflows = () => el.scrollWidth > el.clientWidth + 0.5;
-        if (!overflows()) return;
+        const logo = el.classList.contains('kri-bar-title')
+            ? el.closest('.kri-rail')?.querySelector('.kri-sponsor-logo')
+            : null;
+        if (logo) logo.style.maxWidth = '';
+        const over = () => el.scrollWidth - el.clientWidth;
+        if (over() <= 0) return;
+        if (logo) {
+            vgKriSqueezeSponsor(logo, over(), true);
+            if (over() <= 0) return;
+        }
         el.classList.add('kri-condensed');
+        if (over() <= 0) return;
+        if (logo) {
+            vgKriSqueezeSponsor(logo, over(), false);
+            if (over() <= 0) return;
+        }
         const min = max * (parseFloat(el.dataset.kriFit) || 0.7);
         let size = max;
-        while (overflows() && size > min) {
+        while (over() > 0 && size > min) {
             size -= 1;
             el.style.fontSize = `${size}px`;
         }
@@ -4802,7 +4895,7 @@ async function vgReload() {
             vgFetchRegattaFile('daysheet'),
             vgFetchRegattaFile('competitors'),
             vgFetchRegattaFile('results'),
-            vgLoadKriSponsorImages(),
+            vgLoadKriSponsorImages().then(vgKriPreloadSponsorArt),
             vgLoadRegattaTitle(vgState.regattaCode),
         ]);
     const fingerprint = vgCsvFingerprint(daysheetText, competitorsText, resultsText);
