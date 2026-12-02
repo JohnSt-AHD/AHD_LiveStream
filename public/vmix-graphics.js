@@ -3122,6 +3122,96 @@ function vgKriCreateLowerSponsorBox() {
     return box;
 }
 
+function vgKriSponsorFileName() {
+    if (!vgKriSponsorImages.length) return '';
+    return vgKriSponsorImages[Math.floor(Math.random() * vgKriSponsorImages.length)] || '';
+}
+
+function vgKriSponsorDisplayName(file) {
+    return String(file || '')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/** Reference-style slanted lower third: logo | title | sponsor + round tab. */
+function vgKriCreateReferenceLower(race, fullName) {
+    const wrap = vgEl('div', 'vg-kri-lower-wrap vg-kri-lower-wrap--ref');
+    wrap.dataset.vgLayout = 'kri-lower-wrap';
+
+    const bar = vgEl('div', 'vg-kri-lower-bar');
+    bar.dataset.vgLayout = 'kri-lower-bar';
+    bar.appendChild(vgEl('span', 'vg-kri-lower-accent vg-kri-lower-accent--top'));
+    bar.appendChild(vgEl('span', 'vg-kri-lower-accent vg-kri-lower-accent--bottom'));
+
+    const roundLabel = vgFormatRoundLabel(race.round, race.division);
+    if (roundLabel) {
+        const tab = vgEl('div', 'vg-kri-lower-tab');
+        tab.dataset.vgLayout = 'kri-lower-tab';
+        const tabText = vgEl('span', 'vg-kri-lower-tab-text', roundLabel);
+        tab.appendChild(tabText);
+        bar.appendChild(tab);
+    }
+
+    const rail = vgEl('div', 'vg-kri-lower-rail');
+    rail.dataset.vgLayout = 'kri-lower-rail';
+
+    const logoCell = vgEl('div', 'vg-kri-lower-logo-cell');
+    logoCell.dataset.vgLayout = 'kri-lower-logo-box';
+    const logoImg = document.createElement('img');
+    logoImg.className = 'vg-kri-lower-logo-mark';
+    logoImg.src = KRI_LOGO_MARK_SRC;
+    logoImg.alt = '';
+    logoImg.dataset.vgLayout = 'kri-lower-logo-mark';
+    logoCell.appendChild(logoImg);
+    rail.appendChild(logoCell);
+
+    const titleCell = vgEl('div', 'vg-kri-lower-title-cell');
+    titleCell.dataset.vgLayout = 'kri-lower-body';
+    const titleInner = vgEl('div', 'vg-kri-lower-title-inner');
+    titleInner.appendChild(vgEl('h2', 'vg-lower-event', fullName));
+    if (race.progression) {
+        titleInner.appendChild(
+            vgEl('p', 'vg-kri-lower-progression-inline', race.progression),
+        );
+    }
+    titleCell.appendChild(titleInner);
+    rail.appendChild(titleCell);
+
+    rail.appendChild(vgEl('div', 'vg-kri-lower-divider'));
+
+    const sponsorCell = vgEl('div', 'vg-kri-lower-sponsor-cell');
+    sponsorCell.dataset.vgLayout = 'kri-lower-sponsor';
+    const sponsorFile = vgKriSponsorFileName();
+    const sponsorSrc = sponsorFile
+        ? `${KRI_SPONSOR_ASSETS}${encodeURIComponent(sponsorFile)}`
+        : '';
+    const sponsorName = vgKriSponsorDisplayName(sponsorFile);
+    if (sponsorName) {
+        sponsorCell.appendChild(
+            vgEl('span', 'vg-kri-lower-sponsor-name', sponsorName),
+        );
+    }
+    if (sponsorSrc) {
+        const img = document.createElement('img');
+        img.className = 'vg-kri-lower-sponsor-img';
+        img.src = sponsorSrc;
+        img.alt = sponsorName || '';
+        img.dataset.vgLayout = 'kri-lower-sponsor-img';
+        sponsorCell.appendChild(img);
+    } else if (!sponsorName) {
+        sponsorCell.appendChild(
+            vgEl('span', 'vg-kri-lower-sponsor-name', 'Race sponsor'),
+        );
+    }
+    rail.appendChild(sponsorCell);
+
+    bar.appendChild(rail);
+    wrap.appendChild(bar);
+    return wrap;
+}
+
 const VG_KP_FESTIVE_LS = 'altitudeHdKpFestive_v1';
 const VG_KP_CHRISTMAS = { start: '2026-12-11', end: '2026-12-13' };
 
@@ -3527,35 +3617,7 @@ function vgRenderLower(layer, race) {
     if (vgIsKriTheme()) {
         const shell = vgKriCreateShell({ useMarkLogo: true });
         shell.classList.add('vg-kri-shell--lower');
-        const wrap = vgEl('div', 'vg-kri-lower-wrap');
-        wrap.dataset.vgLayout = 'kri-lower-wrap';
-        wrap.appendChild(vgKriCreateLowerLogoBox());
-        const main = vgEl('div', 'vg-kri-lower-main');
-        main.dataset.vgLayout = 'kri-lower-main';
-        const panel = vgKriCreatePanel('lower');
-        if (race.progression) {
-            const progBox = vgEl('div', 'vg-kri-lower-progression-box');
-            progBox.dataset.vgLayout = 'kri-lower-progression';
-            progBox.appendChild(
-                vgEl('span', 'vg-kri-lower-progression-text', race.progression),
-            );
-            panel.appendChild(progBox);
-        }
-        const body = vgEl('div', 'vg-kri-lower-body');
-        body.dataset.vgLayout = 'kri-lower-body';
-        body.appendChild(vgEl('p', 'vg-lower-meta', `Race ${race.race}`));
-        const raceEl = vgEl('p', 'vg-lower-race');
-        raceEl.appendChild(vgEl('span', 'vg-lower-race-time', vgFormatTime(race.startAt)));
-        if (race.round) {
-            raceEl.appendChild(vgEl('span', 'vg-lower-race-round', race.round));
-        }
-        body.appendChild(raceEl);
-        body.appendChild(vgEl('h2', 'vg-lower-event', fullName));
-        panel.appendChild(body);
-        panel.appendChild(vgKriCreateLowerSponsorBox());
-        main.appendChild(panel);
-        wrap.appendChild(main);
-        shell.appendChild(wrap);
+        shell.appendChild(vgKriCreateReferenceLower(race, fullName));
         layer.appendChild(shell);
         return;
     }

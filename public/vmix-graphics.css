@@ -711,15 +711,177 @@ body.cv-clip-still .cv-clip-video {
     padding: 48px 56px;
 }
 
+/* Reference-style slanted lower third (logo | title | sponsor). */
+[data-vmix-theme='kri'] .vg-kri-shell--lower > .vg-kri-logo {
+    display: none;
+}
+
 [data-vmix-theme='kri'] .vg-kri-lower-wrap {
     position: absolute;
-    left: 44px;
-    bottom: 44px;
+    left: 72px;
+    bottom: 64px;
+    z-index: 1;
+    max-width: min(1180px, 78%);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-wrap--ref {
+    --kri-lower-skew: -15deg;
+    --kri-lower-unskew: 15deg;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-bar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 0 18px;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-accent {
+    position: absolute;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(0, 121, 209, 0.85);
+    pointer-events: none;
+    z-index: 0;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-accent--top {
+    top: 10px;
+    right: 8px;
+    width: min(240px, 34%);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-accent--bottom {
+    bottom: 6px;
+    left: 18%;
+    width: min(340px, 46%);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-tab {
+    position: relative;
+    z-index: 2;
+    margin: 0 0 -2px 118px;
+    padding: 8px 28px 9px;
+    background: rgba(12, 31, 61, 0.92);
+    color: #fff;
+    border-radius: 10px 10px 0 0;
+    transform: skewX(var(--kri-lower-skew));
+    box-shadow: 0 4px 14px rgba(12, 31, 61, 0.16);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-tab-text {
+    display: inline-block;
+    transform: skewX(var(--kri-lower-unskew));
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-rail {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: row;
     align-items: stretch;
-    z-index: 1;
-    max-width: min(calc(1104px + 126px), 78%);
+    min-height: 96px;
+    width: fit-content;
+    max-width: 100%;
+    transform: skewX(var(--kri-lower-skew));
+    border: 1px solid rgba(12, 31, 61, 0.14);
+    border-radius: 0 16px 16px 0;
+    box-shadow: 0 10px 28px rgba(12, 31, 61, 0.18);
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-logo-cell {
+    flex: 0 0 104px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 121, 209, 0.8);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-logo-cell .vg-kri-lower-logo-mark {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    display: block;
+    /* Mark is brand-blue; invert to white so it reads on the blue cell. */
+    filter: brightness(0) invert(1);
+    transform: skewX(var(--kri-lower-unskew));
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-title-cell {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 16px 36px 16px 30px;
+    background: transparent;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-title-inner {
+    transform: skewX(var(--kri-lower-unskew));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-title-cell .vg-lower-event {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #0c1f3d;
+    white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-progression-inline {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: rgba(12, 31, 61, 0.62);
+    white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-divider {
+    flex: 0 0 1px;
+    align-self: stretch;
+    margin: 18px 0;
+    background: rgba(12, 31, 61, 0.18);
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-sponsor-cell {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 36px 14px 24px;
+    background: transparent;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-sponsor-name {
+    transform: skewX(var(--kri-lower-unskew));
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #0c1f3d;
+    white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .vg-kri-lower-sponsor-cell .vg-kri-lower-sponsor-img {
+    transform: skewX(var(--kri-lower-unskew));
+    width: auto;
+    height: 52px;
+    max-width: 150px;
+    object-fit: contain;
+    display: block;
 }
 
 [data-vmix-theme='kri'] .vg-kri-lower-logo-box {
@@ -734,13 +896,6 @@ body.cv-clip-still .cv-clip-video {
     border-top: 2px solid rgba(255, 255, 255, 0.8);
     border-left: 2px solid rgba(255, 255, 255, 0.8);
     border-bottom: 2px solid rgba(255, 255, 255, 0.8);
-}
-
-[data-vmix-theme='kri'] .vg-kri-lower-logo-mark {
-    width: 73px;
-    height: 73px;
-    object-fit: contain;
-    display: block;
 }
 
 [data-vmix-theme='kri'] .vg-kri-lower-main {
