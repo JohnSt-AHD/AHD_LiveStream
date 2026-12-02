@@ -147,6 +147,27 @@
             text-decoration: underline;
         }
 
+        .suite-back {
+            color: #7cc4f5;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .suite-back:hover {
+            text-decoration: underline;
+        }
+
+        /* ?only=<key>: one graphic as large as the window allows. */
+        .suite-only .suite-grid {
+            grid-template-columns: minmax(0, 1fr);
+            justify-items: center;
+        }
+
+        .suite-only .suite-tile {
+            width: min(100%, calc((100vh - 240px) * 16 / 9));
+            min-width: min(100%, 560px);
+        }
+
         /* 16:9 window onto the real 1920×1080 overlay page, scaled to fit. */
         .suite-screen {
             position: relative;
@@ -197,6 +218,7 @@
         <div>
             <h1>KRI graphics suite</h1>
             <p>Every vmix-kri.html graphic, live from the real overlay page. Open one full size to check it at 1920×1080.</p>
+            <p hidden><a class="suite-back" id="suiteBack" href="vmix-kri-suite.html">&larr; All graphics</a></p>
         </div>
         <form class="suite-controls" id="suiteControls">
             <label>Regatta
@@ -242,6 +264,7 @@
                 regatta: (params.get('regatta') || 'nzmm2026').trim().toLowerCase(),
                 race: (params.get('race') || '1 (A)').trim(),
                 plate: params.get('plate') || 'race',
+                only: (params.get('only') || '').trim().toLowerCase(),
             };
 
             const grid = document.getElementById('suiteGrid');
@@ -309,7 +332,7 @@
                 open.target = '_blank';
                 open.rel = 'noopener';
                 open.textContent = 'Open full size';
-                cap.appendChild(open);
+                if (!state.only) cap.appendChild(open);
 
                 const screen = document.createElement('div');
                 screen.className = 'suite-screen';
@@ -332,15 +355,26 @@
                 frames.push({ g, frame, open, screen });
             }
 
-            function load() {
-                document.body.dataset.plate = state.plate;
-                for (const { g, frame, open } of frames) {
-                    frame.src = overlayUrl(g);
-                    open.href = overlayUrl(g, { full: true });
-                }
+            function sheetUrl(only) {
                 const q = new URLSearchParams({ regatta: state.regatta, race: state.race });
                 if (state.plate !== 'race') q.set('plate', state.plate);
-                history.replaceState(null, '', `${location.pathname}?${q}`);
+                if (only) q.set('only', only);
+                return `${location.pathname}?${q}`;
+            }
+
+            function syncLinks() {
+                for (const { g, open } of frames) {
+                    /* The sample boats only exist on this sheet, so CV graphics open large here. */
+                    open.href = g.cv ? sheetUrl(g.key) : overlayUrl(g, { full: true });
+                }
+                back.href = sheetUrl('');
+                history.replaceState(null, '', sheetUrl(state.only));
+            }
+
+            function load() {
+                document.body.dataset.plate = state.plate;
+                for (const { g, frame } of frames) frame.src = overlayUrl(g);
+                syncLinks();
             }
 
             function eachOverlay(fn) {
@@ -360,7 +394,15 @@
                 }
             }
 
-            GRAPHICS.forEach(buildTile);
+            const shown = GRAPHICS.filter((g) => g.key === state.only);
+            const back = document.getElementById('suiteBack');
+            if (shown.length) {
+                document.body.classList.add('suite-only');
+                back.parentElement.hidden = false;
+            } else {
+                state.only = '';
+            }
+            (shown.length ? shown : GRAPHICS).forEach(buildTile);
 
             const regattaInput = document.getElementById('suiteRegatta');
             const raceInput = document.getElementById('suiteRace');
@@ -378,6 +420,7 @@
             plateSelect.addEventListener('change', () => {
                 state.plate = plateSelect.value;
                 document.body.dataset.plate = state.plate;
+                syncLinks();
             });
             document.getElementById('suiteReplay').addEventListener('click', () => {
                 eachOverlay((api, g) => {
