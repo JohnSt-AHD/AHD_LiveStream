@@ -2,12 +2,11 @@ body.vg-layout-dev {
     cursor: default;
 }
 
-body.vg-layout-dev .vg-kri-shell,
-body.vg-layout-dev .vg-kri-panel,
-body.vg-layout-dev .vg-kri-draw-body,
-body.vg-layout-dev .vg-kri-head,
-body.vg-layout-dev .vg-kri-cols,
-body.vg-layout-dev .vg-kri-lanes,
+body.vg-layout-dev .kri-stage,
+body.vg-layout-dev .kri-board,
+body.vg-layout-dev .kri-bar,
+body.vg-layout-dev .kri-rows,
+body.vg-layout-dev .kri-row,
 body.vg-layout-dev .vg-lane {
     pointer-events: auto;
 }

@@ -2501,6 +2501,8 @@ function vgResetToIdle() {
 
 function vgPostRaceCue(graphic) {
     if (graphic !== 'draw' && graphic !== 'results') return;
+    /* Preview / review pages (?cue=0, ?dev=1) are off the cue bus and must not log race-day cues. */
+    if (!vgCueListenEnabled()) return;
     fetch('/api/race-cues', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

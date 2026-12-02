@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>KRI graphics suite — review sheet</title>
+    <!-- Barlow @font-face only: nothing on this page uses the kri theme scope. -->
+    <link rel="stylesheet" href="vmix-kri-theme.css?v=1">
+    <style>
+        :root {
+            --blue: #0079d1;
+            --navy: #0c1f3d;
+            --page: #0a1424;
+            --card: #111f36;
+            --line: rgba(255, 255, 255, 0.12);
+            --text: #f2f6fb;
+            --muted: rgba(242, 246, 251, 0.62);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--text);
+            font: 500 16px/1.4 'Barlow', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .suite-head {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 14px 28px;
+            padding: 18px 28px 16px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(10, 20, 36, 0.94);
+        }
+
+        .suite-head h1 {
+            margin: 0;
+            font: 800 28px/1.1 'Barlow', sans-serif;
+            letter-spacing: -0.005em;
+        }
+
+        .suite-head p {
+            margin: 3px 0 0;
+            color: var(--muted);
+        }
+
+        .suite-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            margin-left: auto;
+        }
+
+        .suite-controls label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font: 700 13px/1 'Barlow Condensed', sans-serif;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .suite-controls input,
+        .suite-controls select,
+        .suite-controls button {
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--text);
+            font: 600 16px/1 'Barlow', sans-serif;
+        }
+
+        .suite-controls input {
+            width: 132px;
+        }
+
+        .suite-controls button {
+            cursor: pointer;
+            border-color: transparent;
+            background: var(--blue);
+            font-weight: 700;
+        }
+
+        .suite-controls button.is-quiet {
+            border-color: var(--line);
+            background: var(--card);
+        }
+
+        .suite-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+            gap: 22px;
+            padding: 24px 28px 48px;
+        }
+
+        .suite-tile {
+            margin: 0;
+        }
+
+        .suite-tile figcaption {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .suite-tile strong {
+            font: 700 20px/1.1 'Barlow', sans-serif;
+        }
+
+        .suite-tile kbd {
+            padding: 2px 7px 1px;
+            border-radius: 4px;
+            background: var(--blue);
+            font: 700 14px/1.2 'Barlow Condensed', sans-serif;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .suite-tile span {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .suite-tile a {
+            margin-left: auto;
+            color: #7cc4f5;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .suite-tile a:hover {
+            text-decoration: underline;
+        }
+
+        /* 16:9 window onto the real 1920×1080 overlay page, scaled to fit. */
+        .suite-screen {
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+            border-radius: 8px;
+            outline: 1px solid var(--line);
+            background: #1a2830 center / cover no-repeat;
+        }
+
+        .suite-screen iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            border: 0;
+            transform: scale(var(--fit, 0.3));
+            transform-origin: 0 0;
+            background: transparent;
+        }
+
+        body[data-plate='race'] .suite-screen {
+            background-image: url('assets/kri/suite-plate.jpg');
+        }
+
+        body[data-plate='dark'] .suite-screen {
+            background-color: #0b1622;
+        }
+
+        body[data-plate='light'] .suite-screen {
+            background-color: #cfe3ee;
+        }
+
+        body[data-plate='alpha'] .suite-screen {
+            background-color: #fff;
+            background-image:
+                linear-gradient(45deg, #c9ced6 25%, transparent 25%, transparent 75%, #c9ced6 75%),
+                linear-gradient(45deg, #c9ced6 25%, transparent 25%, transparent 75%, #c9ced6 75%);
+            background-position: 0 0, 12px 12px;
+            background-size: 24px 24px;
+            background-repeat: repeat;
+        }
+    </style>
+</head>
+<body data-plate="race">
+    <header class="suite-head">
+        <div>
+            <h1>KRI graphics suite</h1>
+            <p>Every vmix-kri.html graphic, live from the real overlay page. Open one full size to check it at 1920×1080.</p>
+        </div>
+        <form class="suite-controls" id="suiteControls">
+            <label>Regatta
+                <input id="suiteRegatta" name="regatta" autocomplete="off" spellcheck="false">
+            </label>
+            <label>Race
+                <input id="suiteRace" name="race" autocomplete="off" spellcheck="false">
+            </label>
+            <label>Behind the graphics
+                <select id="suitePlate" name="plate">
+                    <option value="race">Race footage</option>
+                    <option value="dark">Dark</option>
+                    <option value="light">Bright</option>
+                    <option value="alpha">Transparency grid</option>
+                </select>
+            </label>
+            <button type="submit">Load</button>
+            <button type="button" class="is-quiet" id="suiteReplay">Replay in</button>
+            <button type="button" class="is-quiet" id="suiteOut">Play out</button>
+        </form>
+    </header>
+    <main class="suite-grid" id="suiteGrid"></main>
+
+    <script>
+        (function () {
+            const GRAPHICS = [
+                { key: 't', id: 'title', name: 'Title' },
+                { key: 'l', id: 'lower', name: 'Lower third' },
+                { key: 'd', id: 'draw', name: 'Start list' },
+                { key: 'r', id: 'results', name: 'Results' },
+                { key: 's', id: 'schedule', name: 'Schedule' },
+                { key: 'w', id: 'leader', name: 'Leader', note: 'lane from the hub (1–9 keys)' },
+                { key: 'x', id: 'cvleader', name: 'CV leader', note: 'sample boat positions', cv: true },
+                { key: 'h', id: 'cvdraw', name: 'CV lane tags', note: 'sample boat positions', cv: true },
+                { key: 'k', id: 'livetracking', name: 'Live tracking', note: 'demo replay', loop: true },
+                { key: 'v', id: 'speedchart', name: 'Speed chart', note: 'demo replay', loop: true },
+                { key: 'u', id: 'coursescroll', name: 'Course underlay' },
+                { key: 'm', id: 'weather', name: 'Weather', note: 'own map background' },
+            ];
+
+            const params = new URLSearchParams(location.search);
+            const state = {
+                regatta: (params.get('regatta') || 'nzmm2026').trim().toLowerCase(),
+                race: (params.get('race') || '1 (A)').trim(),
+                plate: params.get('plate') || 'race',
+            };
+
+            const grid = document.getElementById('suiteGrid');
+            const frames = [];
+
+            /* cue=0 keeps every tile off the on-air cue bus and out of the race-day cue log. */
+            function overlayUrl(g, { full = false } = {}) {
+                const q = new URLSearchParams({ g: g.key, race: state.race, regatta: state.regatta });
+                q.set('autoplay', '1');
+                q.set('cue', '0');
+                if (g.loop) q.set('loop', '1');
+                if (g.cv) q.set('streamId', 'suite-preview');
+                if (full) q.set('video', '1');
+                else q.set('preview', '0');
+                return `vmix-kri.html?${q}`;
+            }
+
+            /* CV graphics need a live camera feed; give the tiles a few plausible boats instead. */
+            function sampleCvPosition() {
+                /* 1280×720 camera space; slots 2 and 3 sit on boats in the race-footage plate. */
+                const drift = Math.sin(Date.now() / 3000) * 5;
+                const boats = [
+                    { slot: 1, x: 585 + drift, y: 190 },
+                    { slot: 2, x: 253 + drift, y: 381 },
+                    { slot: 3, x: 23 + drift, y: 513 },
+                    { slot: 4, x: 640 + drift, y: 470 },
+                    { slot: 5, x: 420 + drift, y: 640 },
+                ].map((b) => ({ ...b, x: Math.round(b.x), laneCoord: b.y, conf: 0.9 }));
+                return {
+                    streamId: 'suite-preview',
+                    x: boats[1].x,
+                    y: boats[1].y,
+                    frame: 0,
+                    auto: 1,
+                    venue: 'karapiro',
+                    boat_direction: 'right',
+                    refW: 1280,
+                    refH: 720,
+                    boats,
+                    race_boat_count: boats.length,
+                    updatedAt: Date.now(),
+                    offset: { x: 140, y: -50 },
+                    stale: false,
+                    ageMs: 0,
+                };
+            }
+
+            function buildTile(g) {
+                const tile = document.createElement('figure');
+                tile.className = 'suite-tile';
+
+                const cap = document.createElement('figcaption');
+                const name = document.createElement('strong');
+                name.textContent = g.name;
+                const key = document.createElement('kbd');
+                key.textContent = g.key;
+                cap.append(name, key);
+                if (g.note) {
+                    const note = document.createElement('span');
+                    note.textContent = g.note;
+                    cap.appendChild(note);
+                }
+                const open = document.createElement('a');
+                open.target = '_blank';
+                open.rel = 'noopener';
+                open.textContent = 'Open full size';
+                cap.appendChild(open);
+
+                const screen = document.createElement('div');
+                screen.className = 'suite-screen';
+                const frame = document.createElement('iframe');
+                frame.title = `KRI ${g.name}`;
+                frame.loading = 'lazy';
+                frame.addEventListener('load', () => {
+                    if (!g.cv) return;
+                    try {
+                        const cv = frame.contentWindow.AltitudeHdCvOverlay;
+                        if (cv) cv.fetchPosition = async () => sampleCvPosition();
+                    } catch {
+                        /* cross-origin or not ready: tile stays empty */
+                    }
+                });
+                screen.appendChild(frame);
+
+                tile.append(cap, screen);
+                grid.appendChild(tile);
+                frames.push({ g, frame, open, screen });
+            }
+
+            function load() {
+                document.body.dataset.plate = state.plate;
+                for (const { g, frame, open } of frames) {
+                    frame.src = overlayUrl(g);
+                    open.href = overlayUrl(g, { full: true });
+                }
+                const q = new URLSearchParams({ regatta: state.regatta, race: state.race });
+                if (state.plate !== 'race') q.set('plate', state.plate);
+                history.replaceState(null, '', `${location.pathname}?${q}`);
+            }
+
+            function eachOverlay(fn) {
+                for (const { g, frame } of frames) {
+                    try {
+                        const api = frame.contentWindow.VmixGraphics;
+                        if (api) fn(api, g);
+                    } catch {
+                        /* frame not ready */
+                    }
+                }
+            }
+
+            function fit() {
+                for (const { screen } of frames) {
+                    screen.style.setProperty('--fit', String(screen.clientWidth / 1920));
+                }
+            }
+
+            GRAPHICS.forEach(buildTile);
+
+            const regattaInput = document.getElementById('suiteRegatta');
+            const raceInput = document.getElementById('suiteRace');
+            const plateSelect = document.getElementById('suitePlate');
+            regattaInput.value = state.regatta;
+            raceInput.value = state.race;
+            plateSelect.value = state.plate;
+
+            document.getElementById('suiteControls').addEventListener('submit', (e) => {
+                e.preventDefault();
+                state.regatta = regattaInput.value.trim().toLowerCase() || state.regatta;
+                state.race = raceInput.value.trim() || state.race;
+                load();
+            });
+            plateSelect.addEventListener('change', () => {
+                state.plate = plateSelect.value;
+                document.body.dataset.plate = state.plate;
+            });
+            document.getElementById('suiteReplay').addEventListener('click', () => {
+                eachOverlay((api, g) => {
+                    api.triggerClear();
+                    api.triggerIn(g.id);
+                });
+            });
+            document.getElementById('suiteOut').addEventListener('click', () => {
+                eachOverlay((api) => api.triggerOut());
+            });
+
+            new ResizeObserver(fit).observe(grid);
+            fit();
+            load();
+        })();
+    </script>
+</body>
+</html>

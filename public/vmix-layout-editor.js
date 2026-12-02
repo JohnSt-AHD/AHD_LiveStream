@@ -322,10 +322,7 @@
 
     /** Absolute left/top for nested panel regions (not the 1920×1080 stage). */
     function layoutContainerFor(el) {
-        return (
-            el?.closest?.('.vg-kri-panel') ||
-            null
-        );
+        return el?.closest?.('.kri-board') || null;
     }
 
     function positionInContainerPx(el, container) {
