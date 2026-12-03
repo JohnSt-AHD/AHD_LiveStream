@@ -1,9 +1,9 @@
 /**
  * vMix broadcast graphics — title, lower third, draw, results, leader, tracker.
- * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = hold (KRI) / CV crew tags (Milford) / CV boat tags (Karāpiro) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out · c = clear.
+ * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = hold (KRI) / CV crew tags (Milford) / CV boat tags (Karāpiro) · c = CV lane tags (KRI) / clear (other packs) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out.
  * KRI hold (h): URL fields reason|headline|detail|next (vMix-editable via Browser source URL).
  * URL on load: ?g=d  &race=1  &regatta=wktc2026r2  (&autoplay=1 to run in on load)
- * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=c clear)
+ * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=clear or ?g=c clear)
  */
 const VG_GRAPHIC_ALIASES = {
     t: 'title',
@@ -86,8 +86,8 @@ function vgGraphicFromShortcut(key) {
     }
     if (k === 'x' && vgIsCssOverlayTheme()) return 'cvleader';
     if (k === 'h' && vgIsKriTheme()) return 'hold';
+    if (k === 'c' && vgIsKriTheme()) return 'cvdraw';
     if (k === 'h' && vgIsMilfordTheme()) return 'cvcrewtags';
-    /* Non-KRI CSS overlays (e.g. leftover aliases): CV draw stays on g=cvdraw. */
     if (k === 'h' && vgIsCssOverlayTheme() && !vgIsKriTheme()) return 'cvdraw';
     if (k === 'u' && vgIsCssOverlayTheme()) return vgIsKarapiroTheme() ? 'cvcourse' : 'coursescroll';
     if (k === 'm' && vgIsCssOverlayTheme()) return 'weather';
@@ -1139,7 +1139,7 @@ function vgEnableBrowserPreview() {
         const hint = document.createElement('p');
         hint.className = 'vg-preview-hint';
         hint.textContent =
-            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · I CV start · X CV leader · J CV board · H hold (KRI) / crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
+            'Click or Space to play · O out · C CV tags (KRI) / clear · T title · L lower · D draw · R results · I CV start · X CV leader · J CV board · H hold (KRI) / crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
         document.body.appendChild(hint);
     }
     vgFitPreviewStage();
@@ -5083,7 +5083,7 @@ function vgBindKeyboard() {
             vgTriggerOut();
             return;
         }
-        if (key === 'c') {
+        if (key === 'c' && !vgIsKriTheme()) {
             e.preventDefault();
             vgTriggerClear();
             return;
