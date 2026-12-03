@@ -3503,6 +3503,43 @@ function vgKriSuit(info, layoutTarget, { knockPlate = false } = {}) {
     return wrap;
 }
 
+/**
+ * Draw / results suit badge — same language as the course underlay lane card:
+ * white plate, singlet art, club code under the suit.
+ */
+function vgKriSuitBadge(info, codeLabel, layoutTarget) {
+    const badge = vgEl('span', 'kri-suit-badge');
+    if (layoutTarget) badge.dataset.vgLayoutTarget = layoutTarget;
+    const suit = vgKriSuit(info, null, { knockPlate: false });
+    badge.appendChild(suit);
+    const label = vgEl(
+        'span',
+        'kri-suit-badge-code',
+        String(codeLabel || '').trim() || '—',
+    );
+    badge.appendChild(label);
+    if (!info?.logoUrl) badge.classList.add('kri-suit-badge--empty');
+    return badge;
+}
+
+/** Start-list lanes 1..max occupied (vacant infield lanes stay visible). */
+function vgKriDrawLaneEntries(race) {
+    const byLane = new Map();
+    let max = 0;
+    for (const entry of race?.lanes || []) {
+        const lane = Number(entry?.lane);
+        if (!Number.isFinite(lane) || lane < 1) continue;
+        if (!entry.code) continue;
+        byLane.set(lane, entry);
+        if (lane > max) max = lane;
+    }
+    const entries = [];
+    for (let lane = 1; lane <= max; lane++) {
+        entries.push(byLane.get(lane) || { lane, code: null });
+    }
+    return entries;
+}
+
 function vgKriClubName(code) {
     const club = vgParseClubCode(code);
     return vgClubInfo(club.id, vgState.lookup).name || String(code || '').trim();
@@ -3520,8 +3557,8 @@ function vgKriRepeatedClubs(codes) {
 
 function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = null, targets = {} }) {
     const club = vgParseClubCode(code);
-    const info = vgClubInfo(club.id, vgState.lookup);
-    const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}`);
+    const info = code ? vgClubInfo(club.id, vgState.lookup) : { name: '', logoUrl: null };
+    const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}${code ? '' : ' kri-row--vacant'}`);
 
     const idx = vgEl('span', 'kri-row-idx');
     if (targets.index) idx.dataset.vgLayoutTarget = targets.index;
@@ -3533,16 +3570,23 @@ function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = n
     }
     idx.appendChild(document.createTextNode(index));
     li.appendChild(idx);
-    /* Board rows: knock the white suit plate so singlets sit on the frosted card. */
-    li.appendChild(vgKriSuit(info, targets.logo, { knockPlate: true }));
 
-    const clubName = vgKriClubName(code);
+    const codeLabel = club.id
+        ? club.id.toUpperCase()
+        : String(code || '').trim().split(/\s+/)[0] || '';
+    li.appendChild(vgKriSuitBadge(info, codeLabel, targets.logo));
+
     const name = vgEl('span', 'kri-row-name');
     name.dataset.kriFit = '0.66';
     if (targets.crew) name.dataset.vgLayoutTarget = targets.crew;
-    name.appendChild(document.createTextNode(clubName));
-    if (club.crewNum && repeated?.has(clubName)) {
-        name.appendChild(vgEl('span', 'kri-row-crew', club.crewNum));
+    if (!code) {
+        name.textContent = '—';
+    } else {
+        const clubName = vgKriClubName(code);
+        name.appendChild(document.createTextNode(clubName));
+        if (club.crewNum && repeated?.has(clubName)) {
+            name.appendChild(vgEl('span', 'kri-row-crew', club.crewNum));
+        }
     }
     li.appendChild(name);
 
@@ -4630,8 +4674,8 @@ function vgRenderDraw(layer, race) {
     }
 
     if (vgIsKriTheme()) {
-        const entries = race.lanes.filter((lane) => lane.code);
-        const repeated = vgKriRepeatedClubs(entries.map((lane) => lane.code));
+        const entries = vgKriDrawLaneEntries(race);
+        const repeated = vgKriRepeatedClubs(entries.map((lane) => lane.code).filter(Boolean));
         const rows = entries.map((lane) =>
             vgKriRow({
                 index: String(lane.lane),
