@@ -3401,8 +3401,15 @@ function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = n
     const info = vgClubInfo(club.id, vgState.lookup);
     const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}`);
 
-    const idx = vgEl('span', 'kri-row-idx', index);
+    const idx = vgEl('span', 'kri-row-idx');
     if (targets.index) idx.dataset.vgLayoutTarget = targets.index;
+    /* Podium: trophy for 1st, medal shapes for 2nd/3rd (replaces the old accent bars). */
+    if (tone === 'first' || tone === 'second' || tone === 'third') {
+        const medal = vgEl('span', `kri-row-medal kri-row-medal--${tone}`);
+        medal.setAttribute('aria-hidden', 'true');
+        idx.appendChild(medal);
+    }
+    idx.appendChild(document.createTextNode(index));
     li.appendChild(idx);
     li.appendChild(vgKriSuit(info, targets.logo));
 
