@@ -3217,7 +3217,6 @@ function vgAppendMilfordLowerChrome(layer) {
     layer.appendChild(chrome);
 }
 
-const KRI_LOGO_SRC = 'assets/kri/kri-logo-full.png';
 const KRI_LOGO_MARK_SRC = 'assets/kri/kri-logo.png';
 const KRI_SPONSOR_IMAGES_URL = 'data/kri-sponsor-images.json';
 const KRI_SPONSOR_ASSETS = 'assets/kri/sponsors/';
@@ -3988,13 +3987,6 @@ function vgRenderHold(layer) {
     const stage = vgKriStage('hold');
     stage.dataset.holdReason = fields.reason;
 
-    const lockup = document.createElement('img');
-    lockup.className = 'kri-lockup';
-    lockup.src = KRI_LOGO_SRC;
-    lockup.alt = '';
-    lockup.dataset.vgLayout = 'kri-logo';
-    stage.appendChild(lockup);
-
     const card = vgEl('div', 'kri-hold');
     card.dataset.vgLayout = 'kri-hold-card';
     card.dataset.holdReason = fields.reason;
@@ -4051,12 +4043,6 @@ function vgRenderTitle(layer, race) {
           : '';
     if (vgIsKriTheme()) {
         const stage = vgKriStage('title');
-        const lockup = document.createElement('img');
-        lockup.className = 'kri-lockup';
-        lockup.src = KRI_LOGO_SRC;
-        lockup.alt = '';
-        lockup.dataset.vgLayout = 'kri-logo';
-        stage.appendChild(lockup);
         stage.appendChild(
             vgKriBar({
                 tabs: [{ text: day, id: 'title-date' }],
