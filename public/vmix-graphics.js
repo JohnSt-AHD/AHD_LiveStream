@@ -3562,12 +3562,6 @@ function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = n
 
     const idx = vgEl('span', 'kri-row-idx');
     if (targets.index) idx.dataset.vgLayoutTarget = targets.index;
-    /* Podium: trophy for 1st, medal shapes for 2nd/3rd (replaces the old accent bars). */
-    if (tone === 'first' || tone === 'second' || tone === 'third') {
-        const medal = vgEl('span', `kri-row-medal kri-row-medal--${tone}`);
-        medal.setAttribute('aria-hidden', 'true');
-        idx.appendChild(medal);
-    }
     idx.appendChild(document.createTextNode(index));
     li.appendChild(idx);
 
@@ -3590,10 +3584,19 @@ function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = n
     }
     li.appendChild(name);
 
-    if (value || delta) {
+    const podium = tone === 'first' || tone === 'second' || tone === 'third';
+    if (value || delta || podium) {
         const cell = vgEl('span', 'kri-row-value');
-        if (value) cell.appendChild(vgEl('span', 'kri-row-time', value));
-        if (delta) cell.appendChild(vgEl('span', 'kri-row-delta', delta));
+        /* Podium marks sit left of the clock (trophy / silver / bronze). */
+        if (podium) {
+            const medal = vgEl('span', `kri-row-medal kri-row-medal--${tone}`);
+            medal.setAttribute('aria-hidden', 'true');
+            cell.appendChild(medal);
+        }
+        const clock = vgEl('span', 'kri-row-clock');
+        if (value) clock.appendChild(vgEl('span', 'kri-row-time', value));
+        if (delta) clock.appendChild(vgEl('span', 'kri-row-delta', delta));
+        if (clock.childElementCount) cell.appendChild(clock);
         li.appendChild(cell);
     }
     return li;
