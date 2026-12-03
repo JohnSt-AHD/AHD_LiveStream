@@ -481,11 +481,11 @@
 [data-vmix-theme='kri'] .kri-rows {
     --kri-idx-w: 96px;
     /*
-     * Trailing pad must clear the inward slant at the bottom row:
-     * ~board-rows-height × tan(15°) ≈ 220px, plus a small safe gap.
+     * Trailing pad clears the inward 15° slant at the bottom row:
+     * board rows ≈ 900px tall → tan(15°)×900 ≈ 241px, plus a safe gap so the
+     * far-right field on the last row never leaves the frosted plate.
      */
-    --kri-row-pad-end: 248px;
-    --kri-slant: 15deg;
+    --kri-row-pad-end: 300px;
     position: relative;
     isolation: isolate;
     display: grid;
@@ -494,23 +494,17 @@
     padding: 6px 0 10px;
     list-style: none;
     font-variant-numeric: tabular-nums;
-    /* Trapezoid clip: vertical left, inward-slanted right — matches the frosted plate. */
-    container-type: size;
-    clip-path: polygon(
-        0 0,
-        100% 0,
-        calc(100% - tan(var(--kri-slant)) * 100cqh) 100%,
-        0 100%
-    );
 }
 
-/* The unified frosted plate (rectangular fill; clip-path on .kri-rows cuts the slant). */
+/* Unified frosted plate: same skew as the under-plate / drop-shadow silhouette. */
 [data-vmix-theme='kri'] .kri-rows::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: 0 16px 0 0;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
+    border-radius: 0 16px 16px 0;
     background: rgba(248, 251, 255, 0.9);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
@@ -524,6 +518,8 @@
     left: 0;
     z-index: -1;
     width: calc(var(--kri-bleed, 0px) + var(--kri-idx-w));
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
     background: rgba(12, 31, 61, 0.07);
     border-radius: 0 2px 2px 0;
     pointer-events: none;
@@ -574,7 +570,7 @@
     height: calc(var(--kri-suit-w) * 1.48);
     margin: 0 2px 0 12px;
     border-radius: 0;
-    background: none;
+    background: transparent;
     overflow: hidden;
 }
 
@@ -587,6 +583,7 @@
     opacity: 0;
 }
 
+/* Square suit art is knocked to transparent in JS (vgKriKnockSuitPlate) for board rows. */
 [data-vmix-theme='kri'] .kri-row .kri-suit-img[data-suit='square'] {
     object-view-box: inset(0 21.5% 15.5% 21.2%);
     opacity: 1;
@@ -689,7 +686,7 @@
     /* Bars run off the left frame edge by this much, so the edge is always covered. */
     --kri-bleed: 44px;
     /* Wide enough that lane/place 9 + longest club name (+ time) still clears the slant. */
-    --kri-board-w: 1280px;
+    --kri-board-w: 1340px;
     --kri-rail-h: 104px;
     --kri-mark-w: calc(var(--kri-bleed) + 104px);
     --kri-mark-size: 60px;
@@ -705,12 +702,15 @@
     filter: var(--kri-shadow);
 }
 
-/* Soft navy under-plate so a short list still reads as one board to the bottom. */
+/*
+ * Soft navy under-plate — same silhouette as the frosted rows plate so the
+ * board drop-shadow hugs the grey edge (no orphan shadow past the plate).
+ */
 [data-vmix-theme='kri'] .kri-board::before {
     content: '';
     position: absolute;
     top: calc(var(--kri-tab-h) + var(--kri-rail-h) + 6px);
-    right: -18px;
+    right: 0;
     bottom: 0;
     left: 0;
     z-index: -2;
@@ -767,12 +767,26 @@
 
 /*
  * Blue highlight for results #1 and schedule “next”.
- * Full-bleed row fill; .kri-rows clip-path cuts the right edge to the plate slant.
+ * Skewed fill shares --kri-skew with the frosted plate so the right edge aligns.
  */
 [data-vmix-theme='kri'] .kri-board--results .kri-row--first,
 [data-vmix-theme='kri'] .kri-row--current {
     --kri-row-ink: #fff;
     --kri-row-idx-ink: #fff;
+    background: none;
+}
+
+[data-vmix-theme='kri'] .kri-board--results .kri-row--first::before,
+[data-vmix-theme='kri'] .kri-row--current::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    transform-origin: 0 0;
     background: linear-gradient(
         90deg,
         rgba(0, 121, 209, 0.96) 0%,

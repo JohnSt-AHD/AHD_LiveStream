@@ -3242,6 +3242,42 @@ function vgKriTagSuitArt(img) {
     img.dataset.suit = img.naturalWidth / img.naturalHeight > 0.85 ? 'square' : 'tall';
 }
 
+/**
+ * Square club-suit plates are painted on opaque white. For draw/results rows that
+ * sit on the frosted card, knock near-white pixels to alpha so only the singlet remains.
+ */
+function vgKriKnockSuitPlate(img) {
+    if (img.dataset.suit !== 'square' || img.dataset.kriKnocked === '1') return;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const px = frame.data;
+        for (let i = 0; i < px.length; i += 4) {
+            const r = px[i];
+            const g = px[i + 1];
+            const b = px[i + 2];
+            /* Near-white plate → transparent; keep coloured singlet ink. */
+            if (r > 236 && g > 236 && b > 236) {
+                px[i + 3] = 0;
+            } else if (r > 220 && g > 220 && b > 220) {
+                const t = (Math.min(r, g, b) - 220) / 36;
+                px[i + 3] = Math.round(px[i + 3] * (1 - t));
+            }
+        }
+        ctx.putImageData(frame, 0, 0);
+        img.dataset.kriKnocked = '1';
+        img.src = canvas.toDataURL('image/png');
+    } catch {
+        /* Cross-origin or tainted canvas — leave the source art alone. */
+    }
+}
+
 /** Tag every club-suit image as it loads, including those the data modules build. */
 function vgKriWatchSuitArt() {
     if (!vgIsKriTheme()) return;
@@ -3360,7 +3396,7 @@ function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false
  * (55×90 transparent, 1890² on white) and both carry a tiny club code under
  * the suit that is unreadable at broadcast size.
  */
-function vgKriSuit(info, layoutTarget) {
+function vgKriSuit(info, layoutTarget, { knockPlate = false } = {}) {
     const wrap = vgEl('span', 'kri-suit');
     if (layoutTarget) wrap.dataset.vgLayoutTarget = layoutTarget;
     if (!info?.logoUrl) {
@@ -3370,13 +3406,17 @@ function vgKriSuit(info, layoutTarget) {
     const img = document.createElement('img');
     img.className = 'kri-suit-img';
     img.alt = '';
-    img.addEventListener('load', () => vgKriTagSuitArt(img));
+    const onReady = () => {
+        vgKriTagSuitArt(img);
+        if (knockPlate) vgKriKnockSuitPlate(img);
+    };
+    img.addEventListener('load', onReady);
     img.addEventListener('error', () => {
         img.remove();
         wrap.classList.add('kri-suit--empty');
     });
     img.src = info.logoUrl;
-    if (img.complete) vgKriTagSuitArt(img);
+    if (img.complete) onReady();
     wrap.appendChild(img);
     return wrap;
 }
@@ -3411,7 +3451,8 @@ function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = n
     }
     idx.appendChild(document.createTextNode(index));
     li.appendChild(idx);
-    li.appendChild(vgKriSuit(info, targets.logo));
+    /* Board rows: knock the white suit plate so singlets sit on the frosted card. */
+    li.appendChild(vgKriSuit(info, targets.logo, { knockPlate: true }));
 
     const clubName = vgKriClubName(code);
     const name = vgEl('span', 'kri-row-name');
