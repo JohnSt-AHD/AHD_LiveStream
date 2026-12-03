@@ -198,7 +198,8 @@
 [data-vmix-theme='kri'] .vg-layer--draw,
 [data-vmix-theme='kri'] .vg-layer--results,
 [data-vmix-theme='kri'] .vg-layer--schedule,
-[data-vmix-theme='kri'] .vg-layer--leader {
+[data-vmix-theme='kri'] .vg-layer--leader,
+[data-vmix-theme='kri'] .vg-layer--hold {
     inset: 0;
     width: auto;
     height: auto;
@@ -917,6 +918,113 @@
     display: block;
     width: auto;
     height: 76px;
+}
+
+/* —— Holding screen (h) — weather / break / technical —— */
+[data-vmix-theme='kri'] .kri-stage--hold {
+    position: absolute;
+    inset: 0;
+}
+
+[data-vmix-theme='kri'] .kri-hold {
+    --kri-rail-h: 168px;
+    --kri-mark-w: 176px;
+    --kri-mark-size: 96px;
+    --kri-title-size: 64px;
+    --kri-tab-h: 46px;
+    --kri-tab-size: 24px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1180px;
+    max-width: calc(100% - (var(--kri-safe-x) * 2));
+    transform: translate(-50%, -50%);
+}
+
+[data-vmix-theme='kri'] .kri-hold > .kri-tabs {
+    margin-bottom: 0;
+}
+
+[data-vmix-theme='kri'] .kri-hold-rail {
+    width: 100%;
+    align-items: stretch;
+    min-height: var(--kri-rail-h);
+    height: auto;
+}
+
+[data-vmix-theme='kri'] .kri-hold-rail .kri-cell--body {
+    flex: 1 1 auto;
+}
+
+[data-vmix-theme='kri'] .kri-hold-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 28px 40px 28px 32px;
+    min-width: 0;
+}
+
+[data-vmix-theme='kri'] .kri-hold-headline {
+    margin: 0;
+    max-width: 100%;
+    font: 800 var(--kri-title-size) / 1.08 var(--kri-font);
+    letter-spacing: -0.02em;
+    color: var(--kri-ink);
+    text-wrap: balance;
+}
+
+[data-vmix-theme='kri'] .kri-hold-detail {
+    margin: 0;
+    max-width: 46ch;
+    font: 600 26px / 1.35 var(--kri-font);
+    color: var(--kri-ink-soft);
+    text-wrap: pretty;
+}
+
+[data-vmix-theme='kri'] .kri-hold-next {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 28px;
+    margin-top: 18px;
+    margin-left: calc(var(--kri-mark-w) * var(--kri-slant));
+    padding: 18px 36px 18px 32px;
+    max-width: calc(100% - (var(--kri-mark-w) * var(--kri-slant)));
+    filter: none;
+}
+
+[data-vmix-theme='kri'] .kri-hold-next::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(var(--kri-skew));
+    border-radius: 3px 12px 12px 3px;
+    background: var(--kri-plate-navy);
+    box-shadow: 0 10px 28px rgba(12, 31, 61, 0.28);
+}
+
+[data-vmix-theme='kri'] .kri-hold-next-label {
+    font: 700 20px / 1 var(--kri-font-cond);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+}
+
+[data-vmix-theme='kri'] .kri-hold-next-value {
+    font: 800 42px / 1 var(--kri-font-cond);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+}
+
+[data-vmix-theme='kri'] .kri-hold[data-hold-reason='technical'] .kri-hold-next::before {
+    background: linear-gradient(90deg, var(--kri-blue-deep), var(--kri-navy));
 }
 
 /* —— Leader tag (w) and CV lane tags (x / h) —— */
@@ -1932,15 +2040,30 @@
 [data-vmix-theme='kri'] .vg-layer--results.vg-layer--visible.vg-layer--fade-in,
 [data-vmix-theme='kri'] .vg-layer--schedule.vg-layer--visible.vg-layer--fade-in,
 [data-vmix-theme='kri'] .vg-layer--leader.vg-layer--visible.vg-layer--fade-in,
+[data-vmix-theme='kri'] .vg-layer--hold.vg-layer--visible.vg-layer--fade-in,
 [data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--title.vg-layer--fade-out,
 [data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--lower.vg-layer--fade-out,
 [data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--draw.vg-layer--fade-out,
 [data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--results.vg-layer--fade-out,
 [data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--schedule.vg-layer--fade-out,
-[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--leader.vg-layer--fade-out {
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--leader.vg-layer--fade-out,
+[data-vmix-theme='kri'] .vg-stage[data-vg-state='outro'] .vg-layer--hold.vg-layer--fade-out {
     animation: none;
     opacity: 1;
     visibility: visible;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-hold-rail {
+    animation: kri-in 0.5s var(--kri-ease-out) both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-in .kri-hold-next {
+    animation: kri-in 0.45s var(--kri-ease-out) 0.18s both;
+}
+
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-hold-rail,
+[data-vmix-theme='kri'] .vg-layer--fade-out .kri-hold-next {
+    animation: kri-out 0.42s var(--kri-ease-in) both;
 }
 
 [data-vmix-theme='kri'] .vg-layer--fade-in .kri-rail,

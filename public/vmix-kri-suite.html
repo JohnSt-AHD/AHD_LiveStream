@@ -250,9 +250,16 @@
                 { key: 'd', id: 'draw', name: 'Start list' },
                 { key: 'r', id: 'results', name: 'Results' },
                 { key: 's', id: 'schedule', name: 'Schedule' },
+                {
+                    key: 'h',
+                    id: 'hold',
+                    name: 'Hold',
+                    note: 'weather sample — edit reason/headline/detail/next in the Browser URL',
+                    hold: true,
+                },
                 { key: 'w', id: 'leader', name: 'Leader', note: 'lane from the hub (1–9 keys)' },
                 { key: 'x', id: 'cvleader', name: 'CV leader', note: 'sample boat positions', cv: true },
-                { key: 'h', id: 'cvdraw', name: 'CV lane tags', note: 'sample boat positions', cv: true },
+                { key: 'cvdraw', id: 'cvdraw', name: 'CV lane tags', note: 'g=cvdraw · sample boat positions', cv: true },
                 { key: 'k', id: 'livetracking', name: 'Live tracking', note: 'demo replay', loop: true },
                 { key: 'v', id: 'speedchart', name: 'Speed chart', note: 'demo replay', loop: true },
                 { key: 'u', id: 'coursescroll', name: 'Course underlay' },
@@ -278,6 +285,14 @@
                 q.set('record', '0');
                 if (g.loop) q.set('loop', '1');
                 if (g.cv) q.set('streamId', 'suite-preview');
+                if (g.hold) {
+                    q.set('reason', 'weather');
+                    q.set('next', '2:45 pm');
+                    q.set(
+                        'detail',
+                        'Officials have paused racing due to weather conditions on the course.',
+                    );
+                }
                 if (full) q.set('video', '1');
                 else q.set('preview', '0');
                 return `vmix-kri.html?${q}`;

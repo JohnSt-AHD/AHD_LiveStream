@@ -32,7 +32,7 @@ const VMIX_TRIGGERS = [
     { key: 'r', graphic: 'Results', desc: 'Milford: text at 6s, auto text out at 16s, video plays through' },
     { key: 'w', graphic: 'Leader', desc: 'Milford — race leader bar (club logo, crew name, Lane N); 1–8 switch lane; o to fade out. KRI — leader card top-right' },
     { key: 'x', graphic: 'CV follow', desc: 'Karāpiro — leader ticket on the lead boat with an arrow to the hull (X). KRI — leader box follows live CV position; crew from lane 1–8 · o to fade out' },
-    { key: 'h', graphic: 'CV crew / boat tags', desc: 'Milford — orange leader-tip tags with club logo + short name (e.g. AVON) on each CV/drone boat. Karāpiro — small suit-strip lane tags. KRI — the start ticket on each CV boat, club code, set north of the CV point and running up the course · o to fade out' },
+    { key: 'h', graphic: 'Hold / CV tags', desc: 'KRI — holding screen (weather, regatta break, or technical). Edit reason, headline, detail, and next/until in the Browser source URL. Milford — orange leader-tip crew tags. Karāpiro — suit-strip boat tags. KRI CV lane tags stay on g=cvdraw · o to fade out' },
     { key: 'u', graphic: 'Course underlay', desc: 'KRI — procedural course underlay (sim / CrewSight). Karāpiro (Ged) — live drone CV course (same as vmix-ged-cv-course; crew tags + leader). o to fade out.' },
     { key: 's', graphic: 'Schedule', desc: 'KRI only — upcoming 10 races from hub live race (CSS gradient panel); fade in/out with o' },
     { key: 'o', graphic: 'Out', desc: 'Fade text and resume video to end (KRI: fade overlay out)' },
