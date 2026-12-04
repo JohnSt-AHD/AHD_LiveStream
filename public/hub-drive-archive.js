@@ -12,7 +12,7 @@
     const SS_EXPIRY = 'altitudeHdDriveAccessExpiry_v1';
     const SUGGESTIONS = [
         'Maadi',
-        'Karapiro',
+        'Karāpiro',
         'Nationals',
         'Christmas',
         'Masters',
@@ -498,15 +498,21 @@
         btn.disabled = false;
     }
 
+    function searchFold(value) {
+        return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
     async function fetchPage(pageToken) {
         const params = new URLSearchParams();
-        if (state.q) params.set('q', state.q);
+        if (state.q) params.set('q', searchFold(state.q));
         else params.set('folder', state.folderId);
         if (state.type !== 'all') params.set('type', state.type);
         if (pageToken) params.set('pageToken', pageToken);
         if (!pageToken && state.q) {
             for (const extra of state.also || []) {
-                if (extra && extra !== state.q) params.append('also', extra);
+                if (extra && extra !== state.q) params.append('also', searchFold(extra));
             }
         }
 

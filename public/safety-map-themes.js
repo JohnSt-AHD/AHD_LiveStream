@@ -79,7 +79,7 @@
             boundaryLabel: 'Lake Karāpiro / KRI',
             boundaryPopup: 'KRI boundary',
             emptyBoundaryHint:
-                'Define geofences in Traccar for Lake Karāpiro (include “KRI” or “Karapiro” in the name).',
+                'Define geofences in Traccar for Lake Karāpiro (include “KRI” or “Karāpiro” in the name).',
             mapCenter: [-37.936, 175.427],
             mapZoom: 14,
             geofenceMatchColor: '#1e40af',

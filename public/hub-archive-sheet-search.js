@@ -25,7 +25,7 @@
         [/^wrch/i, 'Worlds'],
         [/^nzsr/i, 'Schools'],
         [/^bsnz/i, 'Beach'],
-        [/^kapi/i, 'Karapiro'],
+        [/^kapi/i, 'Karāpiro'],
     ];
 
     let indexPromise = null;

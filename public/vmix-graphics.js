@@ -395,9 +395,14 @@ function vgParseResults(text) {
     return map;
 }
 
+/** Livestream spelling: the macron sits on the second a. */
+function vgPlaceName(text) {
+    return String(text || '').replace(/Karapiro/g, 'Karāpiro');
+}
+
 function vgRegattaTitle() {
     const named = String(vgState.regattaTitle || '').trim();
-    if (named) return named;
+    if (named) return vgPlaceName(named);
     const code = String(vgState.regattaCode || vgGetRegattaCode() || '').trim();
     return code ? code.toUpperCase() : '';
 }
@@ -3453,7 +3458,7 @@ function vgKriSponsorCell() {
  * Slanted headline bar: tabs, then [KRI mark | title (+ sub line) | sponsor].
  * Shared by the lower third, title card and the draw / results / schedule heads.
  */
-function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false, ids = {} }) {
+function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false, ids = {}, fit = '0.6' }) {
     const bar = vgEl('div', 'kri-bar');
     if (ids.bar) bar.dataset.vgLayout = ids.bar;
     bar.appendChild(vgKriTabs(tabs));
@@ -3465,7 +3470,7 @@ function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false
 
     const body = vgEl('div', 'kri-cell kri-cell--body');
     const titleEl = vgEl(titleTag, 'kri-bar-title', title);
-    titleEl.dataset.kriFit = '0.6';
+    titleEl.dataset.kriFit = fit;
     if (ids.title) titleEl.dataset.vgLayout = ids.title;
     body.appendChild(titleEl);
     if (sub) {
@@ -4106,6 +4111,7 @@ function vgRenderTitle(layer, race) {
                 title: headline,
                 titleTag: 'h1',
                 ids: { bar: 'kri-panel-title', title: 'title-code' },
+                fit: '0.42',
             }),
         );
         layer.appendChild(stage);
