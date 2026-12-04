@@ -1,8 +1,9 @@
 /**
  * vMix broadcast graphics — title, lower third, draw, results, leader, tracker.
- * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = CV crew tags (Milford) / CV boat tags (Karāpiro) / CV draw (KRI) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out · c = clear.
+ * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = hold (KRI) / CV crew tags (Milford) / CV boat tags (Karāpiro) · c = CV lane tags (KRI) / clear (other packs) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out.
+ * KRI hold (h): URL fields reason|headline|detail|next (vMix-editable via Browser source URL).
  * URL on load: ?g=d  &race=1  &regatta=wktc2026r2  (&autoplay=1 to run in on load)
- * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=c clear)
+ * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=clear or ?g=c clear)
  */
 const VG_GRAPHIC_ALIASES = {
     t: 'title',
@@ -18,7 +19,10 @@ const VG_GRAPHIC_ALIASES = {
     x: 'cvleader',
     cvleader: 'cvleader',
     cvfollow: 'cvfollow',
-    h: 'cvdraw',
+    h: 'hold',
+    hold: 'hold',
+    holding: 'hold',
+    onhold: 'hold',
     cvdraw: 'cvdraw',
     cvboattags: 'cvboattags',
     cvcrewtags: 'cvcrewtags',
@@ -81,8 +85,10 @@ function vgGraphicFromShortcut(key) {
         if (k === 'h') return 'cvboattags';
     }
     if (k === 'x' && vgIsCssOverlayTheme()) return 'cvleader';
+    if (k === 'h' && vgIsKriTheme()) return 'hold';
+    if (k === 'c' && vgIsKriTheme()) return 'cvdraw';
     if (k === 'h' && vgIsMilfordTheme()) return 'cvcrewtags';
-    if (k === 'h' && vgIsCssOverlayTheme()) return 'cvdraw';
+    if (k === 'h' && vgIsCssOverlayTheme() && !vgIsKriTheme()) return 'cvdraw';
     if (k === 'u' && vgIsCssOverlayTheme()) return vgIsKarapiroTheme() ? 'cvcourse' : 'coursescroll';
     if (k === 'm' && vgIsCssOverlayTheme()) return 'weather';
     if (vgIsKarapiroTheme()) {
@@ -1138,7 +1144,7 @@ function vgEnableBrowserPreview() {
         const hint = document.createElement('p');
         hint.className = 'vg-preview-hint';
         hint.textContent =
-            'Click or Space to play · O out · C clear · T title · L lower · D draw · R results · I CV start · X CV leader · J CV board · H crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
+            'Click or Space to play · O out · C CV tags (KRI) / clear · T title · L lower · D draw · R results · I CV start · X CV leader · J CV board · H hold (KRI) / crew tags · G tracker · W leader · Y split · P animate swap 2nd/3rd · add ?video=1 for race underlay';
         document.body.appendChild(hint);
     }
     vgFitPreviewStage();
@@ -1207,6 +1213,81 @@ function vgIsScheduleGraphic(graphic) {
 
 function vgIsWeatherGraphic(graphic) {
     return graphic === 'weather';
+}
+
+function vgIsHoldGraphic(graphic) {
+    return graphic === 'hold';
+}
+
+/** Regatta holding-screen presets (officials decide the copy; URL overrides each field). */
+const VG_HOLD_PRESETS = {
+    weather: {
+        id: 'weather',
+        tab: 'Weather Hold',
+        headline: 'Racing on hold',
+        detail: 'Officials have paused racing due to weather conditions on the course.',
+        nextLabel: 'Next weather check',
+    },
+    break: {
+        id: 'break',
+        tab: 'Regatta Break',
+        headline: 'Regatta break',
+        detail: 'Racing is paused for a scheduled break. Programme times may adjust when racing resumes.',
+        nextLabel: 'Break ends',
+    },
+    technical: {
+        id: 'technical',
+        tab: 'Technical Hold',
+        headline: 'Stream interrupted',
+        detail: 'We are working to restore the live stream. Racing may continue on the water.',
+        nextLabel: 'Expected return',
+    },
+};
+
+function vgResolveHoldReason(raw) {
+    const key = String(raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '');
+    if (!key || key === 'weather' || key === 'wx' || key === 'meteo' || key === 'wind' || key === 'rain') {
+        return 'weather';
+    }
+    if (key === 'break' || key === 'interval' || key === 'lunch' || key === 'pause' || key === 'recess') {
+        return 'break';
+    }
+    if (
+        key === 'technical' ||
+        key === 'tech' ||
+        key === 'stream' ||
+        key === 'broadcast' ||
+        key === 'signal' ||
+        key === 'feed'
+    ) {
+        return 'technical';
+    }
+    return 'weather';
+}
+
+/**
+ * Holding-screen copy from the Browser source URL (vMix-editable fields).
+ * Params: reason, headline|title, detail|body|message, next|until|check, nextLabel|untilLabel.
+ */
+function vgHoldFieldsFromSearch(search = location.search) {
+    const p = search instanceof URLSearchParams ? search : new URLSearchParams(search);
+    const reason = vgResolveHoldReason(p.get('reason') || p.get('hold') || p.get('type'));
+    const preset = VG_HOLD_PRESETS[reason] || VG_HOLD_PRESETS.weather;
+    const headline = (p.get('headline') || p.get('title') || p.get('heading') || preset.headline).trim();
+    const detail = (p.get('detail') || p.get('body') || p.get('message') || p.get('info') || preset.detail).trim();
+    const next = (p.get('next') || p.get('until') || p.get('check') || p.get('resume') || p.get('when') || '').trim();
+    const nextLabel = (
+        p.get('nextLabel') ||
+        p.get('untilLabel') ||
+        p.get('checkLabel') ||
+        p.get('resumeLabel') ||
+        preset.nextLabel
+    ).trim();
+    const tab = (p.get('tab') || p.get('reasonLabel') || preset.tab).trim();
+    return { reason, tab, headline, detail, next, nextLabel };
 }
 
 /** KRI / Karāpiro graphics use CSS panels (no PNG/WebM backgrounds). */
@@ -2852,6 +2933,7 @@ function vgPrepareContent(graphic, raceParam) {
         !race &&
         graphic !== 'title' &&
         graphic !== 'schedule' &&
+        graphic !== 'hold' &&
         graphic !== 'cvboard' &&
         graphic !== 'cvcrewtags'
     ) {
@@ -2871,6 +2953,7 @@ function vgPrepareContent(graphic, raceParam) {
     else if (graphic === 'draw') vgRenderDraw(layer, race);
     else if (graphic === 'results') vgRenderResults(layer, race);
     else if (graphic === 'schedule') vgRenderSchedule(layer, raceParam);
+    else if (graphic === 'hold') vgRenderHold(layer);
     else if (graphic === 'cvboard') vgRenderMilfordCvBoard(layer, race);
     else if (graphic === 'cvcrewtags') vgRenderMilfordCvCrewTags(layer, race);
     else if (graphic === 'leader') {
@@ -3144,7 +3227,6 @@ function vgAppendMilfordLowerChrome(layer) {
     layer.appendChild(chrome);
 }
 
-const KRI_LOGO_SRC = 'assets/kri/kri-logo-full.png';
 const KRI_LOGO_MARK_SRC = 'assets/kri/kri-logo.png';
 const KRI_SPONSOR_IMAGES_URL = 'data/kri-sponsor-images.json';
 const KRI_SPONSOR_ASSETS = 'assets/kri/sponsors/';
@@ -3250,6 +3332,42 @@ function vgKriTagSuitArt(img) {
     /* The data modules use a blank white square for "no suit": CSS swaps in the neutral singlet. */
     if (/placeholder-white\.svg/.test(img.currentSrc || img.src || '')) return;
     img.dataset.suit = img.naturalWidth / img.naturalHeight > 0.85 ? 'square' : 'tall';
+}
+
+/**
+ * Square club-suit plates are painted on opaque white. For draw/results rows that
+ * sit on the frosted card, knock near-white pixels to alpha so only the singlet remains.
+ */
+function vgKriKnockSuitPlate(img) {
+    if (img.dataset.suit !== 'square' || img.dataset.kriKnocked === '1') return;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const px = frame.data;
+        for (let i = 0; i < px.length; i += 4) {
+            const r = px[i];
+            const g = px[i + 1];
+            const b = px[i + 2];
+            /* Near-white plate → transparent; keep coloured singlet ink. */
+            if (r > 236 && g > 236 && b > 236) {
+                px[i + 3] = 0;
+            } else if (r > 220 && g > 220 && b > 220) {
+                const t = (Math.min(r, g, b) - 220) / 36;
+                px[i + 3] = Math.round(px[i + 3] * (1 - t));
+            }
+        }
+        ctx.putImageData(frame, 0, 0);
+        img.dataset.kriKnocked = '1';
+        img.src = canvas.toDataURL('image/png');
+    } catch {
+        /* Cross-origin or tainted canvas — leave the source art alone. */
+    }
 }
 
 /** Tag every club-suit image as it loads, including those the data modules build. */
@@ -3370,7 +3488,7 @@ function vgKriBar({ tabs = [], title, titleTag = 'h2', sub = '', sponsor = false
  * (55×90 transparent, 1890² on white) and both carry a tiny club code under
  * the suit that is unreadable at broadcast size.
  */
-function vgKriSuit(info, layoutTarget) {
+function vgKriSuit(info, layoutTarget, { knockPlate = false } = {}) {
     const wrap = vgEl('span', 'kri-suit');
     if (layoutTarget) wrap.dataset.vgLayoutTarget = layoutTarget;
     if (!info?.logoUrl) {
@@ -3380,15 +3498,56 @@ function vgKriSuit(info, layoutTarget) {
     const img = document.createElement('img');
     img.className = 'kri-suit-img';
     img.alt = '';
-    img.addEventListener('load', () => vgKriTagSuitArt(img));
+    const onReady = () => {
+        vgKriTagSuitArt(img);
+        if (knockPlate) vgKriKnockSuitPlate(img);
+    };
+    img.addEventListener('load', onReady);
     img.addEventListener('error', () => {
         img.remove();
         wrap.classList.add('kri-suit--empty');
     });
     img.src = info.logoUrl;
-    if (img.complete) vgKriTagSuitArt(img);
+    if (img.complete) onReady();
     wrap.appendChild(img);
     return wrap;
+}
+
+/**
+ * Draw / results suit badge — same language as the course underlay lane card:
+ * white plate, singlet art, club code under the suit.
+ */
+function vgKriSuitBadge(info, codeLabel, layoutTarget) {
+    const badge = vgEl('span', 'kri-suit-badge');
+    if (layoutTarget) badge.dataset.vgLayoutTarget = layoutTarget;
+    const suit = vgKriSuit(info, null, { knockPlate: false });
+    badge.appendChild(suit);
+    const label = vgEl(
+        'span',
+        'kri-suit-badge-code',
+        String(codeLabel || '').trim() || '—',
+    );
+    badge.appendChild(label);
+    if (!info?.logoUrl) badge.classList.add('kri-suit-badge--empty');
+    return badge;
+}
+
+/** Start-list lanes 1..max occupied (vacant infield lanes stay visible). */
+function vgKriDrawLaneEntries(race) {
+    const byLane = new Map();
+    let max = 0;
+    for (const entry of race?.lanes || []) {
+        const lane = Number(entry?.lane);
+        if (!Number.isFinite(lane) || lane < 1) continue;
+        if (!entry.code) continue;
+        byLane.set(lane, entry);
+        if (lane > max) max = lane;
+    }
+    const entries = [];
+    for (let lane = 1; lane <= max; lane++) {
+        entries.push(byLane.get(lane) || { lane, code: null });
+    }
+    return entries;
 }
 
 function vgKriClubName(code) {
@@ -3408,28 +3567,46 @@ function vgKriRepeatedClubs(codes) {
 
 function vgKriRow({ index, code, value = '', delta = '', tone = '', repeated = null, targets = {} }) {
     const club = vgParseClubCode(code);
-    const info = vgClubInfo(club.id, vgState.lookup);
-    const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}`);
+    const info = code ? vgClubInfo(club.id, vgState.lookup) : { name: '', logoUrl: null };
+    const li = vgEl('li', `kri-row${tone ? ` kri-row--${tone}` : ''}${code ? '' : ' kri-row--vacant'}`);
 
-    const idx = vgEl('span', 'kri-row-idx', index);
+    const idx = vgEl('span', 'kri-row-idx');
     if (targets.index) idx.dataset.vgLayoutTarget = targets.index;
+    idx.appendChild(document.createTextNode(index));
     li.appendChild(idx);
-    li.appendChild(vgKriSuit(info, targets.logo));
 
-    const clubName = vgKriClubName(code);
+    const codeLabel = club.id
+        ? club.id.toUpperCase()
+        : String(code || '').trim().split(/\s+/)[0] || '';
+    li.appendChild(vgKriSuitBadge(info, codeLabel, targets.logo));
+
     const name = vgEl('span', 'kri-row-name');
     name.dataset.kriFit = '0.66';
     if (targets.crew) name.dataset.vgLayoutTarget = targets.crew;
-    name.appendChild(document.createTextNode(clubName));
-    if (club.crewNum && repeated?.has(clubName)) {
-        name.appendChild(vgEl('span', 'kri-row-crew', club.crewNum));
+    if (!code) {
+        name.textContent = '—';
+    } else {
+        const clubName = vgKriClubName(code);
+        name.appendChild(document.createTextNode(clubName));
+        if (club.crewNum && repeated?.has(clubName)) {
+            name.appendChild(vgEl('span', 'kri-row-crew', club.crewNum));
+        }
     }
     li.appendChild(name);
 
-    if (value || delta) {
+    const podium = tone === 'first' || tone === 'second' || tone === 'third';
+    if (value || delta || podium) {
         const cell = vgEl('span', 'kri-row-value');
-        if (value) cell.appendChild(vgEl('span', 'kri-row-time', value));
-        if (delta) cell.appendChild(vgEl('span', 'kri-row-delta', delta));
+        /* Podium marks sit left of the clock (trophy / silver / bronze). */
+        if (podium) {
+            const medal = vgEl('span', `kri-row-medal kri-row-medal--${tone}`);
+            medal.setAttribute('aria-hidden', 'true');
+            cell.appendChild(medal);
+        }
+        const clock = vgEl('span', 'kri-row-clock');
+        if (value) clock.appendChild(vgEl('span', 'kri-row-time', value));
+        if (delta) clock.appendChild(vgEl('span', 'kri-row-delta', delta));
+        if (clock.childElementCount) cell.appendChild(clock);
         li.appendChild(cell);
     }
     return li;
@@ -3840,6 +4017,74 @@ function vgRenderKarapiroLeader(layer, race, laneNum) {
     layer.appendChild(wrap);
 }
 
+/**
+ * KRI holding screen — full-frame card for weather / break / technical holds.
+ * Copy is driven by URL fields so regatta officials can set the next check / end time in vMix.
+ */
+function vgRenderHold(layer) {
+    vgSetLayerGraphicClass(layer, 'vg-layer--hold');
+    layer.dataset.vgLayout = 'hold';
+    if (!vgIsKriTheme()) {
+        const fields = vgHoldFieldsFromSearch();
+        const card = vgEl('div', 'vg-hold');
+        card.appendChild(vgEl('p', 'vg-hold-tab', fields.tab));
+        card.appendChild(vgEl('h1', 'vg-hold-headline', fields.headline));
+        if (fields.detail) card.appendChild(vgEl('p', 'vg-hold-detail', fields.detail));
+        if (fields.next) {
+            const next = vgEl('div', 'vg-hold-next');
+            next.appendChild(vgEl('span', 'vg-hold-next-label', fields.nextLabel));
+            next.appendChild(vgEl('span', 'vg-hold-next-value', fields.next));
+            card.appendChild(next);
+        }
+        layer.appendChild(card);
+        return;
+    }
+
+    const fields = vgHoldFieldsFromSearch();
+    const stage = vgKriStage('hold');
+    stage.dataset.holdReason = fields.reason;
+
+    const card = vgEl('div', 'kri-hold');
+    card.dataset.vgLayout = 'kri-hold-card';
+    card.dataset.holdReason = fields.reason;
+
+    card.appendChild(
+        vgKriTabs([{ text: fields.tab, tone: fields.reason === 'technical' ? 'blue' : '', id: 'hold-tab' }]),
+    );
+
+    const rail = vgEl('div', 'kri-rail kri-hold-rail');
+    rail.appendChild(vgEl('span', 'kri-wake kri-wake--top'));
+    rail.appendChild(vgEl('span', 'kri-wake kri-wake--bottom'));
+    rail.appendChild(vgKriMarkCell());
+
+    const body = vgEl('div', 'kri-cell kri-cell--body kri-hold-body');
+    const headline = vgEl('h1', 'kri-hold-headline', fields.headline);
+    headline.dataset.vgLayout = 'hold-headline';
+    body.appendChild(headline);
+    if (fields.detail) {
+        const detail = vgEl('p', 'kri-hold-detail', fields.detail);
+        detail.dataset.vgLayout = 'hold-detail';
+        body.appendChild(detail);
+    }
+    rail.appendChild(body);
+    card.appendChild(rail);
+
+    if (fields.next) {
+        const next = vgEl('div', 'kri-hold-next');
+        next.dataset.vgLayout = 'hold-next';
+        const label = vgEl('span', 'kri-hold-next-label', fields.nextLabel);
+        label.dataset.vgLayout = 'hold-next-label';
+        const value = vgEl('span', 'kri-hold-next-value', fields.next);
+        value.dataset.vgLayout = 'hold-next-value';
+        next.appendChild(label);
+        next.appendChild(value);
+        card.appendChild(next);
+    }
+
+    stage.appendChild(card);
+    layer.appendChild(stage);
+}
+
 function vgRenderTitle(layer, race) {
     vgSetLayerGraphicClass(layer, 'vg-layer--title');
     layer.dataset.vgLayout = 'title';
@@ -3855,12 +4100,6 @@ function vgRenderTitle(layer, race) {
           : '';
     if (vgIsKriTheme()) {
         const stage = vgKriStage('title');
-        const lockup = document.createElement('img');
-        lockup.className = 'kri-lockup';
-        lockup.src = KRI_LOGO_SRC;
-        lockup.alt = '';
-        lockup.dataset.vgLayout = 'kri-logo';
-        stage.appendChild(lockup);
         stage.appendChild(
             vgKriBar({
                 tabs: [{ text: day, id: 'title-date' }],
@@ -4448,8 +4687,8 @@ function vgRenderDraw(layer, race) {
     }
 
     if (vgIsKriTheme()) {
-        const entries = race.lanes.filter((lane) => lane.code);
-        const repeated = vgKriRepeatedClubs(entries.map((lane) => lane.code));
+        const entries = vgKriDrawLaneEntries(race);
+        const repeated = vgKriRepeatedClubs(entries.map((lane) => lane.code).filter(Boolean));
         const rows = entries.map((lane) =>
             vgKriRow({
                 index: String(lane.lane),
@@ -4904,7 +5143,7 @@ function vgBindKeyboard() {
             vgTriggerOut();
             return;
         }
-        if (key === 'c') {
+        if (key === 'c' && !vgIsKriTheme()) {
             e.preventDefault();
             vgTriggerClear();
             return;

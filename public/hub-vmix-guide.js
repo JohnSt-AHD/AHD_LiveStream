@@ -32,7 +32,7 @@ const VMIX_TRIGGERS = [
     { key: 'r', graphic: 'Results', desc: 'Milford: text at 6s, auto text out at 16s, video plays through' },
     { key: 'w', graphic: 'Leader', desc: 'Milford — race leader bar (club logo, crew name, Lane N); 1–8 switch lane; o to fade out. KRI — leader card top-right' },
     { key: 'x', graphic: 'CV follow', desc: 'Karāpiro — leader ticket on the lead boat with an arrow to the hull (X). KRI — leader box follows live CV position; crew from lane 1–8 · o to fade out' },
-    { key: 'h', graphic: 'CV crew / boat tags', desc: 'Milford — orange leader-tip tags with club logo + short name (e.g. AVON) on each CV/drone boat. Karāpiro — small suit-strip lane tags. KRI — the start ticket on each CV boat, club code, set north of the CV point and running up the course · o to fade out' },
+    { key: 'h', graphic: 'Hold / CV tags', desc: 'KRI — holding screen (weather, regatta break, or technical). Edit reason, headline, detail, and next/until in the Browser source URL. Milford — orange leader-tip crew tags. Karāpiro — suit-strip boat tags · o to fade out' },
     { key: 'u', graphic: 'Course underlay', desc: 'KRI — procedural course underlay (sim / CrewSight). Karāpiro (Ged) — live drone CV course (same as vmix-ged-cv-course; crew tags + leader). o to fade out.' },
     { key: 's', graphic: 'Schedule', desc: 'KRI only — upcoming 10 races from hub live race (CSS gradient panel); fade in/out with o' },
     { key: 'o', graphic: 'Out', desc: 'Fade text and resume video to end (KRI: fade overlay out)' },
@@ -43,7 +43,7 @@ const VMIX_TRIGGERS = [
     { key: 'i', graphic: 'CV start list', desc: 'KRI and Karāpiro — crew cards on the CV start lanes. Karāpiro uses the Ged start list. KRI uses the leader tag starting at the lane point and turned up the course, with the club code and without the Leader tab. o to fade out' },
     { key: 'j', graphic: 'CV positions / leaderboard', desc: 'Karāpiro (Ged) — bottom-right placing table for stable CV crews. Milford — CV leaderboard (`cvboard`): placings, leader to-go, gaps, 500m split shift (Y or ?split=500); polls CV laptop /api/race · o to fade out' },
     { key: 'm', graphic: 'Weather map', desc: 'KRI and Karāpiro packs — full-screen Lake Karāpiro live weather (wind, temp, rain, 3 hr forecast); o to fade out' },
-    { key: 'c', graphic: 'Clear', desc: 'Instant clear — idle, ready for any graphic' },
+    { key: 'c', graphic: 'CV tags / Clear', desc: 'KRI — CV lane tags on the overlay (keyboard C or ?g=c). Other packs — instant clear. Hub/API cue ?g=c still clears on every pack (use ?g=cvdraw to cue KRI CV tags remotely) · o to fade out' },
     { key: 'n', graphic: 'Next race', desc: 'Live race number +1 on daysheet (updates draw/LT/results on air)' },
     { key: 'p', graphic: 'Previous race', desc: 'Live race number −1 on daysheet (updates draw/LT/results on air)' },
 ];

@@ -5,14 +5,14 @@
 (function (global) {
     const LS_KEY = 'altitudeHdVmixLayout_v2';
     const LS_EPOCH_KEY = 'altitudeHdVmixLayoutEpoch_v1';
-    const LAYOUT_BUILD = 33;
+    const LAYOUT_BUILD = 35;
 
     /**
      * Bump a theme's number when its graphics are redesigned. Tweaks saved in this
      * browser for the old design (positions, colours, sizes) would otherwise be
      * re-applied on top of the new one; they are parked under a backup key instead.
      */
-    const THEME_LAYOUT_EPOCH = { kri: 3 };
+    const THEME_LAYOUT_EPOCH = { kri: 5 };
 
     /** Baked-in layout defaults (localStorage overrides per region). */
     const DEFAULT_LAYOUTS = {
