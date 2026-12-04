@@ -1,6 +1,6 @@
 /**
  * vMix broadcast graphics — title, lower third, draw, results, leader, tracker.
- * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = hold (KRI) / CV crew tags (Milford) / CV boat tags (Karāpiro) · c = CV lane tags (KRI) / clear (other packs) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out.
+ * Keys: d/l/r/t = play in · w = leader · i = CV start (KRI and Karāpiro) · j = CV leaderboard (Milford) / CV positions (Karāpiro) · x = CV follow (Karāpiro) / CV leader (KRI) · h = hold (KRI) / CV crew tags (Milford) / CV boat tags (Karāpiro) · cvdraw = KRI CV lane tags (remote cue; keyboard C on the KRI page) · u = course underlay · s = schedule · v = speed chart · k = live tracking · m = weather · g = tracker (Milford) · 1–9 = leader lane · n/p = next/prev race · o = out.
  * KRI hold (h): URL fields reason|headline|detail|next (vMix-editable via Browser source URL).
  * URL on load: ?g=d  &race=1  &regatta=wktc2026r2  (&autoplay=1 to run in on load)
  * URL while on air (browser input does not need to be selected): /api/vmix-cue?g=l  (?g=o out, ?g=clear or ?g=c clear)
