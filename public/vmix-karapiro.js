@@ -126,9 +126,10 @@
         return new URLSearchParams(location.search).get('live') === '1';
     }
 
-    /** Start list always uses the pontoon still in preview. On-air (`live=1`) stays over camera. */
+    /** The ticked start job places tickets on the live fingers, not the still. */
     function startStillTestSrc() {
         if (isLiveVmix()) return '';
+        if (String(state.cvRace?.cv_mode || '') === 'start') return '';
         const g = canon(vgPlayback.graphic);
         if (g === 'cvstart') return START_STILL_SRC;
         if (isLiveCvFeed()) return '';
@@ -145,6 +146,142 @@
             return { x: Number(lineup.x), y: Number(lineup.y) };
         }
         return START_STILL_XY[Number(lane)] || null;
+    }
+
+    function overlayPoint(x, y, fw, fh) {
+        return {
+            x: (Number(x) / Math.max(1, fw)) * 1920,
+            y: (Number(y) / Math.max(1, fh)) * 1080,
+        };
+    }
+
+    function calibratedStartBlock(lane) {
+        const xy = START_STILL_XY[Number(lane)];
+        if (!xy) return null;
+        return { lane: Number(lane), x: xy.x, y: xy.y, angle: -90, source: 'calibrated', slot: null };
+    }
+
+    /** CV start blocks, or a horizontal row of boat detections, in overlay pixels. */
+    function cvStartDetections(snap) {
+        const fw = Math.max(1, Number(snap?.frame_w) || 1920);
+        const fh = Math.max(1, Number(snap?.frame_h) || 1080);
+        if (String(snap?.cv_mode || '') !== 'start') return [];
+        const explicit = Array.isArray(snap?.start_blocks) ? snap.start_blocks : [];
+        const raw = explicit.length
+            ? explicit
+            : (snap?.boats || []).filter((b) => b && b.detected !== false);
+        const pts = [];
+        raw.forEach((b) => {
+            const x = Number(b.x);
+            const y = Number(b.y);
+            if (!Number.isFinite(x) || !Number.isFinite(y) || (x <= 0 && y <= 0)) return;
+            const pt = overlayPoint(x, y, Number(b.refW) || fw, Number(b.refH) || fh);
+            const lane = Number(b.lane);
+            const slot = Number(b.slot);
+            const bow = Number(b.bow_y);
+            const angle = Number(b.angle);
+            const scale = Number(b.scale);
+            pts.push({
+                x: pt.x,
+                y: pt.y,
+                bowY: Number.isFinite(bow) ? overlayPoint(x, bow, Number(b.refW) || fw, Number(b.refH) || fh).y : null,
+                angle: Number.isFinite(angle) ? angle : -90,
+                scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+                lane: explicit.length && Number.isFinite(lane) && lane > 0 ? lane : null,
+                slot: Number.isFinite(slot) && slot > 0 ? slot : null,
+                occupied: b.occupied === false ? false : b.occupied === true ? true : null,
+                source: 'cv',
+            });
+        });
+        if (explicit.length) return pts;
+        if (pts.length < 2) return [];
+        const ys = pts.map((p) => p.y).sort((a, b) => a - b);
+        const mid = ys[Math.floor(ys.length / 2)];
+        const row = pts.filter((p) => Math.abs(p.y - mid) < 180);
+        return row.length >= 2 ? row : [];
+    }
+
+    /**
+     * One position per draw lane. CV blocks win. A full row is lane 1 at the
+     * left. A row the same length as the draw zips left to right onto those
+     * lanes. Otherwise the measured Karāpiro start camera is used.
+     */
+    function startBlocksForLanes(lanes, snap, useStill) {
+        const ordered = lanes
+            .map((n) => Number(n))
+            .filter((n) => Number.isFinite(n))
+            .sort((a, b) => a - b);
+        if (useStill) {
+            return ordered.map((lane) => {
+                const xy = startStillLaneXy(lane);
+                return xy ? { lane, x: xy.x, y: xy.y, angle: -90, source: 'still', slot: null } : null;
+            });
+        }
+        const found = cvStartDetections(snap);
+        const startJob = String(snap?.cv_mode || '') === 'start';
+        const named = found.filter((b) => b.lane);
+        if (named.length) {
+            const by = new Map(named.map((b) => [b.lane, b]));
+            return ordered.map((lane) => by.get(lane) || null);
+        }
+        const row = found.slice().sort((a, b) => a.x - b.x);
+        const snapped = snapRowToBlocks(row);
+        if (snapped) {
+            const by = new Map(snapped.map((b) => [b.lane, b]));
+            return ordered.map((lane) => by.get(lane) || calibratedStartBlock(lane));
+        }
+        if (startJob) return ordered.map(() => null);
+        if (row.length === ordered.length && ordered.length >= 2) {
+            return ordered.map((lane, i) => ({ ...row[i], lane, source: 'cv' }));
+        }
+        return ordered.map((lane) => calibratedStartBlock(lane));
+    }
+
+    /** A detection within 120px of a measured pontoon takes that block's lane. */
+    function snapRowToBlocks(row) {
+        if (!row.length) return null;
+        const cals = Object.entries(START_STILL_XY).map(([lane, xy]) => ({
+            lane: Number(lane),
+            x: xy.x,
+            y: xy.y,
+        }));
+        const used = new Set();
+        const snapped = [];
+        for (const det of row) {
+            let best = null;
+            let bestD = 120;
+            cals.forEach((cal) => {
+                if (used.has(cal.lane)) return;
+                const d = Math.hypot(det.x - cal.x, det.y - cal.y);
+                if (d < bestD) {
+                    bestD = d;
+                    best = cal;
+                }
+            });
+            if (!best) return null;
+            used.add(best.lane);
+            snapped.push({ ...det, lane: best.lane, source: 'cv' });
+        }
+        return snapped;
+    }
+
+    function lockStartBlocks(blocks, snap) {
+        const broadcast = window.AltitudeHdCvBroadcast;
+        if (!broadcast || snap?.sim || broadcast.getLaneMap().length) return;
+        const raceKey = String(snap?.race || '');
+        if (state.startMapRace !== raceKey) {
+            state.startMapRace = raceKey;
+            state.startMapSig = '';
+        }
+        const rows = (blocks || []).filter((b) => b && b.source === 'cv' && b.slot && b.lane);
+        if (rows.length < 2) return;
+        const sig = rows
+            .map((b) => `${b.slot}:${b.lane}`)
+            .sort()
+            .join(',');
+        if (state.startMapSig === sig) return;
+        state.startMapSig = sig;
+        broadcast.publishLaneMap(rows.map((b) => ({ slot: b.slot, lane: b.lane, locked: true })));
     }
 
     function cvFrameSize() {
@@ -229,7 +366,9 @@
         for (const b of state.cvRace?.boats || []) {
             const xy = boatScreenXy(b);
             if (!xy) continue;
-            raw.push({ lane: Number(b.lane), x: xy.x, y: xy.y });
+            const lane = resolvedCvLane(b);
+            if (!Number.isFinite(lane)) continue;
+            raw.push({ lane, x: xy.x, y: xy.y });
         }
         const stepOf = (r) => {
             const prev = state.boatSmooth.get(r.lane);
@@ -273,6 +412,18 @@
             const next = emaPoint(prev, tx, ty, now, isOutlier ? 420 : 300);
             state.boatSmooth.set(r.lane, { ...next, rawX, rawY, rejectSince });
         }
+    }
+
+    function frontCameraBoat() {
+        const boats = (state.cvRace?.boats || []).filter((b) => {
+            const x = Number(b.x);
+            const y = Number(b.y);
+            return Number.isFinite(x) && Number.isFinite(y) && (x > 0 || y > 0);
+        });
+        if (!boats.length) return null;
+        const dir = boatDirection();
+        boats.sort((a, b) => (dir === 'right' ? Number(a.x) - Number(b.x) : Number(b.x) - Number(a.x)));
+        return boats[0];
     }
 
     function boatScreenSmoothed(lane) {
@@ -399,6 +550,8 @@
         speedHist: new Map(),
         simGraphicFp: '',
         cvSource: '',
+        startMapSig: '',
+        startMapRace: '',
         liveFailUntil: 0,
         followPos: null,
         followBoat: null,
@@ -1175,7 +1328,16 @@
             return true;
         }
         const series = Array.isArray(data.speed_series) ? data.speed_series : [];
-        return series.some((row) => (row?.points || []).length >= 2);
+        if (series.some((row) => (row?.points || []).length >= 2)) return true;
+        if (String(data.cv_mode || '') === 'start' && Array.isArray(data.start_blocks) && data.start_blocks.length) {
+            return true;
+        }
+        // Start and name tags only need a boat on screen. Chainage can still be 0.
+        return boats.some((b) => {
+            const x = Number(b?.x);
+            const y = Number(b?.y);
+            return Number.isFinite(x) && Number.isFinite(y) && (x > 0 || y > 0) && b?.detected !== false;
+        });
     }
 
     async function fetchCvRace(origin, timeoutMs) {
@@ -1305,10 +1467,40 @@
         });
     }
 
+    function broadcastMode() {
+        return window.AltitudeHdCvBroadcast?.getMode?.() || '';
+    }
+
+    function broadcastLaneMap() {
+        return window.AltitudeHdCvBroadcast?.getLaneMap?.() || [];
+    }
+
+    function resolvedCvLane(boat) {
+        const map = window.AltitudeHdCvBoatMap;
+        if (map?.resolveLane) return map.resolveLane(boat, broadcastMode(), broadcastLaneMap());
+        const lane = Number(boat?.lane);
+        return Number.isFinite(lane) ? lane : null;
+    }
+
+    function indexCvBoats(cvBoats) {
+        const byLane = new Map();
+        for (const boat of cvBoats || []) {
+            const lane = resolvedCvLane(boat);
+            if (!Number.isFinite(lane)) continue;
+            const prev = byLane.get(lane);
+            const locked = broadcastLaneMap().some((row) => Number(row.slot) === Number(boat.slot));
+            if (!prev || locked) byLane.set(lane, boat);
+        }
+        return byLane;
+    }
+
     function boatsNow(race) {
         const lanes = laneEntries(race);
         const cvBoats = Array.isArray(state.cvRace?.boats) ? state.cvRace.boats : [];
-        const byLane = new Map(cvBoats.map((b) => [Number(b.lane), b]));
+        const byLane = indexCvBoats(cvBoats);
+        if (window.AltitudeHdCvBroadcast?.noteBoats && state.cvRace) {
+            window.AltitudeHdCvBroadcast.noteBoats(state.cvRace);
+        }
         const mapCvOnly = (b) => ({
             name: b.label || b.name || '',
             logoUrl: b.logoUrl || null,
@@ -1345,6 +1537,10 @@
                   : 0;
             const status = String(cv?.cv_status || '');
             const detected = cv ? cv.detected !== false && !cv.coasting : false;
+            const assigned = Boolean(cv) && Number.isFinite(resolvedCvLane(cv));
+            const mapLocked = broadcastLaneMap().some(
+                (row) => Number(row.lane) === Number(l.lane) && row.locked !== false,
+            );
             const stable =
                 Number.isFinite(ch) &&
                 detected &&
@@ -1358,6 +1554,8 @@
                 speed: Number.isFinite(tel?.sp) ? tel.sp : Number(cv?.speed_mps),
                 cvStatus: status,
                 detected: Boolean(detected),
+                assigned,
+                locked: Boolean(cv?.locked) || mapLocked,
                 coasting: Boolean(cv?.coasting),
                 stable,
                 x: Number(cv?.x),
@@ -1385,7 +1583,13 @@
     }
 
     function leadOf(race) {
-        const boats = [...boatsNow(race)].sort((a, b) => b.m - a.m);
+        const boats = [...boatsNow(race)];
+        const mode = broadcastMode();
+        if ((mode === 'leader' || mode === 'identify') && !cvLive()) {
+            boats.sort((a, b) => (Number.isFinite(b.x) ? b.x : -1) - (Number.isFinite(a.x) ? a.x : -1));
+        } else {
+            boats.sort((a, b) => b.m - a.m);
+        }
         const top = boats[0];
         const heldLane = state.leadLane;
         if (heldLane != null && top) {
@@ -2150,9 +2354,8 @@
             const laneNum = el('span', 'kp-cvstart-lane', String(lane.lane));
             const copy = el('div', 'kp-cvstart-copy');
             copy.appendChild(
-                el('span', 'kp-cvstart-name', club.name || club.abbr || lane.code || `Lane ${lane.lane}`),
+                el('span', 'kp-cvstart-code', club.abbr || lane.code || `L${lane.lane}`),
             );
-            copy.appendChild(el('span', 'kp-cvstart-abbr', club.abbr || `L${lane.lane}`));
             card.appendChild(crewLogo(club, 'kp-crew-logo--cvstart'));
             card.appendChild(laneNum);
             card.appendChild(copy);
@@ -2260,43 +2463,48 @@
         });
     }
 
+    /** Ticket center is the lane center on the water. Size follows the lane's perspective. */
+    function placeStartTicket(card, block) {
+        const angle = Number.isFinite(Number(block.angle)) ? Number(block.angle) : -90;
+        const scale = Number.isFinite(Number(block.scale)) && Number(block.scale) > 0 ? Number(block.scale) : 1;
+        card.style.left = `${block.x.toFixed(1)}px`;
+        card.style.top = `${block.y.toFixed(1)}px`;
+        card.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(${scale})`;
+    }
+
     function paintCvStartPositions() {
         const stage = document.getElementById('kpCvStartStage');
         if (!stage) return;
         const snap = state.cvRace;
-        const fw = Math.max(1, Number(snap?.frame_w) || 1920);
-        const fh = Math.max(1, Number(snap?.frame_h) || 1080);
-        const byLane = new Map(
-            (snap?.boats || [])
-                .filter((b) => Number.isFinite(Number(b.lane)))
-                .map((b) => [Number(b.lane), b]),
-        );
+        const byLane = indexCvBoats(snap?.boats || []);
         const cards = [...stage.querySelectorAll('.kp-cvstart-card')];
         const n = Math.max(1, cards.length);
+        const useStill = Boolean(startStillTestSrc());
+        const lanes = cards.map((card) => Number(card.dataset.lane));
+        const blocks = startBlocksForLanes(lanes, snap, useStill);
+        const blockByLane = new Map(blocks.filter(Boolean).map((b) => [b.lane, b]));
+        if (!useStill) lockStartBlocks(blocks, snap);
         cards.forEach((card, i) => {
             const lane = Number(card.dataset.lane);
             const b = byLane.get(lane);
-            const stillXy = startStillTestSrc() ? startStillLaneXy(lane) : null;
-            const x = Number(stillXy?.x ?? b?.x);
-            const y = Number(stillXy?.y ?? b?.y);
-            const onStill = Boolean(stillXy);
-            const live =
-                Number.isFinite(x) &&
-                Number.isFinite(y) &&
-                (x > 0 || y > 0) &&
-                (onStill || b?.detected !== false);
-            if (live) {
-                const px = (x / fw) * 1920;
-                const py = (y / fh) * 1080 - START_TAG_LIFT_PX;
-                card.style.left = `${px.toFixed(1)}px`;
-                card.style.top = `${py.toFixed(1)}px`;
+            const block = blockByLane.get(lane);
+            if (block && Number.isFinite(block.x) && Number.isFinite(block.y)) {
+                placeStartTicket(card, block);
+                card.style.visibility = 'visible';
                 card.classList.remove('is-waiting');
-                card.classList.toggle('is-stale', b?.coasting || b?.cv_status === 'amber');
+                card.classList.toggle(
+                    'is-stale',
+                    !useStill && block.source === 'cv' && (b?.coasting || b?.cv_status === 'amber'),
+                );
+            } else if (!useStill && Array.isArray(snap?.start_blocks) && snap.start_blocks.length) {
+                card.style.visibility = 'hidden';
+                card.classList.add('is-waiting');
+                card.classList.remove('is-stale');
             } else {
-                // Waiting CV: fan tags across the lower third by draw order.
                 const t = (i + 0.5) / n;
                 card.style.left = `${(120 + t * 1680).toFixed(1)}px`;
                 card.style.top = '820px';
+                card.style.visibility = 'visible';
                 card.classList.add('is-waiting');
                 card.classList.remove('is-stale');
             }
@@ -2304,11 +2512,17 @@
         const head = stage.parentElement?.querySelector('.kp-cvstart-hint');
         if (head) {
             const liveN = cards.filter((c) => !c.classList.contains('is-waiting')).length;
-            head.textContent = startStillTestSrc()
-                ? 'Test still · tags on start pontoons'
-                : cvLive()
-                  ? `${liveN}/${cards.length} on camera`
-                  : 'Waiting CV · tags park until boats are seen';
+            const cvN = blocks.filter((b) => b?.source === 'cv').length;
+            const startOn = String(snap?.cv_mode || '') === 'start';
+            head.textContent = !startOn
+                ? ''
+                : useStill
+                  ? 'Test still · tags on start pontoons'
+                  : cvN
+                    ? `CV start blocks · ${cvN}/${cards.length}`
+                    : liveN
+                      ? `Start blocks · ${liveN}/${cards.length}`
+                      : 'Waiting for start blocks';
         }
     }
 
@@ -2386,8 +2600,24 @@
         const laneEl = root.querySelector('.kp-cvfollow-lane');
         const dist = root.querySelector('.kp-bug-dist');
         const gap = root.querySelector('.kp-bug-gap');
-        if (name && lead) name.textContent = lead.abbr || lead.name || '—';
-        if (laneEl && lead) laneEl.textContent = `Lane ${lead.lane}`;
+        const mode = broadcastMode();
+        const front = frontCameraBoat();
+        const frontLane = Number(front?.lane ?? front?.slot);
+        const leaderLocked =
+            mode !== 'leader' ||
+            (front?.locked === true && Boolean(lead?.locked) && frontLane === Number(lead?.lane));
+        const named =
+            mode === 'leader'
+                ? leaderLocked
+                : mode === 'identify'
+                  ? Boolean(lead?.locked)
+                  : lead?.assigned || cvLive() || !mode;
+        const showCrew = lead && named;
+        if (name && lead) name.textContent = showCrew ? lead.abbr || lead.name || '—' : 'Leader';
+        if (laneEl && lead) laneEl.textContent = showCrew ? `Lane ${lead.lane}` : '';
+        root.querySelectorAll('.kp-crew-logo').forEach((logo) => {
+            logo.hidden = !showCrew;
+        });
         if (dist && lead) dist.textContent = `${Math.round((lead.m || 0) / 10) * 10}m`;
         if (gap && lead && second) {
             const d = lead.m - second.m;
@@ -2399,7 +2629,9 @@
         } else if (gap) {
             gap.textContent = '';
         }
-        const xy = mixFollowBoat(lead ? boatScreenSmoothed(lead.lane) : null);
+        const xy = leaderLocked
+            ? mixFollowBoat(lead ? boatScreenSmoothed(lead.lane) : null)
+            : null;
         if (!xy || !lead) {
             root.classList.add('is-waiting');
             if (wrap) wrap.style.transform = 'translate(1600px, 200px) translate(-100%, -100%)';
@@ -2501,6 +2733,19 @@
             tag.style.setProperty('--kp-tag-rot', rot);
             const abbr = tag.querySelector('.kp-suit-abbr');
             if (abbr && club) abbr.textContent = club.abbr || `L${lane}`;
+            const manual =
+                broadcastMode() === 'identify' ||
+                broadcastMode() === 'start' ||
+                broadcastMode() === 'leader';
+            if (manual && !club?.assigned) {
+                tag.hidden = true;
+                return;
+            }
+            if ((broadcastMode() === 'identify' || broadcastMode() === 'leader') && !club?.locked) {
+                tag.hidden = true;
+                return;
+            }
+            tag.hidden = false;
             if (xy) {
                 const tw = tag.offsetWidth || 52;
                 const th = tag.offsetHeight || 70;

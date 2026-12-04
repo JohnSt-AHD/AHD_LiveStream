@@ -13,6 +13,10 @@
     let pollTimer = null;
     let activeRace = null;
     let cards = new Map();
+    /** Occupied lane numbers from the live scratch list. Null means nobody is scratched. */
+    let occupiedLanes = null;
+    let scratchKnown = false;
+    let lastSnap = null;
 
     function params() {
         return new URLSearchParams(location.search);
@@ -72,6 +76,33 @@
         };
     }
 
+    function laneNumbers(raw) {
+        if (!Array.isArray(raw)) return [];
+        const out = [];
+        for (const item of raw) {
+            if (typeof item === 'boolean' || item == null || typeof item === 'object') continue;
+            const n = typeof item === 'number' ? item : Number(String(item).trim());
+            if (!Number.isInteger(n) || n < 1) continue;
+            out.push(n);
+        }
+        return out;
+    }
+
+    function noteScratchList(raw, configMode) {
+        // A stale flush blanks cv_mode and the scratch list together. An empty
+        // list is "nobody scratched", never "scratch every lane". Ignore that
+        // flush so it cannot wipe tickets that are already up.
+        if (scratchKnown && !String(configMode || '').trim()) return;
+        const nums = laneNumbers(raw);
+        occupiedLanes = nums.length ? new Set(nums) : null;
+        scratchKnown = true;
+    }
+
+    function laneScratched(lane) {
+        if (!scratchKnown || !occupiedLanes) return false;
+        return !occupiedLanes.has(lane);
+    }
+
     function placeCard(card, ax, ay, angle) {
         const deg = Number.isFinite(angle) ? angle : -90;
         const h = card.wrap.offsetHeight || 68;
@@ -81,14 +112,38 @@
         card.wrap.style.transform = `rotate(${deg}deg)`;
     }
 
+    /** Room for the tag. A horizontal tag grows to the right; a turned tag is a narrow column. */
+    function snapOnScreen(snap) {
+        const blocks = Array.isArray(snap?.start_blocks) ? snap.start_blocks : [];
+        return blocks.some((block) => pointOnScreen(overlayPoint(block, snap)));
+    }
+
+    function pointOnScreen(pt) {
+        if (!pt) return false;
+        const ang = Math.abs(Number(pt.angle));
+        const growsRight = !Number.isFinite(ang) || ang < 45 || ang > 135;
+        const maxX = growsRight ? OUT_W - 160 : OUT_W - 36;
+        return pt.ax >= 12 && pt.ax <= maxX && pt.ay >= 16 && pt.ay <= OUT_H - 16;
+    }
+
     function syncCards(snap) {
         if (!root) return;
+        const liveRace = global.VmixGraphics?.findRace?.(global.VmixGraphics?.getRaceParam?.());
+        if (liveRace && liveRace.race !== activeRace?.race) {
+            activeRace = liveRace;
+            cards.forEach((card) => card.wrap.remove());
+            cards = new Map();
+        }
+        if (!scratchKnown) return;
         const blocks = Array.isArray(snap?.start_blocks) ? snap.start_blocks : [];
-        const live = new Set();
         blocks.forEach((block) => {
             const pt = overlayPoint(block, snap);
             if (!pt || pt.lane < 1) return;
-            live.add(pt.lane);
+            // A finger can still sit on a scratched daysheet lane. That crew has no ticket.
+            if (laneScratched(pt.lane)) return;
+            // The restored start job often piles every lane on the right edge.
+            // That frame must not pull tickets that are already on screen off it.
+            if (!pointOnScreen(pt)) return;
             let card = cards.get(pt.lane);
             if (!card) {
                 const wrap = document.createElement('div');
@@ -102,7 +157,7 @@
             placeCard(card, pt.ax, pt.ay, pt.angle);
         });
         cards.forEach((card, lane) => {
-            if (live.has(lane)) return;
+            if (!laneScratched(lane)) return;
             card.wrap.remove();
             cards.delete(lane);
         });
@@ -110,15 +165,26 @@
 
     async function tick() {
         if (!root) return;
+        const origin = cvOrigin();
         try {
-            const res = await fetch(`${cvOrigin()}/api/race`, { cache: 'no-store' });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (String(data?.cv_mode || '') !== 'start') {
-                syncCards({ start_blocks: [] });
-                return;
-            }
-            syncCards(data);
+            const [raceRes, cfgRes] = await Promise.all([
+                fetch(`${origin}/api/race`, { cache: 'no-store' }),
+                fetch(`${origin}/api/config`, { cache: 'no-store' }),
+            ]);
+            if (!root) return;
+            let cfg = null;
+            let data = null;
+            if (cfgRes.ok) cfg = await cfgRes.json();
+            if (raceRes.ok) data = await raceRes.json();
+            if (!root) return;
+            const raceMode = String(data?.cv_mode || '');
+            // Stay on screen until the fade-out key. A cleared cv_mode, or a
+            // restored start job whose blocks sit off the frame, must not
+            // replace the row that is already up.
+            if (cfg && raceMode === 'start') noteScratchList(cfg?.cloud?.lane_map, cfg?.cloud?.cv_mode);
+            if (raceMode === 'start' && snapOnScreen(data)) lastSnap = data;
+            if (!root || !lastSnap || !scratchKnown) return;
+            syncCards(lastSnap);
         } catch {
             /* CV laptop offline: keep the last lanes */
         }
@@ -134,6 +200,9 @@
         ensureRoot();
         if (!root) return;
         activeRace = opts.race || null;
+        occupiedLanes = null;
+        scratchKnown = false;
+        lastSnap = null;
         cards.forEach((card) => {
             card.wrap.remove();
         });
@@ -144,6 +213,7 @@
         root.classList.add('kri-cv-start--visible');
         startPoll();
         await wait(INTRO_MS);
+        if (!root) return;
         root.classList.remove('kri-cv-start--intro');
         root.classList.add('kri-cv-start--hold');
     }
@@ -176,6 +246,9 @@
         });
         cards = new Map();
         activeRace = null;
+        occupiedLanes = null;
+        scratchKnown = false;
+        lastSnap = null;
         if (root) {
             root.remove();
             root = null;

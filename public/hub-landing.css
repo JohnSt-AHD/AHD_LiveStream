@@ -557,6 +557,71 @@ button.hub-stat:hover .hub-stat-value {
     opacity: 0.4;
 }
 
+.hub-cv-assign {
+    margin-top: 16px;
+}
+
+.hub-cv-assign-kicker {
+    margin: 0 0 8px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.hub-cv-mode-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hub-cv-mode-pill {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #1c1c1c;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.hub-cv-mode-pill.is-on {
+    background: #fff;
+    color: #111;
+    border-color: #fff;
+}
+
+.hub-cv-assign-lead,
+.hub-cv-assign-empty {
+    margin: 8px 0 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.hub-cv-assign-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.hub-cv-assign-slot {
+    min-width: 4.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.hub-cv-assign-select {
+    flex: 1;
+    min-width: 0;
+    background: #1c1c1c;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+}
+
 .hub-live-race .hub-race-record--inline {
     margin-top: 18px;
     padding-top: 16px;

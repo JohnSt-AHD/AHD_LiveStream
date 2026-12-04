@@ -3,7 +3,7 @@
  *
  * Modes: leader, start, identify, timing.
  * A graphic key publishes the mode on /api/vmix-cue and to the CV app.
- * Start makes the CV look for the start blocks and each crew.
+ * It does not tick or untick Start blocks. That switch is the operator's only.
  * The drone is used for timing, and only on a day the drone is switched on.
  */
 (function (global) {
@@ -214,16 +214,10 @@
             live_race: String(raceLabel() || ''),
             regatta: String(regattaCode() || '').trim().toLowerCase(),
             race_source: extra?.source || 'broadcast',
-            lane_map: state.laneMap.map((row) => ({
-                slot: row.slot,
-                lane: row.lane,
-                locked: true,
-            })),
         };
         const body = { cloud };
         if (extra?.source === 'cv-mode') {
             cloud.cv_mode = mode;
-            if (mode === 'start') body.tracking = { start_mode: 'on' };
         }
         if (extra?.source === 'drone-day') {
             body.drone = { enabled: droneDay() };

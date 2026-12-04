@@ -101,7 +101,6 @@ async function pushLiveRaceToCv(race, { source = 'hub' } = {}) {
             live_race: String(race),
             regatta: String(regatta).trim().toLowerCase() || 'wktc2026r2',
             race_source: source,
-            lane_map: [],
         },
     };
     if (boatCount > 0) {
@@ -153,6 +152,7 @@ async function pushLiveRaceToCv(race, { source = 'hub' } = {}) {
 function saveLiveRace(value, { manual = false, source = 'hub' } = {}) {
     const race = String(value || '').trim();
     if (!race) return;
+    if (race !== loadLiveRace()) window.AltitudeHdCvBroadcast?.clearLocalMap?.();
     if (manual) setAutoLiveRace(false);
     try {
         localStorage.setItem(LS_LIVE_RACE, race);
@@ -205,9 +205,11 @@ function startLiveRaceCueSync() {
             if (!primed) {
                 primed = true;
                 seen = id;
+                window.AltitudeHdCvBroadcast?.ingestCue?.(data);
                 applyShared(data?.liveRace);
             } else if (id !== seen) {
                 seen = id;
+                window.AltitudeHdCvBroadcast?.ingestCue?.(data);
                 if (data?.action === 'race') applyShared(data.race);
             }
             tick();
@@ -419,6 +421,22 @@ function parseDaysheetForLiveRace(text) {
     };
     const races = [];
     let dayDate = null;
+    let headerCols = null;
+
+    function lanesFrom(cols) {
+        if (!headerCols?.length) return [];
+        const lanes = [];
+        for (let i = 0; i < headerCols.length; i++) {
+            const h = (headerCols[i] || '').trim().toLowerCase();
+            const m = h.match(/^lane[_\s-]?(\d+)$/);
+            if (!m) continue;
+            const crew = (cols[i] || '').trim();
+            if (!crew || crew === '-' || /cancelled/i.test(crew)) continue;
+            lanes.push({ lane: parseInt(m[1], 10), crew });
+        }
+        lanes.sort((a, b) => a.lane - b.lane);
+        return lanes;
+    }
 
     function parseLine(line) {
         const out = [];
@@ -461,7 +479,11 @@ function parseDaysheetForLiveRace(text) {
             }
             continue;
         }
-        if (!dayDate || /^Race,/i.test(trimmed)) continue;
+        if (/^Race,/i.test(trimmed)) {
+            headerCols = parseLine(trimmed);
+            continue;
+        }
+        if (!dayDate) continue;
         const cols = parseLine(trimmed);
         const raw = cols[0].trim();
         const withLetter = raw.match(/^(\d+)\s*\(([A-Za-z])\)\s*$/);
@@ -487,6 +509,7 @@ function parseDaysheetForLiveRace(text) {
             race,
             eventType: cols[3] ? cols[3].trim() : '',
             round: cols[4] ? cols[4].trim() : '',
+            lanes: lanesFrom(cols),
             startAt,
         });
     }
@@ -524,6 +547,154 @@ function resumeAutoLiveRace() {
     setAutoLiveRace(true);
     applySuggestedIfAuto();
     syncLiveRaceUi();
+}
+
+function crewsForLiveRace() {
+    const meta = findRaceMeta(loadLiveRace());
+    return (meta?.lanes || [])
+        .filter((lane) => lane && (lane.crew || lane.code))
+        .map((lane) => ({
+            lane: Number(lane.lane),
+            crew: String(lane.crew || lane.code),
+        }))
+        .filter((lane) => Number.isFinite(lane.lane));
+}
+
+const CV_MODE_COPY = {
+    leader: 'Leader follows the front boat once that box is locked.',
+    start: 'Start: the CV looks for the blocks and each crew in them. Names sit on those blocks.',
+    identify: 'Names follow a box only after that lane is locked.',
+    timing: 'Timing uses the drone. A locked name is left as it is.',
+    '': 'Graphic keys set this. Timing is the only job that needs the drone.',
+};
+
+function renderCvAssign() {
+    const list = document.getElementById('hubCvAssignList');
+    const lead = document.getElementById('hubCvModeLead');
+    if (!list) return;
+    const broadcast = window.AltitudeHdCvBroadcast;
+    const mode = broadcast?.getMode?.() || '';
+    const droneOn = broadcast?.droneDay?.() !== false;
+    document.querySelectorAll('[data-cv-mode]').forEach((btn) => {
+        btn.classList.toggle('is-on', btn.getAttribute('data-cv-mode') === mode);
+    });
+    const droneBtn = document.getElementById('hubCvDroneDay');
+    if (droneBtn) {
+        droneBtn.classList.toggle('is-on', droneOn);
+        droneBtn.setAttribute('aria-pressed', droneOn ? 'true' : 'false');
+        droneBtn.textContent = droneOn ? 'Drone today' : 'No drone today';
+    }
+    if (lead) {
+        lead.textContent = !droneOn && mode === 'timing'
+            ? 'No drone today, so timing stays off. Leader, start, and names still use the camera.'
+            : (CV_MODE_COPY[mode] || CV_MODE_COPY['']);
+    }
+
+    const boats = (broadcast?.getBoats?.() || [])
+        .slice()
+        .sort((a, b) => Number(a.x ?? 99999) - Number(b.x ?? 99999));
+    const crews = crewsForLiveRace();
+    const map = new Map((broadcast?.getLaneMap?.() || []).map((row) => [Number(row.slot), Number(row.lane)]));
+    if (!boats.length) {
+        list.innerHTML = '<p class="hub-cv-assign-empty">Waiting for CV to see boats. Names can be matched once a slot appears.</p>';
+        return;
+    }
+    list.replaceChildren();
+    boats.forEach((boat, index) => {
+        const row = document.createElement('div');
+        row.className = 'hub-cv-assign-row';
+        const slot = document.createElement('span');
+        slot.className = 'hub-cv-assign-slot';
+        slot.textContent = `CV ${boat.slot}`;
+        const select = document.createElement('select');
+        select.className = 'hub-cv-assign-select';
+        select.setAttribute('aria-label', `Crew for CV ${boat.slot}`);
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = 'Unnamed';
+        select.appendChild(blank);
+        crews.forEach((crew) => {
+            const opt = document.createElement('option');
+            opt.value = String(crew.lane);
+            opt.textContent = `Lane ${crew.lane} · ${crew.crew}`;
+            select.appendChild(opt);
+        });
+        const chosen = map.get(Number(boat.slot));
+        select.value = chosen ? String(chosen) : '';
+        if (!crews.length) {
+            const hint = document.createElement('option');
+            hint.value = '';
+            hint.textContent = 'Load the daysheet to pick a crew';
+            select.replaceChildren(hint);
+        }
+        select.addEventListener('change', () => {
+            const next = (broadcast.getLaneMap?.() || []).filter((item) => Number(item.slot) !== Number(boat.slot));
+            const lane = parseInt(select.value, 10);
+            if (Number.isFinite(lane)) next.push({ slot: Number(boat.slot), lane, locked: true });
+            broadcast.publishLaneMap(next).catch(() => {});
+        });
+        row.appendChild(slot);
+        row.appendChild(select);
+        if (!Number.isFinite(Number(boat.x))) {
+            const note = document.createElement('span');
+            note.className = 'hub-cv-assign-slot';
+            note.textContent = 'no position';
+            row.appendChild(note);
+        } else {
+            slot.textContent = `CV ${boat.slot} · ${index + 1}`;
+        }
+        list.appendChild(row);
+    });
+}
+
+function bindCvAssign() {
+    const root = document.getElementById('hubCvAssign');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+    root.querySelectorAll('[data-cv-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-cv-mode');
+            window.AltitudeHdCvBroadcast?.publishMode(mode).catch(() => {});
+        });
+    });
+    document.getElementById('hubCvDroneDay')?.addEventListener('click', () => {
+        const broadcast = window.AltitudeHdCvBroadcast;
+        if (!broadcast?.setDroneDay) return;
+        broadcast.setDroneDay(broadcast.droneDay?.() === false);
+    });
+    document.getElementById('hubCvMatchStart')?.addEventListener('click', () => {
+        const broadcast = window.AltitudeHdCvBroadcast;
+        if (!broadcast) return;
+        const map = broadcast.matchLeftToRight(broadcast.getBoats(), crewsForLiveRace());
+        if (!map.length) return;
+        broadcast.publishLaneMap(map).catch(() => {});
+    });
+    document.getElementById('hubCvClearMap')?.addEventListener('click', () => {
+        window.AltitudeHdCvBroadcast?.publishClearMap?.().catch(() => {});
+    });
+    let pushTimer = null;
+    document.addEventListener('altitudehd:cvbroadcast', () => {
+        renderCvAssign();
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => {
+            pushLiveRaceToCv(loadLiveRace(), { source: 'cv-mode' });
+        }, 400);
+    });
+    document.addEventListener('altitudehd:schedule', () => renderCvAssign());
+    window.setInterval(() => {
+        const cv = getCvServerUrl();
+        fetch(`${cv}/api/config`, { cache: 'no-store', signal: AbortSignal.timeout(2000) })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((cfg) => {
+                if (!cfg || !window.AltitudeHdCvBroadcast?.rememberDroneDay) return;
+                if (window.AltitudeHdCvBroadcast.rememberDroneDay(cfg.drone?.enabled === true)) {
+                    renderCvAssign();
+                }
+            })
+            .catch(() => {});
+    }, 3000);
+    window.AltitudeHdCvBroadcast?.startBoatPoll?.();
+    renderCvAssign();
 }
 
 function bindLiveRaceControls() {
@@ -611,6 +782,7 @@ function bindLiveRaceControls() {
     reloadLiveRaceDaysheet();
     syncLiveRaceUi();
     syncLeaderLaneUi();
+    bindCvAssign();
     startLiveRaceCueSync();
     // Initial push so CV matches hub on page load
     pushLiveRaceToCv(loadLiveRace(), {

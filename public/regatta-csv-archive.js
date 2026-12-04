@@ -5,7 +5,7 @@
  */
 (function (global) {
     const MANIFEST_URL = 'data/regatta-archives.json';
-    const CONFIG_URL = 'data/regatta-archive-codes.json';
+    const CONFIG_URL = 'data/regatta-archive-codes.json?v=2';
     const ROWIT_BASES = [
         'https://l.rowit.nz/altitude',
         'https://rowit.nz/altitude',

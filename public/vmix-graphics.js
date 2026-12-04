@@ -725,35 +725,47 @@ const VG_LS_TRIGGER = 'altitudeHdVmixTrigger_v1';
 const VG_LS_SPEED = 'altitudeHdSpeedVmix_v1';
 const VG_DEFAULT_LEADER_LANE = 4;
 
-/** In-page live race (wins over URL ?race= after n/p or hub sync). */
+/** In-page live race. The cue-bus liveRace wins over a preset ?race= URL. */
 let vgLiveRaceOverride = null;
+/** Race last announced on /api/vmix-cue. This is the broadcast race. */
+let vgCentralRace = null;
 /** Milford / KRI leader overlay: selected lane 1–9 from current draw. */
 let vgLeaderLane = null;
 
 function vgInitLiveRaceOverride() {
-    const urlRace = new URLSearchParams(location.search).get('race');
-    if (urlRace != null && String(urlRace).trim() !== '') {
-        vgLiveRaceOverride = String(urlRace).trim();
-        return;
+    // Do not seed from ?race=. A preset URL used to pin the graphic on a
+    // different race from the cue bus. The URL is only a fallback until
+    // /api/vmix-cue reports liveRace (see vgGetRaceParam).
+}
+
+function vgAdoptCentralRace(raceLabel) {
+    const race = String(raceLabel || '').trim();
+    if (!race) return false;
+    const previous = vgCentralRace || vgLiveRaceOverride || '';
+    if (previous && previous !== race) {
+        window.AltitudeHdCvBroadcast?.clearLocalMap?.();
     }
-    if (window.AltitudeHdLiveRace?.getLiveRace) {
-        const hub = window.AltitudeHdLiveRace.getLiveRace();
-        if (hub) {
-            vgLiveRaceOverride = hub;
-            return;
-        }
-    }
+    const changed = vgCentralRace !== race;
+    vgCentralRace = race;
+    vgLiveRaceOverride = race;
     try {
-        const stored = localStorage.getItem(VG_LS_LIVE_RACE);
-        if (stored != null && String(stored).trim()) {
-            vgLiveRaceOverride = String(stored).trim();
-        }
+        localStorage.setItem(VG_LS_LIVE_RACE, race);
     } catch {
         /* ignore */
     }
+    if (!changed) return false;
+    try {
+        document.dispatchEvent(
+            new CustomEvent('altitudehd:liverace', { detail: { race, source: 'cue' } }),
+        );
+    } catch {
+        /* ignore */
+    }
+    return true;
 }
 
 function vgGetRaceParam() {
+    if (vgCentralRace) return vgCentralRace;
     if (vgLiveRaceOverride != null && String(vgLiveRaceOverride).trim() !== '') {
         return String(vgLiveRaceOverride).trim();
     }
@@ -837,25 +849,10 @@ function vgFindRaceByNumberStep(delta) {
 function vgSetLiveRace(raceLabel) {
     const race = String(raceLabel || '').trim();
     if (!race) return;
-    if (vgLiveRaceOverride && vgLiveRaceOverride !== race) {
-        window.AltitudeHdCvBroadcast?.clearLocalMap?.();
-    }
-    vgLiveRaceOverride = race;
-    try {
-        localStorage.setItem(VG_LS_LIVE_RACE, race);
-    } catch {
-        /* ignore */
-    }
-    if (window.AltitudeHdLiveRace?.setLiveRace) {
-        window.AltitudeHdLiveRace.setLiveRace(race);
-    }
-    try {
-        document.dispatchEvent(
-            new CustomEvent('altitudehd:liverace', { detail: { race } }),
-        );
-    } catch {
-        /* ignore */
-    }
+    // Local step (n/p). The cue publish makes this the shared race.
+    // Do not call the hub setter: that posts lane-map slot objects and
+    // used to follow a cue with a live_race write that cleared cv_mode.
+    vgAdoptCentralRace(race);
 }
 
 /** Tell the hub the race this overlay just landed on. A race-only cue does not step again. */
@@ -876,7 +873,15 @@ function vgPublishCvMode(graphic) {
     const broadcast = window.AltitudeHdCvBroadcast;
     if (!broadcast?.modeForGraphic || !vgCueListenEnabled()) return;
     const mode = broadcast.modeForGraphic(graphic);
-    if (!mode || mode === broadcast.getMode?.()) return;
+    if (!mode) return;
+    const race = vgGetRaceParam();
+    if (race) broadcast.ingestCue?.({ liveRace: race });
+    // A second press of the same key must put the job back. publishMode
+    // skips the laptop when this page already remembers the mode.
+    if (mode === broadcast.getMode?.()) {
+        broadcast.pushToLaptop?.({ source: 'cv-mode' }).catch(() => {});
+        return;
+    }
     broadcast.publishMode(mode).catch(() => {});
 }
 
@@ -1465,6 +1470,11 @@ async function vgStartCvStartIntro() {
         if (!vgIsCvStartGraphic(vgPlayback.graphic)) return;
         vgSetStageState('hold');
     } catch (e) {
+        const shown = document.querySelector('.kri-cv-start');
+        if (shown) {
+            if (vgIsCvStartGraphic(vgPlayback.graphic)) vgSetStageState('hold');
+            return;
+        }
         const err = document.getElementById('vgError');
         if (err) {
             err.hidden = false;
@@ -4849,13 +4859,16 @@ function vgApplyCue(msg) {
     if (msg.id && msg.id === vgLastAppliedCueId) return;
     if (msg.id) vgLastAppliedCueId = msg.id;
     window.AltitudeHdCvBroadcast?.ingestCue?.(msg);
-    if (msg.action === 'mode' || msg.action === 'lanemap' || msg.action === 'clearmap') return;
-
-    if (msg.race) {
-        vgSetLiveRace(msg.race);
-        vgRefreshLiveRaceContent();
+    // Mode and map cues still carry the shared race. Follow it without
+    // posting live_race, cv_mode, start_hold, or lane_map back to the CV app.
+    if (msg.action === 'step') {
+        if (msg.liveRace) vgAdoptCentralRace(msg.liveRace);
+        if (msg.step === 1 || msg.step === -1) vgStepLiveRace(msg.step);
+        return;
     }
-    if (msg.step === 1 || msg.step === -1) vgStepLiveRace(msg.step);
+    const announced = String(msg.liveRace || msg.race || '').trim();
+    if (announced && vgAdoptCentralRace(announced)) vgRefreshLiveRaceContent();
+    if (msg.action === 'mode' || msg.action === 'lanemap' || msg.action === 'clearmap') return;
     if (msg.action === 'out') {
         vgTriggerOut();
         return;
@@ -5041,8 +5054,14 @@ function vgStartCuePoll() {
                 seen = id;
                 window.AltitudeHdCvBroadcast?.ingestCue?.(data);
                 if (data?.liveRace) {
-                    vgSetLiveRace(data.liveRace);
-                    vgRefreshLiveRaceContent();
+                    if (vgAdoptCentralRace(data.liveRace)) vgRefreshLiveRaceContent();
+                } else {
+                    const urlRace = new URLSearchParams(location.search).get('race');
+                    const fallback = urlRace != null ? String(urlRace).trim() : '';
+                    if (fallback) {
+                        vgSetLiveRace(fallback);
+                        vgPublishLiveRace();
+                    }
                 }
             } else if (id !== seen) {
                 seen = id;

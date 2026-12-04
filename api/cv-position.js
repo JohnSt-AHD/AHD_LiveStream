@@ -22,6 +22,20 @@ async function kvStore() {
 
 const memoryStore = new Map();
 
+function detectionBox(boat) {
+    const x1 = Number(boat?.x1);
+    const y1 = Number(boat?.y1);
+    const x2 = Number(boat?.x2);
+    const y2 = Number(boat?.y2);
+    if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
+    return {
+        x1: Math.round(x1),
+        y1: Math.round(y1),
+        x2: Math.round(x2),
+        y2: Math.round(y2),
+    };
+}
+
 function venueOffset(venue) {
     const v = String(venue || 'karapiro').toLowerCase();
     if (v === 'twizel') return { x: -140, y: -50 };
@@ -69,11 +83,19 @@ function normalizePositionPayload(body) {
                   if (Number.isFinite(Number(boat?.conf))) {
                       row.conf = Number(boat.conf);
                   }
+                  const box = detectionBox(boat);
+                  if (box) Object.assign(row, box);
+                  const lane = Number(boat?.lane);
+                  if (Number.isFinite(lane) && lane >= 1) row.lane = Math.round(lane);
+                  if (boat?.locked === true) row.locked = true;
                   return row;
               })
               .filter(Boolean)
         : [];
     const raceBoatCount = Number(body?.race_boat_count ?? body?.raceBoatCount);
+    const leaderSlot = Number(body?.leader_slot);
+    const leaderLane = Number(body?.leader_lane);
+    const leaderTrack = Number(body?.leader_track);
 
     return {
         streamId,
@@ -90,6 +112,12 @@ function normalizePositionPayload(body) {
             Number.isFinite(raceBoatCount) && raceBoatCount >= 1
                 ? Math.round(raceBoatCount)
                 : undefined,
+        leader_slot:
+            Number.isFinite(leaderSlot) && leaderSlot >= 1 ? Math.round(leaderSlot) : undefined,
+        leader_lane:
+            Number.isFinite(leaderLane) && leaderLane >= 1 ? Math.round(leaderLane) : undefined,
+        leader_track:
+            Number.isFinite(leaderTrack) && leaderTrack >= 0 ? Math.round(leaderTrack) : undefined,
         updatedAt: Date.now(),
     };
 }

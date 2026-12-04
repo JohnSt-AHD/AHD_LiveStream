@@ -152,7 +152,7 @@
                         <button type="button" class="info-tip-btn" data-info-tip="live-race" aria-expanded="false" aria-controls="info-tip-live-race" title="About live graphic race" aria-label="About live graphic race">i</button>
                     </div>
                     <div class="info-tip-panel" id="info-tip-live-race" hidden>
-                        <p>Sets the race for draw, lower third, and results on open vMix overlays, and pushes the same race to the CV laptop. Stream Deck <strong>NEXT</strong> and <strong>PREV</strong> use this same number. <strong>Auto</strong> follows daysheet time and advances when RowIT results are published. Use <strong>+</strong> / <strong>−</strong>, type a race, or click a daysheet row for delays and swaps — that switches to manual until you resume auto.</p>
+                        <p>Sets the race for draw, lower third, and results on open vMix overlays, and pushes the same race to the CV laptop. Stream Deck <strong>NEXT</strong> and <strong>PREV</strong> use this same number. A CV graphic key also sets the job: leader, start, names, or timing. The drone is required only for timing. <strong>Auto</strong> follows daysheet time and advances when RowIT results are published. Use <strong>+</strong> / <strong>−</strong>, type a race, or click a daysheet row for delays and swaps — that switches to manual until you resume auto.</p>
                     </div>
                     <div class="hub-live-race-controls hub-live-race-controls--auto">
                         <label class="hub-live-race-auto">
@@ -196,6 +196,25 @@
                     </div>
                     <p class="hub-live-race-meta" id="hubLiveRaceMeta"></p>
                     <p class="hub-live-race-cv" id="hubLiveRaceCvStatus"></p>
+                    <div class="hub-cv-assign" id="hubCvAssign">
+                        <p class="hub-cv-assign-kicker">This day</p>
+                        <div class="hub-cv-mode-pills" role="group" aria-label="Drone for this regatta day">
+                            <button type="button" class="hub-cv-mode-pill" id="hubCvDroneDay" aria-pressed="true">Drone today</button>
+                        </div>
+                        <p class="hub-cv-assign-kicker">This graphic</p>
+                        <div class="hub-cv-mode-pills" role="group" aria-label="CV job">
+                            <button type="button" class="hub-cv-mode-pill" data-cv-mode="leader">Leader</button>
+                            <button type="button" class="hub-cv-mode-pill" data-cv-mode="start">Start</button>
+                            <button type="button" class="hub-cv-mode-pill" data-cv-mode="identify">Names</button>
+                            <button type="button" class="hub-cv-mode-pill" data-cv-mode="timing">Timing</button>
+                        </div>
+                        <p class="hub-cv-assign-lead" id="hubCvModeLead">Graphic keys set this. Timing is the only job that needs the drone.</p>
+                        <div id="hubCvAssignList"></div>
+                        <div class="hub-live-race-controls">
+                            <button type="button" class="hub-btn hub-btn--compact" id="hubCvMatchStart">Match left to right</button>
+                            <button type="button" class="hub-btn hub-btn--compact" id="hubCvClearMap">Clear names</button>
+                        </div>
+                    </div>
                     <div class="hub-race-record hub-race-record--inline" id="hubRaceRecord">
                         <div class="hub-race-record-bar">
                             <button type="button" class="hub-race-record-toggle" id="hubRaceRecordToggle" aria-pressed="false">Record</button>
@@ -722,17 +741,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                             <span class="hub-link-icon" aria-hidden="true">⛵</span>
                             <span class="hub-link-text">
                                 <h3>Open Rowing CV</h3>
-                                <p>Tracking and Drone on one page. Start preview, assign lanes, watch the race.</p>
-                            </span>
-                            <span class="hub-link-arrow" aria-hidden="true">↗</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="hub-link-card hub-link-card--cv" id="hubCvDroneMapLink" href="http://127.0.0.1:8790/cv-drone-monitor.html" target="_blank" rel="noopener">
-                            <span class="hub-link-icon" aria-hidden="true">🗺</span>
-                            <span class="hub-link-text">
-                                <h3>CV Drone map</h3>
-                                <p>Course map, crew board, corner survey edit, and race clock.</p>
+                                <p>Tracking, then the Drone tab for the course map, crew board, clock, and corner survey.</p>
                             </span>
                             <span class="hub-link-arrow" aria-hidden="true">↗</span>
                         </a>
@@ -783,8 +792,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                     </div>
                     <ul class="hub-cv-advanced-links">
                         <li><a class="hub-cv-advanced-link" id="hubCvTrainAdvancedLink" href="http://127.0.0.1:8790/cv-train.html" target="_blank" rel="noopener">CV Training (prepare + fine-tune)</a></li>
-                        <li><a class="hub-cv-advanced-link" id="hubDroneMonitorLink" href="http://127.0.0.1:8790/cv-drone-monitor.html" target="_blank" rel="noopener">CV Drone map (course + survey)</a></li>
-                        <li><a class="hub-cv-advanced-link" id="hubDroneTabLink" href="http://127.0.0.1:8790/cv-analysis.html#drone" target="_blank" rel="noopener">Drone tab (Rowing CV page)</a></li>
+                        <li><a class="hub-cv-advanced-link" id="hubDroneTabLink" href="http://127.0.0.1:8790/cv-analysis.html#drone" target="_blank" rel="noopener">Drone — map, survey, and clock</a></li>
                         <li><a class="hub-cv-advanced-link" id="hubDroneTelemetryLink" href="http://127.0.0.1:5050/monitor" target="_blank" rel="noopener">Raw DJI OSD (bridge debug)</a></li>
                         <li><a class="hub-cv-advanced-link" href="cv-position-monitor.html">CV position debug (x/y API)</a></li>
                         <li><a class="hub-cv-advanced-link" href="vmix-cv-leader.html">Standalone leader line overlay</a></li>
@@ -1100,10 +1108,11 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
     <script src="hub-regatta-nz.js"></script>
     <script src="hub-csv.js?v=5"></script>
     <script src="regatta-csv-archive.js?v=4"></script>
-    <script src="hub-live-race.js?v=5"></script>
+    <script src="cv-broadcast.js?v=10"></script>
+    <script src="hub-live-race.js?v=13"></script>
     <script src="hub-calendar.js"></script>
     <script src="hub-regatta.js?v=6"></script>
-    <script src="hub-vmix-guide.js?v=6"></script>
+    <script src="hub-vmix-guide.js?v=9"></script>
     <script src="hub-race-record.js"></script>
     <script src="https://accounts.google.com/gsi/client" async></script>
     <script src="hub-archive-sheet-search.js?v=2"></script>

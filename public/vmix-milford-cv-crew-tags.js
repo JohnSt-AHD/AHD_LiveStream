@@ -280,18 +280,24 @@
 
         tag.appendChild(plates);
 
-        const logoUrl = boat.logoUrl || LOGO_PLACEHOLDER;
-        const logo = document.createElement('img');
-        logo.className = 'mf-crew-tag-logo';
-        logo.alt = '';
-        tag.appendChild(logo);
-        if (boat.logoUrl) applyLogoCutout(logo, boat.logoUrl);
-        else logo.src = logoUrl;
+        if (boat.named !== false) {
+            const logoUrl = boat.logoUrl || LOGO_PLACEHOLDER;
+            const logo = document.createElement('img');
+            logo.className = 'mf-crew-tag-logo';
+            logo.alt = '';
+            tag.appendChild(logo);
+            if (boat.logoUrl) applyLogoCutout(logo, boat.logoUrl);
+            else logo.src = logoUrl;
+        } else {
+            tag.classList.add('mf-crew-tag--unnamed');
+        }
 
         const name = el(
             'span',
             'mf-crew-tag-name',
-            boat.shortLabel || boat.label || `L${boat.slot}`,
+            boat.named === false
+                ? `CV ${boat.slot}`
+                : boat.shortLabel || boat.label || `L${boat.slot}`,
         );
         tag.appendChild(name);
 
@@ -406,7 +412,13 @@
             else rootEl.replaceChildren();
             return;
         }
-        const boats = map.enrichCvBoats(data, race, lookup());
+        const broadcast = global.AltitudeHdCvBroadcast;
+        const mode = broadcast?.getMode?.() || '';
+        if (broadcast?.noteBoats) broadcast.noteBoats(data);
+        const boats = map.enrichCvBoats(data, race, lookup(), {
+            mode,
+            laneMap: broadcast?.getLaneMap?.() || [],
+        });
         if (!boats.length) {
             if (useSample()) {
                 renderBoats(sampleBoats(race));

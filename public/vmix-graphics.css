@@ -2758,7 +2758,7 @@ body.cv-clip-still .cv-clip-video {
 }
 
 .kri-cv-leader--hold .kri-cv-leader__connector {
-    opacity: 0.92;
+    opacity: 0.88;
 }
 
 .kri-cv-leader--stale .kri-cv-leader__connector {
@@ -2782,6 +2782,7 @@ body.cv-clip-still .cv-clip-video {
     left: auto !important;
     top: auto !important;
     margin: 0 !important;
+    opacity: 0.88;
 }
 
 .kri-cv-leader .vg-kri-leader-panel {
@@ -2815,7 +2816,7 @@ body.cv-clip-still .cv-clip-video {
 }
 
 .kri-cv-start--hold .kri-cv-start__connector {
-    opacity: 0.92;
+    opacity: 0.88;
 }
 
 .kri-cv-start__card-wrap {
@@ -2832,6 +2833,7 @@ body.cv-clip-still .cv-clip-video {
     left: auto !important;
     top: auto !important;
     margin: 0 !important;
+    opacity: 0.88;
 }
 
 .kri-cv-start--intro .kri-cv-start__card-wrap {
@@ -2955,6 +2957,7 @@ body.cv-clip-still .cv-clip-video {
     top: 0 !important;
     margin: 0 !important;
     z-index: auto;
+    opacity: 0.88;
 }
 
 .kri-cv-draw .vg-kri-leader-panel {
@@ -2978,13 +2981,13 @@ body.cv-clip-still .cv-clip-video {
         opacity: 0;
     }
     to {
-        opacity: 0.92;
+        opacity: 0.88;
     }
 }
 
 @keyframes kri-cv-connector-fade-out {
     from {
-        opacity: 0.92;
+        opacity: 0.88;
     }
     to {
         opacity: 0;

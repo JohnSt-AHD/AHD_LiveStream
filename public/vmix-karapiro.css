@@ -1285,9 +1285,8 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  max-width: 240px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 10px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 12px;
   background: rgba(13, 17, 23, 0.93);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 14px 36px rgba(13, 17, 23, 0.55);
@@ -1310,15 +1309,15 @@
 }
 
 .kp-crew-logo--cvstart {
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
 }
 
 .kp-cvstart-lane {
   flex: 0 0 auto;
-  min-width: 28px;
-  height: 28px;
+  min-width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1326,7 +1325,7 @@
   background: var(--alt-sky);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -1337,21 +1336,19 @@
   min-width: 0;
 }
 
-.kp-cvstart-name {
-  font-family: var(--font-display);
-  font-size: 18px;
+.kp-cvstart-code {
+  font-family: var(--font-mono);
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1;
+  letter-spacing: 0.06em;
   color: var(--alt-cream);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 190px;
 }
 
 .kp-cvstart-abbr {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

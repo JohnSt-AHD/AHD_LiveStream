@@ -2,7 +2,7 @@
 
  * KRI CV crew tags (h) — the same lane ticket as the start, one per CV boat.
 
- * The ticket runs up the course, with a gap between the CV point and the blue plate.
+ * The tag sits on the box centre line, 50 px above the detection box. No venue offset.
 
  */
 
@@ -55,6 +55,8 @@
     let leaderSlot = null;
 
     let rafId = null;
+
+    let rafRequestedAt = 0;
 
     let lastFrameTs = 0;
 
@@ -308,7 +310,7 @@
 
 
 
-    const CV_GAP = 56;
+    const NORTH_PX = 50;
 
 
 
@@ -316,21 +318,13 @@
 
         const h = inst.cardWrap.offsetHeight || 68;
 
-        const deg = -90;
+        inst.cardWrap.style.left = `${ax}px`;
 
-        const rad = (deg * Math.PI) / 180;
-
-        const sx = ax + CV_GAP * Math.cos(rad);
-
-        const sy = ay + CV_GAP * Math.sin(rad);
-
-        inst.cardWrap.style.left = `${sx}px`;
-
-        inst.cardWrap.style.top = `${sy - h / 2}px`;
+        inst.cardWrap.style.top = `${ay - h / 2}px`;
 
         inst.cardWrap.style.transformOrigin = 'left center';
 
-        inst.cardWrap.style.transform = `rotate(${deg}deg)`;
+        inst.cardWrap.style.transform = 'rotate(-90deg)';
 
         inst.connector.classList.add('kri-cv-draw__connector--hidden');
 
@@ -338,19 +332,84 @@
 
 
 
-    function mapCvPoint(data, x, y) {
+    /**
+     * (mapped center x, mapped box-top y − 50) in 1920×1080 page pixels.
+     * Venue offset is not applied. A boat with no box sits 50 px above its center.
+     */
+    function placementPoint(data, boat) {
 
         const cv = global.AltitudeHdCvOverlay;
 
         if (!cv?.mapPoint) return null;
 
-        const refW = Number(data.refW) || DEFAULT_REF_W;
+        const refW = Number(data?.refW) || DEFAULT_REF_W;
 
-        const refH = Number(data.refH) || DEFAULT_REF_H;
+        const refH = Number(data?.refH) || DEFAULT_REF_H;
 
-        const offset = data.offset || cv.venueOffset?.(data.venue) || { x: 0, y: 0 };
+        const cx = Number(boat?.x);
 
-        return cv.mapPoint(x, y, refW, refH, offset);
+        const cy = Number(boat?.y);
+
+        if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+
+        const zero = { x: 0, y: 0 };
+
+        const center = cv.mapPoint(cx, cy, refW, refH, zero);
+
+        const x1 = Number(boat?.x1);
+
+        const y1 = Number(boat?.y1);
+
+        const x2 = Number(boat?.x2);
+
+        const y2 = Number(boat?.y2);
+
+        if (![x1, y1, x2, y2].every((n) => Number.isFinite(n))) {
+
+            return { left: center.left, top: center.top - NORTH_PX };
+
+        }
+
+        const topEdge = cv.mapPoint(cx, Math.min(y1, y2), refW, refH, zero);
+
+        return { left: center.left, top: topEdge.top - NORTH_PX };
+
+    }
+
+
+
+    /** The rotated tag grows upward from the anchor. Room for that tag has to be on the page. */
+    function pointOnScreen(pt, rise) {
+
+        if (!pt || !Number.isFinite(pt.left) || !Number.isFinite(pt.top)) return false;
+
+        const up = Math.max(160, Number(rise) || 220);
+
+        return pt.left >= 12 && pt.left <= OUT_W - 36 && pt.top >= up && pt.top <= OUT_H - 12;
+
+    }
+
+
+
+    function heldTags() {
+
+        return instances.some((inst) => inst.hasGood);
+
+    }
+
+
+
+    function hideInst(inst) {
+
+        inst.hasPos = false;
+
+        inst.hasGood = false;
+
+        inst.drawLane = null;
+
+        inst.cardWrap.style.visibility = 'hidden';
+
+        inst.connector.classList.add('kri-cv-draw__connector--hidden');
 
     }
 
@@ -461,6 +520,8 @@
 
             cardWrap.dataset.slot = String(slot);
 
+            cardWrap.style.visibility = 'hidden';
+
 
 
             const cardEl = draw?.lane
@@ -506,6 +567,8 @@
                 hasPos: false,
 
                 hasSmooth: false,
+
+                hasGood: false,
 
             });
 
@@ -597,21 +660,19 @@
 
 
 
-    function smoothFrame(ts) {
+    function stepSmooth(now) {
 
-        if (!root) {
+        if (!root) return false;
 
-            rafId = null;
+        if (!lastFrameTs) lastFrameTs = now;
 
-            return;
+        let dt = now - lastFrameTs;
 
-        }
+        if (!Number.isFinite(dt) || dt < 0) dt = 0;
 
-        if (!lastFrameTs) lastFrameTs = ts;
+        if (dt > 400) dt = 400;
 
-        const dt = Math.min(48, ts - lastFrameTs);
-
-        lastFrameTs = ts;
+        lastFrameTs = now;
 
         const tau = smoothTauMs();
 
@@ -629,7 +690,7 @@
 
                 inst.ay = inst.targetAy;
 
-            } else {
+            } else if (dt > 0) {
 
                 const blend = 1 - Math.exp(-dt / tau);
 
@@ -637,17 +698,23 @@
 
                 inst.ay += (inst.targetAy - inst.ay) * blend;
 
-                if (
+            }
 
-                    Math.abs(inst.targetAx - inst.ax) > 0.25 ||
+            if (
 
-                    Math.abs(inst.targetAy - inst.ay) > 0.25
+                Math.abs(inst.targetAx - inst.ax) > 0.25 ||
 
-                ) {
+                Math.abs(inst.targetAy - inst.ay) > 0.25
 
-                    moving = true;
+            ) {
 
-                }
+                moving = true;
+
+            } else {
+
+                inst.ax = inst.targetAx;
+
+                inst.ay = inst.targetAy;
 
             }
 
@@ -655,17 +722,31 @@
 
         }
 
+        return moving;
+
+    }
 
 
-        if (moving) {
+
+    function smoothFrame(ts) {
+
+        if (!root) {
+
+            rafId = null;
+
+            return;
+
+        }
+
+        if (stepSmooth(ts)) {
+
+            rafRequestedAt = ts;
 
             rafId = requestAnimationFrame(smoothFrame);
 
         } else {
 
             rafId = null;
-
-            lastFrameTs = 0;
 
         }
 
@@ -675,13 +756,36 @@
 
     function requestSmooth() {
 
-        if (rafId == null) {
+        const now = performance.now();
 
-            lastFrameTs = 0;
+        stepSmooth(now);
 
-            rafId = requestAnimationFrame(smoothFrame);
+        if (rafId != null && now - rafRequestedAt < 250) return;
+
+        if (rafId != null) {
+
+            cancelAnimationFrame(rafId);
+
+            rafId = null;
 
         }
+
+        rafRequestedAt = now;
+
+        rafId = requestAnimationFrame(smoothFrame);
+
+    }
+
+
+
+    /** Club tag only when the CV payload locked this boat to a real lane. */
+    function payloadLockLane(boat) {
+
+        if (!boat || boat.locked !== true) return null;
+
+        const lane = Number(boat.lane);
+
+        return Number.isFinite(lane) && lane >= 1 ? lane : null;
 
     }
 
@@ -689,7 +793,12 @@
 
     function updatePositions(data) {
 
-        const race = activeRace || global.VmixGraphics?.findRace?.(global.VmixGraphics?.getRaceParam?.());
+        const live = global.VmixGraphics?.findRace?.(global.VmixGraphics?.getRaceParam?.());
+        if (live && live.race !== activeRace?.race) {
+            activeRace = live;
+            for (const inst of instances) inst.drawLane = null;
+        }
+        const race = activeRace || live;
 
         const map = global.AltitudeHdCvBoatMap;
 
@@ -704,38 +813,71 @@
             laneMap: broadcast?.getLaneMap?.() || [],
         });
         const mapSig = JSON.stringify(broadcast?.getLaneMap?.() || []);
-        if (mapSig !== lastMapSig) {
+        const maxSlot = enriched.reduce((max, boat) => Math.max(max, Number(boat.slot) || 0), 0);
+        if (maxSlot > raceBoatCount) raceBoatCount = maxSlot;
+        // An emptied lane map is the stale flush, not "scratch every boat".
+        const mapCleared = mapSig === '[]' && lastMapSig && lastMapSig !== '[]' && heldTags();
+        if (!mapCleared && (mapSig !== lastMapSig || instances.length < raceBoatCount)) {
             lastMapSig = mapSig;
             mountInstances(activeRace, raceBoatCount, String(data?.boat_direction || 'left_to_right'));
         }
 
-        const bySlot = {};
+        const placements = [];
+        for (const boat of enriched) {
+            const lane = payloadLockLane(boat);
+            if (!lane) continue;
+            const pt = placementPoint(data, boat);
+            if (!pointOnScreen(pt, 220)) continue;
+            placements.push({ slot: boat.slot, lane, pt });
+        }
+        // No locked boat on the page: keep the tags that are already up.
+        if (!placements.length && heldTags()) {
+            requestSmooth();
+            return;
+        }
 
-        for (const boat of enriched) bySlot[boat.slot] = boat;
-
-
+        const placedBySlot = {};
+        for (const row of placements) placedBySlot[row.slot] = row;
 
         for (const inst of instances) {
 
-            const boat = bySlot[inst.slot];
+            const row = placedBySlot[inst.slot];
+            const boat = enriched.find((item) => item.slot === inst.slot);
+            const lane = payloadLockLane(boat);
+            const pt = lane ? placementPoint(data, boat) : null;
 
-            if (!boat) {
-
-                inst.hasPos = false;
-
-                inst.connector.classList.add('kri-cv-draw__connector--hidden');
-
+            if (!row) {
+                if (lane && inst.hasGood && pt && !pointOnScreen(pt, inst.cardEl?.offsetWidth || inst.lineLength || 220)) continue;
+                hideInst(inst);
                 continue;
-
             }
 
-            const pt = mapCvPoint(data, boat.x, boat.y);
+            if (row.lane !== inst.drawLane) {
+                const build = global.VmixGraphics?.buildKriCvDrawCard;
+                const cardEl = build?.(race, row.lane, { slot: inst.slot, isLeader: false });
+                if (!cardEl) {
+                    hideInst(inst);
+                    continue;
+                }
+                resetDrawCardLayout(cardEl);
+                inst.cardWrap.replaceChildren(cardEl);
+                inst.cardEl = cardEl;
+                inst.drawLane = row.lane;
+                inst.lineLength = measureLineLength(cardEl);
+            }
 
-            if (!pt) continue;
+            const rise = inst.cardEl?.offsetWidth || 220;
+            if (!pointOnScreen(row.pt, rise)) {
+                if (inst.hasGood) continue;
+                hideInst(inst);
+                continue;
+            }
 
-            inst.targetAx = Math.max(0, Math.min(OUT_W, pt.left));
+            inst.cardWrap.style.visibility = '';
 
-            inst.targetAy = Math.max(0, Math.min(OUT_H, pt.top));
+            inst.targetAx = row.pt.left;
+
+            inst.targetAy = row.pt.top;
 
             if (!inst.hasSmooth) {
 
@@ -748,6 +890,8 @@
             }
 
             inst.hasPos = true;
+
+            inst.hasGood = true;
 
             applyAnchor(inst, inst.ax, inst.ay);
 
@@ -767,11 +911,31 @@
 
         try {
 
-            const data = await global.AltitudeHdCvOverlay.fetchPosition();
+            const overlay = global.AltitudeHdCvOverlay;
+            const api = overlay.laptopApiBase?.() || 'http://127.0.0.1:8790';
+            const [data, raceRes] = await Promise.all([
+                overlay.fetchPosition(),
+                fetch(`${api}/api/race`, { cache: 'no-store' }).catch(() => null),
+            ]);
+
+            if (!root) return;
+
+            let jobMode = null;
+            if (raceRes && raceRes.ok) {
+                const race = await raceRes.json().catch(() => null);
+                if (race && Object.prototype.hasOwnProperty.call(race, 'cv_mode')) {
+                    jobMode = String(race.cv_mode || '');
+                }
+            }
 
             if (!data || data.stale) {
 
                 staleTicks += 1;
+
+                if (heldTags()) {
+                    root.classList.remove('kri-cv-draw--stale');
+                    return;
+                }
 
                 if (staleTicks >= 3) root.classList.add('kri-cv-draw--stale');
 
@@ -783,13 +947,16 @@
 
             root.classList.remove('kri-cv-draw--stale');
 
+            // The stale flush blanks the job for a moment. Tags already up stay.
+            if (jobMode === '' && heldTags()) return;
+
             updatePositions(data);
 
         } catch {
 
             staleTicks += 1;
 
-            if (staleTicks >= 3) root.classList.add('kri-cv-draw--stale');
+            if (root && staleTicks >= 3 && !heldTags()) root.classList.add('kri-cv-draw--stale');
 
         }
 
@@ -837,7 +1004,7 @@
 
             'left_to_right';
 
-
+        if (!root) return;
 
         mountInstances(activeRace, raceBoatCount, direction);
 
@@ -882,6 +1049,8 @@
         startPoll();
 
         await wait(INTRO_MS);
+
+        if (!root) return;
 
         root.classList.remove('kri-cv-draw--intro');
 

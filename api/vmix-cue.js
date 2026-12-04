@@ -17,6 +17,8 @@
 
 const WAIT_MS = 25000;
 
+const CV_MODES = new Set(['leader', 'start', 'identify', 'timing']);
+
 let cue = {
     id: 0,
     action: null,
@@ -26,10 +28,16 @@ let cue = {
     step: null,
     t: 0,
     liveRace: null,
+    cvMode: null,
+    laneMap: [],
 };
 
 /** Last race announced by the hub or the overlay. Survives later graphic cues. */
 let sharedRace = null;
+/** CV job selected by the graphic key. Survives later non-CV cues. */
+let sharedMode = null;
+/** Slot → lane locks for the current race. Cleared when the race changes. */
+let sharedLaneMap = [];
 
 const waiters = new Set();
 
@@ -54,6 +62,40 @@ function slug(raw) {
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '')
         .slice(0, 24);
+}
+
+function parseLaneMap(raw) {
+    let list = raw;
+    if (typeof raw === 'string') {
+        const text = raw.trim();
+        if (!text) return [];
+        if (text.startsWith('[')) {
+            try {
+                list = JSON.parse(text);
+            } catch {
+                return [];
+            }
+        } else {
+            list = text.split(',').map((part) => {
+                const [slot, lane] = part.split(':');
+                return { slot, lane, locked: true };
+            });
+        }
+    }
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const row of list) {
+        const slot = parseInt(row?.slot, 10);
+        const lane = parseInt(row?.lane, 10);
+        if (!Number.isFinite(slot) || !Number.isFinite(lane)) continue;
+        if (slot < 1 || lane < 1 || slot > 16 || lane > 16) continue;
+        if (seen.has(slot)) continue;
+        seen.add(slot);
+        out.push({ slot, lane, locked: row?.locked !== false });
+    }
+    out.sort((a, b) => a.slot - b.slot);
+    return out;
 }
 
 function parseCue(src) {
@@ -111,16 +153,36 @@ function parseCue(src) {
         if (/^[A-Za-z0-9][A-Za-z0-9 ._()\-]{0,31}$/.test(value)) race = value;
     }
 
+    const modeRaw = slug(field(src, 'mode', 'cvMode', 'cv_mode'));
+    const cvMode = CV_MODES.has(modeRaw) ? modeRaw : null;
+
+    let laneMap = null;
+    if (src.laneMap != null || src.lane_map != null || src.map != null) {
+        laneMap = parseLaneMap(src.laneMap ?? src.lane_map ?? src.map);
+    }
+    const clearMap =
+        src.clearMap === '1' ||
+        src.clearMap === 'true' ||
+        src.clearMap === true ||
+        src.clearmap === '1';
+
+    if (!action && cvMode) action = 'mode';
+    if (!action && laneMap) action = 'lanemap';
+    if (!action && clearMap) action = 'clearmap';
     if (!action && lane != null) action = 'lane';
     if (!action && race) action = 'race';
     if (!action) return null;
     if (action === 'in' && !graphic) return null;
 
-    return { action, graphic, lane, race, step };
+    return { action, graphic, lane, race, step, cvMode, laneMap, clearMap };
 }
 
 function publish(next) {
+    const raceChanged = Boolean(next.race && next.race !== sharedRace);
     if (next.race) sharedRace = next.race;
+    if (raceChanged || next.clearMap) sharedLaneMap = [];
+    if (Array.isArray(next.laneMap)) sharedLaneMap = next.laneMap;
+    if (next.cvMode) sharedMode = next.cvMode;
     cue = {
         id: cue.id + 1,
         action: next.action,
@@ -130,6 +192,8 @@ function publish(next) {
         step: next.step,
         t: Date.now(),
         liveRace: sharedRace,
+        cvMode: sharedMode,
+        laneMap: sharedLaneMap,
     };
     const pending = [...waiters];
     waiters.clear();
@@ -180,6 +244,9 @@ function cueLabel(row) {
     if (row.action === 'step') return row.step === -1 ? 'Previous race' : 'Next race';
     if (row.action === 'lane') return `Lane ${row.lane}`;
     if (row.action === 'race') return `Race ${row.race}`;
+    if (row.action === 'mode') return `CV ${row.cvMode}`;
+    if (row.action === 'lanemap') return `Crew map ${row.laneMap?.length || 0}`;
+    if (row.action === 'clearmap') return 'Crew map cleared';
     return row.action;
 }
 

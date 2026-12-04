@@ -65,23 +65,95 @@
         return enrichLaneEntry(lanes[idx], lookup);
     }
 
-    /** Attach crew/logo to each CV boat using slot → draw mapping. */
-    function enrichCvBoats(data, race, lookup) {
+    function drawForLane(lane, race, lookup) {
+        const entry = (race?.lanes || []).find(
+            (row) => row && row.code && Number(row.lane) === Number(lane),
+        );
+        return entry ? enrichLaneEntry(entry, lookup) : null;
+    }
+
+    /**
+     * Identify (boat tags) uses only a payload lock plus that boat's lane.
+     * A stored lane map must not name an unlocked boat. Leader may still
+     * follow a manual lane-map row. Timing may use the lane on the boat when
+     * nothing is locked. Start never guesses from screen order.
+     */
+    function resolveLane(boat, mode, laneMap) {
+        if (mode === 'identify') {
+            if (boat?.locked !== true) return null;
+            const lane = Number(boat?.lane);
+            return Number.isFinite(lane) && lane >= 1 ? lane : null;
+        }
+        const slot = Number(boat?.slot);
+        const locked = (laneMap || []).find(
+            (row) => Number(row?.slot) === slot && row?.locked !== false,
+        );
+        if (locked && Number.isFinite(Number(locked.lane))) return Number(locked.lane);
+        if (mode === 'leader') {
+            if (boat?.locked === true) {
+                const lane = Number(boat?.lane ?? boat?.slot);
+                if (Number.isFinite(lane) && lane >= 1) return lane;
+            }
+            return null;
+        }
+        if (mode === 'start') return null;
+        const lane = Number(boat?.lane);
+        return Number.isFinite(lane) ? lane : null;
+    }
+
+    function screenScore(boat, data) {
+        const chain = Number(boat?.chainage_m);
+        if (Number.isFinite(chain)) return chain;
+        const dir = normalizeDirection(
+            data?.boat_direction ||
+                data?.boatDirection ||
+                (data?.venue === 'twizel' ? 'right_to_left' : 'left_to_right'),
+        );
+        const x = Number(boat?.x);
+        if (!Number.isFinite(x)) return -Infinity;
+        return dir === 'right_to_left' ? -x : x;
+    }
+
+    /** Attach crew/logo. With a CV mode, names come only from the lane map. */
+    function enrichCvBoats(data, race, lookup, options) {
         const boats = Array.isArray(data?.boats) ? data.boats : [];
+        const mode = options?.mode || '';
+        const laneMap = options?.laneMap;
+        const useAssignment = mode === 'leader' || mode === 'start' || mode === 'identify' || mode === 'timing';
         const direction =
             data?.boat_direction ||
             data?.boatDirection ||
             (data?.venue === 'twizel' ? 'right_to_left' : 'left_to_right');
         return boats.map((boat) => {
-            const draw = mapSlotToDraw(boat.slot, race, direction, lookup);
+            let draw = null;
+            let named = false;
+            if (useAssignment) {
+                const lane = resolveLane(boat, mode, laneMap || []);
+                draw = lane ? drawForLane(lane, race, lookup) : null;
+                named = Boolean(draw);
+            } else {
+                draw = mapSlotToDraw(boat.slot, race, direction, lookup);
+                named = Boolean(draw);
+            }
             return {
                 ...boat,
                 drawLane: draw?.lane ?? null,
                 label: draw?.label || null,
-                shortLabel: draw?.shortLabel || null,
+                shortLabel: named ? draw.shortLabel : null,
                 logoUrl: draw?.logoUrl || null,
+                named,
             };
         });
+    }
+
+    /** Boat furthest along the frame. Name is set only when the slot is locked. */
+    function frontBoat(data, race, lookup, options) {
+        const enriched = enrichCvBoats(data, race, lookup, options);
+        if (!enriched.length) return null;
+        const ranked = [...enriched].sort(
+            (a, b) => screenScore(b, data) - screenScore(a, data),
+        );
+        return ranked[0] || null;
     }
 
     /** Pick draw lane nearest to CV leader x,y. */
@@ -107,7 +179,10 @@
         normalizeDirection,
         lanesInScreenOrder,
         mapSlotToDraw,
+        drawForLane,
+        resolveLane,
         enrichCvBoats,
+        frontBoat,
         leaderDrawLane,
     };
 })(typeof window !== 'undefined' ? window : globalThis);
