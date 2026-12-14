@@ -1,0 +1,71 @@
+Event,#,Event Type,Gender,Class,Boat,Seats,Oars,Coxed,Other,Special Distance,Sponsor
+1,1P,Opn 1X (P) [1000m],Open,Opn,1X,1,Scull,N,Para,1000m,Fresh Choice Supermarket Leamington
+2,2,W Clb 2X,W,Clb,2X,2,Scull,N,,,The Clements
+3,3,G U18 2X,W,U18 ,2X,2,Scull,N,,,vegeFRESH
+4,4,M Clb 2X,M,Clb,2X,2,Scull,N,,,Footloose Cambridge
+5,5,B U18 2X,M,U18 ,2X,2,Scull,N,,,Rob Bristow - rowing images
+6,6I,W Int 4+,W,Int,4+,4,Sweep,Y,,,Waikato University
+6,6U,G U16 4+,W,U16 ,4+,4,Sweep,Y,,,Waikato University
+7,7,W Nov 2X,W,Nov,2X,2,Scull,N,,,Accommodation Rental Solutions
+8,8,B U16 4X+,M,U16 ,4X+,4,Scull,Y,,,Unichem Cambridge Pharmacy
+9,9,M Int 4X+,M,Int,4X+,4,Scull,Y,,,Pub Charity
+10,10,M Nov 8+,M,Nov,8+,8,Sweep,Y,,,Fueling Youth Athletes
+11,11,M Opn 2-,M,Opn,2-,2,Sweep,N,,,Partners Life
+12,12,W Opn 2-,W,Opn,2-,2,Sweep,N,,,Partners Life
+13,13C,W Clb 8+,W,Clb,8+,8,Sweep,Y,,,Goldsmiths Gallery
+13,13J,G U18 8+,W,U18 ,8+,8,Sweep,Y,,,Goldsmiths Gallery
+14,14,W Int 2X,W,Int,2X,2,Scull,N,,,Lewis Lawyers
+15,15,G U16 2X,W,U16 ,2X,2,Scull,N,,,Top Notch Calves
+16,16,W Nov 4+,W,Nov,4+,4,Sweep,Y,,,Jibbitz Fairy
+17,17I,M Int 8+,M,Int,8+,8,Sweep,Y,,,Kebabelicious
+17,17U,B U16 8+,M,U16 ,8+,8,Sweep,Y,,,Kebabelicious
+18,18,M Clb 4-,M,Clb,4-,4,Sweep,N,,,Livingstone Building
+19,19,B U18 4+,M,U18 ,4+,4,Sweep,Y,,,NZ Community Trust
+20,20,M Opn 2X,M,Opn,2X,2,Scull,N,,,The Clements
+21,21,W Opn 2X,W,Opn,2X,2,Scull,N,,,Mazda
+23,23,M Nov 4X+,M,Nov,4X+,4,Scull,Y,,,Croker Oars - New Zealand Ltd
+24,24,M Int 2X,M,Int,2X,2,Scull,N,,,MobiComm Ltd
+25,25,B U16 2X,M,U16 ,2X,2,Scull,N,,,Oarthentic Oars
+26,26,W Clb 4X-,W,Clb,4X-,4,Scull,N,,,Livingstone Building
+27,27,G U18 4X+,W,U18 ,4X+,4,Scull,Y,,,Lorna Jane
+28,28,M Clb 1X,M,Clb,1X,1,Scull,N,,,vegeFRESH
+29,29,B U18 1X,M,U18 ,1X,1,Scull,N,,,Accommodation Rental Solutions
+30,30,W Int 8X+,W,Int,8X+,8,Scull,Y,,,Laszlo Boats
+31,31,W Nov 8+,W,Nov,8+,8,Sweep,Y,,,Croker Oars - New Zealand Ltd
+32,32M,M Opn 4X-,M,Opn,4X-,4,Scull,N,,,Bont Rowing
+32,32W,W Opn 4X-,W,Opn,4X-,4,Scull,N,,,Bont Rowing
+33,33C,W Clb 2-,W,Clb,2-,2,Sweep,N,,,Grassroots Trust
+33,33J,G U18 2-,W,U18 ,2-,2,Sweep,N,,,Grassroots Trust
+34,34C,M Clb 8+,M,Clb,8+,8,Sweep,Y,,,S L Racing
+34,34J,B U18 8+,M,U18 ,8+,8,Sweep,Y,,,S L Racing
+35,35,M Int 8X+,M,Int,8X+,8,Scull,Y,,,Top Notch Calves
+36,36,M Nov 4+,M,Nov,4+,4,Sweep,Y,,,Just Horse'n Around
+37,37I,W Int 8+,W,Int,8+,8,Sweep,Y,,,Partners Life
+37,37U,G U16 8+,W,U16 ,8+,8,Sweep,Y,,,Partners Life
+38,38M,M Opn 4-,M,Opn,4-,4,Sweep,N,,,Footloose Cambridge
+38,38W,W Opn 4-,W,Opn,4-,4,Sweep,N,,,Footloose Cambridge
+39,39,W Clb 1X,W,Clb,1X,1,Scull,N,,,Mazda
+40,40,G U18 1X,W,U18 ,1X,1,Scull,N,,,MobiComm Ltd
+41,41,W Nov 8X+,W,Nov,8X+,8,Scull,Y,,,Lorna Jane
+42,42,M Clb 4X-,M,Clb,4X-,4,Scull,N,,,Neat Meat
+43,43,B U18 4X+,M,U18 ,4X+,4,Scull,Y,,,Fresh Choice Supermarket Leamington
+44,44,G U16 4X+,W,U16 ,4X+,4,Scull,Y,,,Fueling Youth Athletes
+45,45,W Int 4X+,W,Int,4X+,4,Scull,Y,,,Lewis Lawyers
+46,46I,M Int 4+,M,Int,4+,4,Sweep,Y,,,Livingstone Building
+46,46U,B U16 4+,M,U16 ,4+,4,Sweep,Y,,,Livingstone Building
+47,47,M Opn 1X,M,Opn,1X,1,Scull,N,,,Fresh Choice Supermarket Leamington
+48,48,W Opn 1X,W,Opn,1X,1,Scull,N,,,Partners Life
+49,49,M Nov 8X+,M,Nov,8X+,8,Scull,Y,,,Waikato University
+50,50,W Clb 4-,W,Clb,4-,4,Sweep,N,,,The Clements
+51,51,G U18 4+,W,U18 ,4+,4,Sweep,Y,,,Jibbitz Fairy
+52,52C,M Clb 2-,M,Clb,2-,2,Sweep,N,,,Aotearoa Boat Company
+52,52J,B U18 2-,M,U18 ,2-,2,Sweep,N,,,Aotearoa Boat Company
+53,53I,I 2X (P) [1000m],Open,Opn,2X,2,Scull,N,Inclusion Para,1000m,Rob Bristow - rowing images
+54,54,W Nov 4X+,W,Nov,4X+,4,Scull,Y,,,Oarthentic Oars
+55,55,W Int 1X,W,Int,1X,1,Scull,N,,,vegeFRESH
+56,56,G U16 1X,W,U16 ,1X,1,Scull,N,,,Laszlo Boats
+57,57,M Int 1X,M,Int,1X,1,Scull,N,,,Bont Rowing
+58,58,B U16 1X,M,U16 ,1X,1,Scull,N,,,Accommodation Rental Solutions
+59,59,M Nov 2X,M,Nov,2X,2,Scull,N,,,Unichem Cambridge Pharmacy
+60,60M,M Opn 8+,M,Opn,8+,8,Sweep,Y,,,Fresh Choice Supermarket Leamington
+60,60W,W Opn 8+,W,Opn,8+,8,Sweep,Y,,,Fresh Choice Supermarket Leamington
