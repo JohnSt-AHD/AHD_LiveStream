@@ -1,0 +1,10 @@
+{
+  "regattas": [
+    {
+      "code": "kric2026r1",
+      "name": "Karapiro Christmas Regatta 2026",
+      "drivePrefix": "KRIC",
+      "cameras": ["Stream", "Start cam", "Barge", "Drone", "Finish"]
+    }
+  ]
+}

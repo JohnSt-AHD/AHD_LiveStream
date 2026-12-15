@@ -1,5 +1,5 @@
 /**
- * Hub race archive — search videos and photos on the AHD Google Drive.
+ * Hub race archive — pick a regatta, search race/athlete/club, toggle camera, preview Drive.
  * Sign in with a Google account that can open the Shared Drive.
  */
 (function () {
@@ -10,31 +10,22 @@
     const LS_CLIENT = 'altitudeHdDriveOauthClientId_v1';
     const SS_TOKEN = 'altitudeHdDriveAccessToken_v1';
     const SS_EXPIRY = 'altitudeHdDriveAccessExpiry_v1';
-    const SUGGESTIONS = [
-        'Maadi',
-        'Karāpiro',
-        'Nationals',
-        'Christmas',
-        'Masters',
-        'Beach Sprints',
-    ];
-    const YEARS = ['2026', '2025', '2024', '2023', '2022', '2021', '2020'];
+    const CATALOG_URL = 'data/archive-video-regattas.json';
+    const DEFAULT_CAMERAS = ['Stream', 'Start cam', 'Barge', 'Drone', 'Finish'];
 
-    const thumbUrls = new Map();
     let tokenClient = null;
     let oauthClientId = '';
 
     const state = {
+        catalog: [],
+        regattaCode: '',
+        drivePrefix: 'KRIC',
+        cameras: DEFAULT_CAMERAS.slice(),
         q: '',
-        also: [],
         sheet: null,
-        type: 'all',
-        folderId: DRIVE_ID,
-        folderName: 'AHD Drive',
-        parentId: null,
-        crumbs: [{ id: DRIVE_ID, name: 'AHD Drive' }],
-        nextPageToken: null,
-        configured: null,
+        selectedRace: null,
+        cameraFiles: {},
+        activeCamera: '',
         loading: false,
     };
 
@@ -42,62 +33,11 @@
         return document.getElementById(id);
     }
 
-    function driveSearchUrl(query, type) {
-        const parts = [];
-        const year = String(query || '').match(/\b((?:19|20)\d{2})\b/);
-        if (query) parts.push(query);
-        if (type === 'video') parts.push('type:video');
-        if (type === 'image') parts.push('type:image');
-        if (type === 'folder') parts.push('type:folder');
-        if (year) {
-            parts.push(`after:${year[1]}-01-01`);
-            parts.push(`before:${Number(year[1]) + 1}-01-01`);
-        }
-        const q = encodeURIComponent(parts.join(' ').trim() || 'type:video OR type:image');
-        return `https://drive.google.com/drive/search?q=${q}`;
-    }
-
-    function fmtSize(n) {
-        if (n == null || !Number.isFinite(n)) return '';
-        if (n < 1024) return `${n} B`;
-        if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-        if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-        return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-    }
-
-    function fmtDate(iso) {
-        if (!iso) return '';
-        try {
-            return new Date(iso).toLocaleDateString(undefined, {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-            });
-        } catch {
-            return '';
-        }
-    }
-
-    function kindLabel(kind) {
-        if (kind === 'video') return 'Video';
-        if (kind === 'image') return 'Photo';
-        if (kind === 'folder') return 'Folder';
-        return 'File';
-    }
-
     function setStatus(text, isError) {
         const el = $('hubArchiveStatus');
         if (!el) return;
         el.textContent = text || '';
         el.classList.toggle('hub-archive-status--error', Boolean(isError));
-    }
-
-    function setTypeButtons() {
-        document.querySelectorAll('[data-archive-type]').forEach((btn) => {
-            const on = btn.getAttribute('data-archive-type') === state.type;
-            btn.classList.toggle('is-active', on);
-            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
     }
 
     function readStoredClientId() {
@@ -160,33 +100,6 @@
         return headers;
     }
 
-    function revokeThumbs() {
-        for (const url of thumbUrls.values()) {
-            try {
-                URL.revokeObjectURL(url);
-            } catch {
-                /* ignore */
-            }
-        }
-        thumbUrls.clear();
-    }
-
-    async function loadThumb(img, fileId) {
-        if (thumbUrls.has(fileId)) {
-            img.src = thumbUrls.get(fileId);
-            return;
-        }
-        const res = await fetch(`${API_URL}?thumb=${encodeURIComponent(fileId)}`, {
-            headers: authHeaders(),
-        });
-        if (!res.ok) throw new Error('thumb');
-        const blob = await res.blob();
-        if (!blob.type.startsWith('image/')) throw new Error('thumb');
-        const url = URL.createObjectURL(blob);
-        thumbUrls.set(fileId, url);
-        img.src = url;
-    }
-
     function updateAuthUi(signedIn) {
         const signIn = $('hubArchiveSignIn');
         const signOut = $('hubArchiveSignOut');
@@ -194,12 +107,12 @@
         const signed = $('hubArchiveSignedIn');
         if (signIn) signIn.hidden = signedIn || !oauthClientId;
         if (signOut) signOut.hidden = !signedIn;
-        if (signed) {
-            signed.hidden = !signedIn;
-        }
+        if (signed) signed.hidden = !signedIn;
         if (setup) setup.hidden = Boolean(oauthClientId);
         const clientInput = $('hubArchiveClientId');
         if (clientInput && oauthClientId && !clientInput.value) clientInput.value = oauthClientId;
+        const fallback = $('hubArchiveFallback');
+        if (fallback) fallback.hidden = signedIn || !oauthClientId;
     }
 
     function gisReady() {
@@ -235,7 +148,7 @@
                 if (response?.access_token) {
                     saveToken(response.access_token, response.expires_in);
                     updateAuthUi(true);
-                    load({ reset: true });
+                    if (state.selectedRace) loadRaceVideos(state.selectedRace);
                 }
             },
         });
@@ -263,48 +176,13 @@
         const token = readToken();
         clearToken();
         updateAuthUi(false);
-        revokeThumbs();
+        clearCameraUi();
         if (token && window.google?.accounts?.oauth2?.revoke) {
             window.google.accounts.oauth2.revoke(token, () => {});
         }
-        load({ reset: true });
-    }
-
-    function renderCrumbs() {
-        const nav = $('hubArchiveCrumbs');
-        if (!nav) return;
-        nav.hidden = Boolean(state.q) || state.crumbs.length <= 1;
-        nav.replaceChildren();
-        if (nav.hidden) return;
-
-        state.crumbs.forEach((crumb, i) => {
-            if (i > 0) {
-                const sep = document.createElement('span');
-                sep.className = 'hub-archive-crumb-sep';
-                sep.textContent = '/';
-                nav.appendChild(sep);
-            }
-            const last = i === state.crumbs.length - 1;
-            if (last) {
-                const span = document.createElement('span');
-                span.className = 'hub-archive-crumb is-current';
-                span.textContent = crumb.name;
-                nav.appendChild(span);
-            } else {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'hub-archive-crumb';
-                btn.textContent = crumb.name;
-                btn.addEventListener('click', () => {
-                    state.crumbs = state.crumbs.slice(0, i + 1);
-                    state.folderId = crumb.id;
-                    state.folderName = crumb.name;
-                    state.parentId = i > 0 ? state.crumbs[i - 1].id : null;
-                    load({ reset: true });
-                });
-                nav.appendChild(btn);
-            }
-        });
+        setStatus(state.sheet?.total
+            ? `${state.sheet.total} race${state.sheet.total === 1 ? '' : 's'} found. Sign in to open videos.`
+            : 'Signed out.');
     }
 
     function openPreview(file) {
@@ -332,73 +210,140 @@
         else dialog.hidden = true;
     }
 
-    function renderFiles(files, append) {
+    function searchFold(value) {
+        return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function cameraFromName(name) {
+        const n = String(name || '');
+        for (const cam of state.cameras) {
+            if (n.endsWith(` ${cam}.mp4`) || n.endsWith(` ${cam}`)) return cam;
+        }
+        return '';
+    }
+
+    function currentRegatta() {
+        return state.catalog.find((r) => r.code === state.regattaCode) || null;
+    }
+
+    function applyRegatta(code) {
+        const entry = state.catalog.find((r) => r.code === code) || state.catalog[0];
+        if (!entry) return;
+        state.regattaCode = entry.code;
+        state.drivePrefix = entry.drivePrefix || 'KRIC';
+        state.cameras = Array.isArray(entry.cameras) && entry.cameras.length
+            ? entry.cameras.slice()
+            : DEFAULT_CAMERAS.slice();
+        const sel = $('hubArchiveRegatta');
+        if (sel) sel.value = entry.code;
+    }
+
+    async function loadCatalog() {
+        const sel = $('hubArchiveRegatta');
+        try {
+            const res = await fetch(CATALOG_URL, { cache: 'no-store' });
+            const json = res.ok ? await res.json() : { regattas: [] };
+            state.catalog = Array.isArray(json.regattas) ? json.regattas : [];
+        } catch {
+            state.catalog = [];
+        }
+        if (!state.catalog.length) {
+            state.catalog = [{
+                code: 'kric2026r1',
+                name: 'Karapiro Christmas Regatta 2026',
+                drivePrefix: 'KRIC',
+                cameras: DEFAULT_CAMERAS.slice(),
+            }];
+        }
+        if (sel) {
+            sel.replaceChildren();
+            for (const row of state.catalog) {
+                const opt = document.createElement('option');
+                opt.value = row.code;
+                opt.textContent = row.name || row.code;
+                sel.appendChild(opt);
+            }
+        }
+        applyRegatta(state.catalog[0].code);
+    }
+
+    function clearCameraUi() {
+        state.cameraFiles = {};
+        state.activeCamera = '';
+        const wrap = $('hubArchiveCameras');
+        const row = $('hubArchiveCameraRow');
+        const results = $('hubArchiveResults');
+        if (wrap) wrap.hidden = true;
+        if (row) row.replaceChildren();
+        if (results) {
+            results.replaceChildren();
+            results.hidden = true;
+        }
+    }
+
+    function renderCameras() {
+        const wrap = $('hubArchiveCameras');
+        const row = $('hubArchiveCameraRow');
+        if (!wrap || !row) return;
+        row.replaceChildren();
+        const available = state.cameras.filter((cam) => state.cameraFiles[cam]);
+        if (!available.length) {
+            wrap.hidden = true;
+            return;
+        }
+        for (const cam of state.cameras) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'hub-archive-camera';
+            btn.textContent = cam;
+            btn.disabled = !state.cameraFiles[cam];
+            btn.setAttribute('aria-pressed', state.activeCamera === cam ? 'true' : 'false');
+            if (state.activeCamera === cam) btn.classList.add('is-active');
+            btn.addEventListener('click', () => {
+                if (!state.cameraFiles[cam]) return;
+                state.activeCamera = cam;
+                renderCameras();
+                renderActiveFile();
+                openPreview(state.cameraFiles[cam]);
+            });
+            row.appendChild(btn);
+        }
+        wrap.hidden = false;
+    }
+
+    function renderActiveFile() {
         const list = $('hubArchiveResults');
         if (!list) return;
-        if (!append) {
-            revokeThumbs();
-            list.replaceChildren();
+        list.replaceChildren();
+        const file = state.cameraFiles[state.activeCamera];
+        if (!file) {
+            list.hidden = true;
+            return;
         }
-
-        for (const file of files) {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = `hub-archive-item hub-archive-item--${file.kind}`;
-
-            const thumbWrap = document.createElement('span');
-            thumbWrap.className = 'hub-archive-thumb';
-            thumbWrap.setAttribute('aria-hidden', 'true');
-
-            if (file.kind !== 'folder') {
-                const img = document.createElement('img');
-                img.alt = '';
-                img.loading = 'lazy';
-                thumbWrap.appendChild(img);
-                loadThumb(img, file.id).catch(() => {
-                    img.remove();
-                    thumbWrap.textContent = file.kind === 'video' ? '▶' : '◉';
-                });
-            } else {
-                thumbWrap.textContent = '📁';
-            }
-
-            const meta = document.createElement('span');
-            meta.className = 'hub-archive-item-text';
-            const title = document.createElement('strong');
-            title.textContent = file.name;
-            const sub = document.createElement('span');
-            const bits = [kindLabel(file.kind), fmtDate(file.modifiedTime), fmtSize(file.size)].filter(Boolean);
-            sub.textContent = bits.join(' · ');
-            meta.append(title, sub);
-            item.append(thumbWrap, meta);
-
-            item.addEventListener('click', () => {
-                if (file.kind === 'folder') {
-                    state.q = '';
-                    const input = $('hubArchiveQuery');
-                    if (input) input.value = '';
-                    state.crumbs = [...state.crumbs, { id: file.id, name: file.name }];
-                    state.folderId = file.id;
-                    state.folderName = file.name;
-                    state.parentId = state.crumbs.at(-2)?.id || DRIVE_ID;
-                    load({ reset: true });
-                    return;
-                }
-                openPreview(file);
-            });
-
-            list.appendChild(item);
-        }
-
-        list.hidden = list.childElementCount === 0;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'hub-archive-item hub-archive-item--video';
+        const meta = document.createElement('span');
+        meta.className = 'hub-archive-item-text';
+        const title = document.createElement('strong');
+        title.textContent = file.name;
+        const sub = document.createElement('span');
+        sub.textContent = `${state.activeCamera} · click to preview`;
+        meta.append(title, sub);
+        item.append(meta);
+        item.addEventListener('click', () => openPreview(file));
+        list.appendChild(item);
+        list.hidden = false;
     }
 
     function renderSheetMatches(sheet) {
         const el = $('hubArchiveSheets');
         if (!el) return;
         el.replaceChildren();
-        const matches = sheet?.matches || [];
         state.sheet = sheet || null;
+        const matches = sheet?.matches || [];
         if (!matches.length) {
             el.hidden = true;
             return;
@@ -407,10 +352,12 @@
         const heading = document.createElement('p');
         heading.className = 'hub-archive-sheets-label';
         const kind = sheet.mode === 'athlete'
-            ? 'from competitor sheets'
-            : sheet.mode === 'event'
-                ? 'matching that event'
-                : 'from daysheets';
+            ? 'matching athletes'
+            : sheet.mode === 'club'
+                ? 'matching clubs'
+                : sheet.mode === 'event'
+                    ? 'matching events'
+                    : 'from the daysheet';
         const extra = sheet.total > matches.length
             ? ` Showing ${matches.length} of ${sheet.total}.`
             : '';
@@ -423,26 +370,22 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'hub-archive-sheet';
+            if (state.selectedRace?.raceNum === row.raceNum && state.selectedRace?.date === row.date) {
+                btn.classList.add('is-active');
+            }
             const title = document.createElement('strong');
-            title.textContent = row.hubTitle || `${row.shortName || row.name} ${row.year || ''} · Race ${row.race}`.replace(/\s+/g, ' ').trim();
+            title.textContent = `Race ${row.race} · ${row.eventType || 'Event'}`;
             const sub = document.createElement('span');
             sub.textContent = [
-                row.matchedName,
-                row.eventType,
+                row.matchedName || row.matchedClub,
                 row.round,
                 row.time,
+                (row.clubs || []).slice(0, 6).join(' '),
                 row.dateLabel,
             ].filter(Boolean).join(' · ');
             btn.append(title, sub);
             btn.addEventListener('click', () => {
-                const query = row.hubTitle || row.driveQuery || `${row.shortName} ${row.year} Race ${row.raceNum}`;
-                const input = $('hubArchiveQuery');
-                if (input) input.value = query;
-                state.q = query;
-                state.also = [];
-                state.folderId = DRIVE_ID;
-                state.crumbs = [{ id: DRIVE_ID, name: state.crumbs[0]?.name || 'AHD Drive' }];
-                load({ reset: true, keepPicker: true });
+                selectRace(row);
             });
             list.appendChild(btn);
         }
@@ -450,72 +393,10 @@
         el.hidden = false;
     }
 
-    function renderVideoSelect(sheet) {
-        const sel = $('hubArchiveVideoSelect');
-        if (!sel) return;
-        const picker = sheet?.picker || [];
-        const current = sel.value;
-        sel.replaceChildren();
-        const blank = document.createElement('option');
-        blank.value = '';
-        blank.textContent = picker.length
-            ? `${picker.length} Hub file name${picker.length === 1 ? '' : 's'} — pick a race`
-            : 'Search to list RowIT file names';
-        sel.appendChild(blank);
-        for (const item of picker) {
-            const opt = document.createElement('option');
-            opt.value = item.title;
-            const extra = [item.round, item.dateLabel].filter(Boolean).join(' · ');
-            opt.textContent = extra ? `${item.title}  (${extra})` : item.title;
-            sel.appendChild(opt);
-        }
-        sel.disabled = picker.length === 0;
-        if (current && picker.some((item) => item.title === current)) {
-            sel.value = current;
-        }
-    }
-
-    function sheetStatus(fileCount, signedIn) {
-        const sheet = state.sheet;
-        const n = sheet?.total || 0;
-        const q = state.q;
-        if (n && fileCount) {
-            return `${n} race${n === 1 ? '' : 's'} in the daysheets. ${fileCount} Drive file${fileCount === 1 ? '' : 's'} for “${q}”.`;
-        }
-        if (n) {
-            return signedIn
-                ? `${n} race${n === 1 ? '' : 's'} in the daysheets. No matching Drive files yet — try a race card, or open Google Drive.`
-                : `${n} race${n === 1 ? '' : 's'} in the daysheets. Sign in to find matching videos and photos.`;
-        }
-        return '';
-    }
-
-    function updateMore(token) {
-        const btn = $('hubArchiveMore');
-        if (!btn) return;
-        state.nextPageToken = token || null;
-        btn.hidden = !state.nextPageToken;
-        btn.disabled = false;
-    }
-
-    function searchFold(value) {
-        return String(value || '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '');
-    }
-
-    async function fetchPage(pageToken) {
+    async function fetchDriveVideos(query) {
         const params = new URLSearchParams();
-        if (state.q) params.set('q', searchFold(state.q));
-        else params.set('folder', state.folderId);
-        if (state.type !== 'all') params.set('type', state.type);
-        if (pageToken) params.set('pageToken', pageToken);
-        if (!pageToken && state.q) {
-            for (const extra of state.also || []) {
-                if (extra && extra !== state.q) params.append('also', searchFold(extra));
-            }
-        }
-
+        params.set('q', searchFold(query));
+        params.set('type', 'video');
         const res = await fetch(`${API_URL}?${params.toString()}`, {
             headers: authHeaders(),
         });
@@ -525,164 +406,114 @@
             updateAuthUi(false);
         }
         if (!res.ok && data.configured !== false) {
-            const extra = [data.searchRevision, data.driveQ].filter(Boolean).join(' · ');
-            throw new Error(`${data.error || `HTTP ${res.status}`}${extra ? ` (${extra})` : ''}`);
+            throw new Error(data.error || `HTTP ${res.status}`);
         }
         return data;
     }
 
-    function openOnDrive() {
-        const query = (state.also && state.also[0]) || state.q;
-        const url = query || state.type !== 'all'
-            ? driveSearchUrl(query, state.type)
-            : DRIVE_URL;
-        window.open(url, '_blank', 'noopener,noreferrer');
-    }
+    async function loadRaceVideos(row) {
+        clearCameraUi();
+        state.selectedRace = row;
+        renderSheetMatches(state.sheet);
 
-    async function load(options = {}) {
-        const more = Boolean(options.more);
-        const list = $('hubArchiveResults');
-        const moreBtn = $('hubArchiveMore');
-        if (state.loading) return;
-        state.loading = true;
-        if (moreBtn) moreBtn.disabled = true;
-        if (!more) {
-            setStatus(state.q ? 'Looking up daysheets…' : 'Loading archive…');
-            if (list) list.replaceChildren();
-            updateMore(null);
-            if (!options.keepPicker) {
-                renderSheetMatches(null);
-                renderVideoSelect(null);
-                state.also = [];
-                if (state.q && globalThis.HubArchiveSheetSearch?.search) {
-                    try {
-                        const sheet = await globalThis.HubArchiveSheetSearch.search(state.q);
-                        state.also = sheet.also || [];
-                        renderSheetMatches(sheet);
-                        renderVideoSelect(sheet);
-                    } catch {
-                        renderSheetMatches(null);
-                        renderVideoSelect(null);
-                    }
-                }
-            }
+        const query = row.driveQuery || `${state.drivePrefix} Race ${row.raceNum}`;
+        const openBtn = $('hubArchiveOpenDrive');
+        if (openBtn) {
+            openBtn.href = `https://drive.google.com/drive/search?q=${encodeURIComponent(query)}`;
         }
-        renderCrumbs();
-        setTypeButtons();
-        updateAuthUi(Boolean(readToken()));
 
+        if (!readToken()) {
+            setStatus('Race selected. Sign in with Google to load cameras.');
+            updateAuthUi(false);
+            return;
+        }
+
+        setStatus(`Loading cameras for Race ${row.raceNum}…`);
         try {
-            const data = await fetchPage(more ? state.nextPageToken : undefined);
-            state.configured = Boolean(data.configured);
-
+            const data = await fetchDriveVideos(query);
             if (data.oauthClientId && !oauthClientId) {
                 oauthClientId = data.oauthClientId;
                 tokenClient = null;
             }
-
-            const openBtn = $('hubArchiveOpenDrive');
-            const driveQ = (state.also && state.also[0]) || state.q;
-            if (openBtn) {
-                openBtn.href = state.q
-                    ? driveSearchUrl(driveQ, state.type)
-                    : (data.driveUrl || DRIVE_URL);
-            }
-
             if (data.configured === false) {
-                renderFiles([]);
-                const signedIn = Boolean(readToken());
-                const fromSheets = sheetStatus(0, signedIn);
-                const hint = signedIn
-                    ? (data.error || 'Could not list Drive with this account.')
-                    : (oauthClientId
-                        ? 'Sign in with the Google account that can open the AHD Drive.'
-                        : 'Add a Google OAuth Client ID, then sign in to list videos and photos.');
-                setStatus(fromSheets || hint, signedIn && !fromSheets);
-                const fallback = $('hubArchiveFallback');
-                if (fallback) fallback.hidden = Boolean(oauthClientId);
-                updateAuthUi(signedIn);
+                updateAuthUi(Boolean(readToken()));
+                setStatus(data.error || 'Sign in with Google to load race videos.', true);
                 return;
             }
+            if (!data.ok) throw new Error(data.error || 'Drive request failed');
 
-            const fallback = $('hubArchiveFallback');
-            if (fallback) fallback.hidden = true;
-            $('hubArchiveOauthSetup')?.setAttribute('hidden', '');
-
-            if (!data.ok) {
-                throw new Error(data.error || 'Drive request failed');
-            }
-
-            if (!more && !state.q && data.folderName) {
-                state.folderName = data.folderName;
-                if (state.crumbs.length === 1 && state.folderId === (data.driveId || DRIVE_ID)) {
-                    state.crumbs[0] = { id: data.driveId || DRIVE_ID, name: data.folderName };
+            const files = Array.isArray(data.files) ? data.files : [];
+            const byCam = {};
+            for (const file of files) {
+                if (file.kind && file.kind !== 'video') continue;
+                const cam = cameraFromName(file.name);
+                if (!cam) continue;
+                if (!byCam[cam] || String(file.name).includes(state.drivePrefix)) {
+                    byCam[cam] = file;
                 }
-                renderCrumbs();
             }
+            state.cameraFiles = byCam;
+            const preferred = state.cameras.find((cam) => byCam[cam]) || '';
+            state.activeCamera = preferred;
+            renderCameras();
+            renderActiveFile();
 
-            renderFiles(data.files || [], more);
-            updateMore(data.nextPageToken);
-
-            const count = ($('hubArchiveResults')?.childElementCount) || 0;
-            const fromSheets = !more ? sheetStatus(count, true) : '';
-            if (fromSheets) {
-                setStatus(fromSheets);
-            } else if (count === 0) {
-                setStatus(state.q
-                    ? `No matches for “${state.q}”. Try an athlete, race number, or year.`
-                    : 'This folder is empty.');
-            } else if (state.q) {
-                setStatus(`${count} match${count === 1 ? '' : 'es'} for “${state.q}”.`);
+            const count = Object.keys(byCam).length;
+            if (!count) {
+                setStatus(`No Drive videos found for “${query}”.`);
             } else {
-                setStatus(`${count} item${count === 1 ? '' : 's'} in ${state.folderName}.`);
+                setStatus(`Race ${row.raceNum}: ${count} camera${count === 1 ? '' : 's'} available.`);
+                if (preferred && byCam[preferred]) openPreview(byCam[preferred]);
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Could not load Drive.';
-            setStatus(message, true);
-            const fallback = $('hubArchiveFallback');
-            if (fallback) fallback.hidden = Boolean(readToken());
-        } finally {
-            state.loading = false;
-            if (moreBtn && state.nextPageToken) moreBtn.disabled = false;
+            setStatus(err instanceof Error ? err.message : 'Could not load Drive videos.', true);
         }
     }
 
-    function applyQueryFromInput() {
+    function selectRace(row) {
+        loadRaceVideos(row);
+    }
+
+    async function runSearch() {
         const input = $('hubArchiveQuery');
         state.q = String(input?.value || '').trim();
-        if (state.q) {
-            state.folderId = DRIVE_ID;
-            state.crumbs = [{ id: DRIVE_ID, name: state.crumbs[0]?.name || 'AHD Drive' }];
-        }
-        load({ reset: true });
-    }
+        state.selectedRace = null;
+        clearCameraUi();
 
-    function addChip(row, label) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hub-archive-chip';
-        btn.textContent = label;
-        btn.addEventListener('click', () => {
-            const input = $('hubArchiveQuery');
-            if (input) input.value = label;
-            state.q = label;
-            state.folderId = DRIVE_ID;
-            state.crumbs = [{ id: DRIVE_ID, name: state.crumbs[0]?.name || 'AHD Drive' }];
-            load({ reset: true });
-        });
-        row.appendChild(btn);
-    }
-
-    function initSuggestions() {
-        const row = $('hubArchiveSuggestions');
-        if (row && row.dataset.bound !== '1') {
-            row.dataset.bound = '1';
-            SUGGESTIONS.forEach((label) => addChip(row, label));
+        if (!state.regattaCode) {
+            setStatus('Choose a regatta first.', true);
+            return;
         }
-        const years = $('hubArchiveYears');
-        if (years && years.dataset.bound !== '1') {
-            years.dataset.bound = '1';
-            YEARS.forEach((label) => addChip(years, label));
+        if (!state.q) {
+            renderSheetMatches(null);
+            setStatus('Search by race number, athlete, or club.');
+            return;
+        }
+        if (state.loading) return;
+        state.loading = true;
+        setStatus('Searching daysheet…');
+        try {
+            if (!globalThis.HubArchiveSheetSearch?.search) {
+                throw new Error('Sheet search is not available.');
+            }
+            const sheet = await globalThis.HubArchiveSheetSearch.search(state.q, {
+                code: state.regattaCode,
+            });
+            renderSheetMatches(sheet);
+            if (!sheet.total) {
+                setStatus(`No races matched “${state.q}” in this regatta.`);
+            } else if (sheet.total === 1) {
+                setStatus(`1 race matched “${state.q}”.`);
+                selectRace(sheet.matches[0]);
+            } else {
+                setStatus(`${sheet.total} races matched “${state.q}”. Pick a race, then a camera.`);
+            }
+        } catch (err) {
+            renderSheetMatches(null);
+            setStatus(err instanceof Error ? err.message : 'Search failed.', true);
+        } finally {
+            state.loading = false;
+            updateAuthUi(Boolean(readToken()));
         }
     }
 
@@ -695,7 +526,7 @@
                 if (!oauthClientId && json?.clientId) oauthClientId = String(json.clientId).trim();
             }
         } catch {
-            /* optional file */
+            /* optional */
         }
         try {
             const res = await fetch(`${API_URL}?config=1`, { headers: { Accept: 'application/json' } });
@@ -718,63 +549,38 @@
         if (!root || root.dataset.bound === '1') return;
         root.dataset.bound = '1';
 
-        initSuggestions();
-        setTypeButtons();
-
         $('hubArchiveForm')?.addEventListener('submit', (event) => {
             event.preventDefault();
-            applyQueryFromInput();
+            runSearch();
         });
 
-        document.querySelectorAll('[data-archive-type]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                state.type = btn.getAttribute('data-archive-type') || 'all';
-                setTypeButtons();
-                load({ reset: true });
-            });
-        });
-
-        $('hubArchiveMore')?.addEventListener('click', () => {
-            if (state.nextPageToken) load({ reset: false, more: true });
+        $('hubArchiveRegatta')?.addEventListener('change', () => {
+            const code = String($('hubArchiveRegatta')?.value || '').trim();
+            applyRegatta(code);
+            state.selectedRace = null;
+            clearCameraUi();
+            renderSheetMatches(null);
+            setStatus(`Loaded ${currentRegatta()?.name || code}. Search race, athlete, or club.`);
         });
 
         $('hubArchiveClear')?.addEventListener('click', () => {
             const input = $('hubArchiveQuery');
             if (input) input.value = '';
             state.q = '';
-            state.also = [];
             state.sheet = null;
-            state.folderId = DRIVE_ID;
-            state.crumbs = [{ id: DRIVE_ID, name: state.crumbs[0]?.name || 'AHD Drive' }];
-            renderVideoSelect(null);
-            load({ reset: true });
-        });
-
-        $('hubArchiveVideoSelect')?.addEventListener('change', () => {
-            const sel = $('hubArchiveVideoSelect');
-            const title = String(sel?.value || '').trim();
-            if (!title) return;
-            const input = $('hubArchiveQuery');
-            if (input) input.value = title;
-            state.q = title;
-            state.also = [];
-            state.folderId = DRIVE_ID;
-            state.crumbs = [{ id: DRIVE_ID, name: state.crumbs[0]?.name || 'AHD Drive' }];
-            load({ reset: true, keepPicker: true });
+            state.selectedRace = null;
+            clearCameraUi();
+            renderSheetMatches(null);
+            setStatus('Search race number, athlete, or club.');
         });
 
         $('hubArchiveOpenDriveFallback')?.addEventListener('click', (event) => {
             event.preventDefault();
-            openOnDrive();
+            window.open(DRIVE_URL, '_blank', 'noopener,noreferrer');
         });
 
-        $('hubArchiveSignIn')?.addEventListener('click', () => {
-            signIn();
-        });
-
-        $('hubArchiveSignOut')?.addEventListener('click', () => {
-            signOut();
-        });
+        $('hubArchiveSignIn')?.addEventListener('click', () => signIn());
+        $('hubArchiveSignOut')?.addEventListener('click', () => signOut());
 
         $('hubArchiveSaveClient')?.addEventListener('click', () => {
             const value = $('hubArchiveClientId')?.value || '';
@@ -782,7 +588,7 @@
             tokenClient = null;
             updateAuthUi(Boolean(readToken()));
             if (oauthClientId) {
-                setStatus('Client ID saved. Sign in with Google to load the archive.');
+                setStatus('Client ID saved. Sign in with Google to load videos.');
                 signIn();
             } else {
                 setStatus('Paste a Google OAuth Client ID to enable sign-in.', true);
@@ -795,7 +601,9 @@
             if (frame) frame.src = 'about:blank';
         });
 
-        loadConfig().then(() => load({ reset: true }));
+        Promise.all([loadCatalog(), loadConfig()]).then(() => {
+            setStatus(`Ready — ${currentRegatta()?.name || 'regatta'} loaded. Search race, athlete, or club.`);
+        });
     }
 
     if (document.readyState === 'loading') {

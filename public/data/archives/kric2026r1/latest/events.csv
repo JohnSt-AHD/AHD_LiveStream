@@ -1,0 +1,97 @@
+Event,#,Event Type,Gender,Class,Boat,Seats,Oars,Coxed,Other,Special Distance,Sponsor
+1,1P,Opn 1X (P) [1000m],Open,Opn,1X,1,Scull,N,Para,1000m,The Clements
+1,1A,Opn 1X (A) [1000m],Open,Opn,1X,1,Scull,N,Adaptive,1000m,The Clements
+2,2,B U15 4+ (N),M,U15 Nov,4+,4,Sweep,Y,,,Footloose Cambridge
+3,3,M Nov 8X+,M,Nov,8X+,8,Scull,Y,,,Rob Bristow - rowing images
+4,4,M Int 4+,M,Int,4+,4,Sweep,Y,,,Waikato University
+5,5,G U15 8+ (N),W,U15 Nov,8+,8,Sweep,Y,,,Waikato University
+6,6,W Nov 4X+,W,Nov,4X+,4,Scull,Y,,,Accommodation Rental Solutions
+7,7,W Int 1X,W,Int,1X,1,Scull,N,,,Unichem Cambridge Pharmacy
+8,8,M Clb 4X-,M,Clb,4X-,4,Scull,N,,,Pub Charity
+9,9,B U17 4X+,M,U17 ,4X+,4,Scull,Y,,,Fueling Youth Athletes
+10,10U,G U17 8+,W,U17 ,8+,8,Sweep,Y,,,Partners Life
+10,10C,W Clb 8+,W,Clb,8+,8,Sweep,Y,,,Partners Life
+11,11,B U18 2-,M,U18 ,2-,2,Sweep,N,,,Goldsmiths Gallery
+12,12,M Opn 2-,M,Opn,2-,2,Sweep,N,,,Waipa District Council
+13,13,M Prm 2-,M,Prm,2-,2,Sweep,N,,,Lewis Lawyers
+14,14,W Prm 1X,W,Prm,1X,1,Scull,N,,,Top Notch Calves
+15,15,W Opn 1X,W,Opn,1X,1,Scull,N,,,Jibbitz Fairy
+16,16,G U18 1X,W,U18 ,1X,1,Scull,N,,,Bont Rowing
+17,17,B U16 4+,M,U16 ,4+,4,Sweep,Y,,,Kebabelicious
+18,18,G U15 4+ (N),W,U15 Nov,4+,4,Sweep,Y,,,Oarthentic Oars
+19,19,W Nov 8X+,W,Nov,8X+,8,Scull,Y,,,NZ Community Trust
+20,20,W Int 4+,W,Int,4+,4,Sweep,Y,,,vegeFRESH
+21,21,B U15 8+ (N),M,U15 Nov,8+,8,Sweep,Y,,,Mazda
+22,22,M Nov 4X+,M,Nov,4X+,4,Scull,Y,,,Croker Oars - New Zealand Ltd
+23,23,M Int 1X,M,Int,1X,1,Scull,N,,,MobiComm Ltd
+24,24C,M Clb 8+,M,Clb,8+,8,Sweep,Y,,,Livingstone Building
+24,24U,B U17 8+,M,U17 ,8+,8,Sweep,Y,,,Livingstone Building
+25,25,G U17 4X+,W,U17 ,4X+,4,Scull,Y,,,Lorna Jane
+26,26,W Clb 4X-,W,Clb,4X-,4,Scull,N,,,vegeFRESH
+27,27,B U18 1X,M,U18 ,1X,1,Scull,N,,,Accommodation Rental Solutions
+28,28,M Opn 1X,M,Opn,1X,1,Scull,N,,,Laszlo Boats
+29,29,M Prm 1X,M,Prm,1X,1,Scull,N,,,Croker Oars - New Zealand Ltd
+30,30,W Prm 2-,W,Prm,2-,2,Sweep,N,,,Bont Rowing
+31,31,W Opn 2-,W,Opn,2-,2,Sweep,N,,,S L Racing
+32,32,G U18 2-,W,U18 ,2-,2,Sweep,N,,,Bont Rowing
+33,33,W Int 8X+,W,Int,8X+,8,Scull,Y,,,Grassroots Trust
+34,34,G U15 4X+ (N),W,U15 Nov,4X+,4,Scull,Y,,,Pub Charity
+35,35,B U15 8X+ (N),M,U15 Nov,8X+,8,Scull,Y,,,Fresh Choice Supermarket Leamington
+36,36,M Nov 4+,M,Nov,4+,4,Sweep,Y,,,S L Racing
+37,37,M Int 4X+,M,Int,4X+,4,Scull,Y,,,Top Notch Calves
+38,38,B U17 1X,M,U17 ,1X,1,Scull,N,,,Just Horse'n Around
+39,39,M Clb 1X,M,Clb,1X,1,Scull,N,,,Partners Life
+40,40,G U16 8+,W,U16 ,8+,8,Sweep,Y,,,Partners Life
+41,41,G U17 2X,W,U17 ,2X,2,Scull,N,,,Footloose Cambridge
+42,42,W Clb 2X,W,Clb,2X,2,Scull,N,,,Footloose Cambridge
+43,43,G U18 4+,W,U18 ,4+,4,Sweep,Y,,,Mazda
+44,44,W Opn 4-,W,Opn,4-,4,Sweep,N,,,MobiComm Ltd
+45,45C,M Opn 8+,M,Opn,8+,8,Sweep,Y,,,Neat Meat
+45,45U,B U18 8+,M,U18 ,8+,8,Sweep,Y,,,Neat Meat
+46,46,W Nov 2X,W,Nov,2X,2,Scull,N,,,Oarthentic Oars
+47,47,W Int 8+,W,Int,8+,8,Sweep,Y,,,Fueling Youth Athletes
+48,48,B U16 2X,M,U16 ,2X,2,Scull,N,,,Lewis Lawyers
+49,49,M Int 2X,M,Int,2X,2,Scull,N,,,Livingstone Building
+50,50,M Nov 8+,M,Nov,8+,8,Sweep,Y,,,Livingstone Building
+51,51U,G U17 2-,W,U17 ,2-,2,Sweep,N,,,S L Racing
+51,51C,W Clb 2-,W,Clb,2-,2,Sweep,N,,,S L Racing
+52,52,G U16 4X+,W,U16 ,4X+,4,Scull,Y,,,Waikato University
+53,53,B U17 4+,M,U17 ,4+,4,Sweep,Y,,,The Clements
+54,54,M Clb 4-,M,Clb,4-,4,Sweep,N,,,Jibbitz Fairy
+55,55,B U18 2X,M,U18 ,2X,2,Scull,N,,,Aotearoa Boat Company
+56,56A,M Snr 2X,M,Snr,2X,2,Scull,N,,,Teamline
+56,56B,M Prm 2X,M,Prm,2X,2,Scull,N,,,Teamline
+56,56C,W Opn 4X-,W,Opn,4X-,4,Scull,N,,,Teamline
+57,57,G U18 4X+,W,U18 ,4X+,4,Scull,Y,,,Grassroots Trust
+58,58,M Int 8+,M,Int,8+,8,Sweep,Y,,,vegeFRESH
+59,59,M Nov 2X,M,Nov,2X,2,Scull,N,,,Laszlo Boats
+60,60,W Nov 8+,W,Nov,8+,8,Sweep,Y,,,Bont Rowing
+61,61,W Int 2X,W,Int,2X,2,Scull,N,,,Accommodation Rental Solutions
+62,62,G U16 2X,W,U16 ,2X,2,Scull,N,,,Fresh Choice Supermarket Leamington
+63,63,W Clb 4-,W,Clb,4-,4,Sweep,N,,,Unichem Cambridge Pharmacy
+64,64,G U17 4+,W,U17 ,4+,4,Sweep,Y,,,Mercury
+65,65,B U16 4X+,M,U16 ,4X+,4,Scull,Y,,,Ebbett Toyota
+66,66U,B U17 2-,M,U17 ,2-,2,Sweep,N,,,Fresh Choice Supermarket Leamington
+66,66C,M Clb 2-,M,Clb,2-,2,Sweep,N,,,Fresh Choice Supermarket Leamington
+67,67A,W Prm 2X,W,Prm,2X,2,Scull,N,,,Livingstone Building
+67,67B,W Snr 2X,W,Snr,2X,2,Scull,N,,,Livingstone Building
+68,68,G U18 2X,W,U18 ,2X,2,Scull,N,,,Grassroots Trust
+69,69A,Opn 2X (A) [1000m],Open,Opn,2X,2,Scull,N,Adaptive,1000m,Livingstone Building
+69,69I,I 2X (P) [1000m],Open,Opn,2X,2,Scull,N,Inclusion Para,1000m,Livingstone Building
+69,69C,M Opn 4X-,M,Opn,4X-,4,Scull,N,,,Livingstone Building
+70,70,B U18 4X+,M,U18 ,4X+,4,Scull,Y,,,Teamline
+71,71,G U16 4+,W,U16 ,4+,4,Sweep,Y,,,Goldsmiths Gallery
+72,72,B U15 4X+ (N),M,U15 Nov,4X+,4,Scull,Y,,,Waipa District Council
+73,73,M Int 8X+,M,Int,8X+,8,Scull,Y,,,NZ Community Trust
+74,74,W Clb 1X,W,Clb,1X,1,Scull,N,,,Mercury
+75,75,G U17 1X,W,U17 ,1X,1,Scull,N,,,Ebbett Toyota
+76,76,M Clb 2X,M,Clb,2X,2,Scull,N,,,Jibbitz Fairy
+77,77,B U17 2X,M,U17 ,2X,2,Scull,N,,,Just Horse'n Around
+78,78,W Int 4X+,W,Int,4X+,4,Scull,Y,,,Footloose Cambridge
+79,79,W Nov 4+,W,Nov,4+,4,Sweep,Y,,,MobiComm Ltd
+80,80,G U15 8X+ (N),W,U15 Nov,8X+,8,Scull,Y,,,Livingstone Building
+81,81,B U16 8+,M,U16 ,8+,8,Sweep,Y,,,The Clements
+82,82U,G U18 8+,W,U18 ,8+,8,Sweep,Y,,,Partners Life
+82,82C,W Opn 8+,W,Opn,8+,8,Sweep,Y,,,Partners Life
+83,83B,M Opn 4-,M,Opn,4-,4,Sweep,N,,,Waikato University
+84,84,B U18 4+,M,U18 ,4+,4,Sweep,Y,,,Fresh Choice Supermarket Leamington

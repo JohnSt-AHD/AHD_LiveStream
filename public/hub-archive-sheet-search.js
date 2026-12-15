@@ -3,7 +3,7 @@
  * Resolves an athlete or race number to the event/regatta terms Drive filenames use.
  */
 (function (global) {
-    const MAX_MATCHES = 12;
+    const MAX_MATCHES = 40;
     const MAX_PICKER = 80;
     const REGATTA_ONLY = new Set([
         'maadi', 'nicc', 'niss', 'siss', 'nationals', 'masters', 'beach',
@@ -26,10 +26,11 @@
         [/^nzsr/i, 'Schools'],
         [/^bsnz/i, 'Beach'],
         [/^kapi/i, 'Karāpiro'],
+        [/^kric/i, 'Christmas'],
     ];
 
-    let indexPromise = null;
-    let index = null;
+    const indexCache = new Map();
+    const indexPromises = new Map();
 
     function parseCsvLine(line) {
         const out = [];
@@ -120,11 +121,15 @@
     }
 
     function yearFromCode(code) {
-        const m = String(code || '').match(/(20\d{2})$/);
+        const m = String(code || '').match(/(20\d{2})/);
         if (m) return parseInt(m[1], 10);
         const ct = String(code || '').match(/_ct_(\d{2})$/);
         if (ct) return 2000 + parseInt(ct[1], 10);
         return null;
+    }
+
+    function isKricCode(code) {
+        return /^kric/i.test(String(code || ''));
     }
 
     function splitNames(raw) {
@@ -270,13 +275,19 @@
         return byCode;
     }
 
-    async function loadIndex() {
-        if (index) return index;
-        if (indexPromise) return indexPromise;
-        indexPromise = (async () => {
+    async function loadIndex(options = {}) {
+        const codeFilter = String(options.code || '').trim().toLowerCase();
+        const cacheKey = codeFilter || '*';
+        if (indexCache.has(cacheKey)) return indexCache.get(cacheKey);
+        if (indexPromises.has(cacheKey)) return indexPromises.get(cacheKey);
+
+        const promise = (async () => {
             const races = [];
             const byCode = await listRegattas();
-            await Promise.all([...byCode.entries()].map(async ([code, name]) => {
+            const entries = codeFilter
+                ? [[codeFilter, byCode.get(codeFilter) || codeFilter]]
+                : [...byCode.entries()];
+            await Promise.all(entries.map(async ([code, name]) => {
                 const [daysheet, competitors] = await Promise.all([
                     fetchCsv(code, 'daysheet'),
                     fetchCsv(code, 'competitors'),
@@ -284,13 +295,16 @@
                 if (!daysheet && !competitors) return;
                 races.push(...parseSheetRows(code, name || code, daysheet, competitors));
             }));
-            index = { races };
-            return index;
+            const payload = { races };
+            indexCache.set(cacheKey, payload);
+            return payload;
         })().catch((err) => {
-            indexPromise = null;
+            indexPromises.delete(cacheKey);
             throw err;
         });
-        return indexPromise;
+
+        indexPromises.set(cacheKey, promise);
+        return promise;
     }
 
     function parseQuery(raw) {
@@ -355,7 +369,11 @@
 
     function hubRegattaLabel(code) {
         const raw = String(code || '').trim();
-        const stripped = raw.replace(/20\d{2}$/i, '').replace(/_?\d{2}$/i, '').replace(/[_-]+$/g, '');
+        // kric2026r1 → KRIC, nzmm2026 → NZMM, wktc2026r2 → WKTC
+        const stripped = raw
+            .replace(/(20\d{2})(?:r\d+)?$/i, '')
+            .replace(/_?\d{2}$/i, '')
+            .replace(/[_-]+$/g, '');
         return (stripped || raw).toUpperCase();
     }
 
@@ -383,17 +401,38 @@
             hubDateLabel(row.date),
         ].filter(Boolean);
         let title = parts.join(' ');
-        if (row.raceNum && !isNamedFinal(row.round)) {
+        const alwaysRace = isKricCode(row.code);
+        if (row.raceNum && (alwaysRace || !isNamedFinal(row.round))) {
             title = `${title} Race ${row.raceNum}`.trim();
         }
         return title.replace(/\s+/g, ' ').trim();
     }
 
+    function clubMatches(clubs, queryNorm) {
+        if (!queryNorm || !Array.isArray(clubs) || !clubs.length) return 0;
+        const qParts = queryNorm.split(' ').filter(Boolean);
+        let best = 0;
+        for (const club of clubs) {
+            const c = normalize(club).replace(/\s+/g, '');
+            if (!c) continue;
+            const q = queryNorm.replace(/\s+/g, '');
+            if (c === q) best = Math.max(best, 90);
+            else if (qParts.length === 1 && qParts[0].length >= 3 && c === qParts[0]) best = Math.max(best, 85);
+            else if (qParts.length === 1 && qParts[0].length >= 3 && c.startsWith(qParts[0])) best = Math.max(best, 70);
+        }
+        return best;
+    }
+
     function decorate(row, extra) {
         const eventBits = eventTokens(row.eventType);
         const title = hubTitle(row);
-        const driveQuery = title || [row.shortName, row.year, 'Race', row.raceNum].filter(Boolean).join(' ');
-        const driveEventQuery = [row.shortName, row.year, ...eventBits].filter(Boolean).join(' ');
+        const prefix = hubRegattaLabel(row.code);
+        const driveQuery = (isKricCode(row.code) && row.raceNum)
+            ? `${prefix} Race ${row.raceNum}`
+            : (title || [row.shortName, row.year, 'Race', row.raceNum].filter(Boolean).join(' '));
+        const driveEventQuery = isKricCode(row.code)
+            ? [prefix, hubEventSlug(row.eventType)].filter(Boolean).join(' ')
+            : [row.shortName, row.year, ...eventBits].filter(Boolean).join(' ');
         return {
             ...row,
             ...extra,
@@ -403,8 +442,9 @@
         };
     }
 
-    async function search(rawQuery) {
+    async function search(rawQuery, options = {}) {
         const q = String(rawQuery || '').trim();
+        const codeFilter = String(options.code || '').trim().toLowerCase();
         if (q.length < 1) {
             return { matches: [], picker: [], mode: '', also: [], total: 0 };
         }
@@ -418,24 +458,37 @@
             return { matches: [], picker: [], mode: '', also: [], total: 0 };
         }
 
-        const { races } = await loadIndex();
+        const { races } = await loadIndex(codeFilter ? { code: codeFilter } : {});
         const scored = [];
         const restLooksLikeEvent = EVENT_HINT.test(parsed.rest);
         const restLooksLikeRegatta = Boolean(parsed.restNorm) && isRegattaOnly(parsed.restNorm);
+        const restLooksLikeClub = Boolean(parsed.restNorm)
+            && /^[a-z]{3,5}$/i.test(parsed.rest.trim());
         const restLooksLikeName = Boolean(parsed.restNorm)
             && !restLooksLikeEvent
             && !restLooksLikeRegatta
+            && !restLooksLikeClub
             && /[a-z]/i.test(parsed.rest);
 
         for (const row of races) {
+            if (codeFilter && String(row.code || '').toLowerCase() !== codeFilter) continue;
             if (parsed.years.length && !parsed.years.includes(String(row.year || ''))) continue;
             if (parsed.raceNum != null && row.raceNum !== parsed.raceNum) continue;
 
             let score = 0;
             let matchedName = '';
+            let matchedClub = '';
             let mode = 'race';
 
-            if (parsed.restNorm && restLooksLikeName) {
+            if (parsed.restNorm && restLooksLikeClub) {
+                const clubScore = clubMatches(row.clubs, parsed.restNorm);
+                if (clubScore === 0) continue;
+                score = clubScore;
+                mode = 'club';
+                matchedClub = (row.clubs || []).find((c) => normalize(c).replace(/\s+/g, '') === parsed.restNorm.replace(/\s+/g, ''))
+                    || (row.clubs || [])[0]
+                    || '';
+            } else if (parsed.restNorm && restLooksLikeName) {
                 let best = 0;
                 for (const name of row.names) {
                     const s = nameMatches(name, parsed.restNorm);
@@ -444,9 +497,16 @@
                         matchedName = name;
                     }
                 }
-                if (best === 0) continue;
-                score = best;
-                mode = 'athlete';
+                const clubScore = clubMatches(row.clubs, parsed.restNorm);
+                if (best === 0 && clubScore === 0) continue;
+                if (clubScore > best) {
+                    score = clubScore;
+                    mode = 'club';
+                    matchedClub = (row.clubs || [])[0] || '';
+                } else {
+                    score = best;
+                    mode = 'athlete';
+                }
             } else if (parsed.restNorm && restLooksLikeEvent) {
                 score = eventMatches(row.eventType, parsed.restNorm);
                 if (score === 0) continue;
@@ -467,10 +527,16 @@
                         name = athlete;
                     }
                 }
+                const clubScore = clubMatches(row.clubs, parsed.restNorm);
                 const regattaHit = normalize(`${row.shortName} ${row.name}`).includes(parsed.restNorm);
-                score = Math.max(eventScore, nameScore, regattaHit ? 20 : 0);
+                score = Math.max(eventScore, nameScore, clubScore, regattaHit ? 20 : 0);
                 if (score === 0) continue;
-                if (nameScore >= eventScore) {
+                if (clubScore >= nameScore && clubScore >= eventScore && clubScore > 0) {
+                    mode = 'club';
+                    matchedClub = (row.clubs || []).find((c) => normalize(c).includes(parsed.restNorm.split(' ')[0]))
+                        || (row.clubs || [])[0]
+                        || '';
+                } else if (nameScore >= eventScore) {
                     mode = 'athlete';
                     matchedName = name;
                 } else {
@@ -487,7 +553,7 @@
             }
 
             if (parsed.raceNum != null) score += 8;
-            scored.push(decorate(row, { score, matchedName, matchKind: mode }));
+            scored.push(decorate(row, { score, matchedName, matchedClub, matchKind: mode }));
         }
 
         scored.sort((a, b) => {
@@ -519,7 +585,7 @@
         const also = [];
         const seen = new Set();
         for (const row of matches) {
-            for (const term of [row.hubTitle, row.driveEventQuery]) {
+            for (const term of [row.driveQuery, row.hubTitle, row.driveEventQuery]) {
                 if (!term || seen.has(term)) continue;
                 seen.add(term);
                 also.push(term);
@@ -535,5 +601,6 @@
         search,
         loadIndex,
         parseQuery,
+        hubRegattaLabel,
     };
 })(typeof window !== 'undefined' ? window : globalThis);

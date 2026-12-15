@@ -2430,6 +2430,51 @@ a.hub-archive-open {
     line-height: 1.35;
 }
 
+.hub-archive-sheet.is-active {
+    border-color: var(--ahd-accent);
+    background: rgba(0, 229, 255, 0.12);
+}
+
+.hub-archive-cameras {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin: 0 0 14px;
+}
+
+.hub-archive-camera-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hub-archive-camera {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--ahd-text);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.hub-archive-camera:hover:not(:disabled) {
+    border-color: var(--ahd-border);
+    background: rgba(0, 229, 255, 0.08);
+}
+
+.hub-archive-camera.is-active {
+    border-color: var(--ahd-accent);
+    background: rgba(0, 229, 255, 0.16);
+}
+
+.hub-archive-camera:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
 .hub-archive-fallback {
     display: flex;
     flex-wrap: wrap;

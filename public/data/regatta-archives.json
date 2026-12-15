@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T11:20:44.677Z",
+  "updated": "2026-12-15T22:44:29.479Z",
   "snapshotDate": "2026-12-15",
   "configSource": "scripts/regatta-archive-codes.json",
   "regattas": {
@@ -2446,6 +2446,48 @@
           "bytes": 114230,
           "sourceUrl": "https://l.rowit.nz/altitude/wktc2026r2/competitors.csv",
           "archivedAt": "2026-12-15T11:20:31.429Z",
+          "changed": true
+        }
+      }
+    },
+    "kric2026r1": {
+      "name": "Karapiro Christmas Regatta 2026",
+      "daily": [
+        "2026-12-15"
+      ],
+      "latest": {
+        "events": "data/archives/kric2026r1/latest/events.csv",
+        "daysheet": "data/archives/kric2026r1/latest/daysheet.csv",
+        "results": "data/archives/kric2026r1/latest/results.csv",
+        "competitors": "data/archives/kric2026r1/latest/competitors.csv"
+      },
+      "files": {
+        "events": {
+          "sha256": "3aa3e2c5208316387c8ccf7bedcde563e9de2da6538a87a44e57effc77b85d1a",
+          "bytes": 5567,
+          "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/events.csv",
+          "archivedAt": "2026-12-15T22:44:28.561Z",
+          "changed": true
+        },
+        "daysheet": {
+          "sha256": "7ab59323bf9b6a43a874fab0134a4f1ae40cd4e2e8b6ea42f4c9fb38b32384b5",
+          "bytes": 45115,
+          "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/daysheet.csv",
+          "archivedAt": "2026-12-15T22:44:28.923Z",
+          "changed": true
+        },
+        "results": {
+          "sha256": "0807f16e3e467822b41a5a4345f7de1b933d0dd68b2f362b2cbedf256e8f3260",
+          "bytes": 79014,
+          "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/results.csv",
+          "archivedAt": "2026-12-15T22:44:28.994Z",
+          "changed": true
+        },
+        "competitors": {
+          "sha256": "eacf5e82d6707a752d36aa4df94dbe2327bb5460f94b8baa3d1d301aee64404d",
+          "bytes": 190765,
+          "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/competitors.csv",
+          "archivedAt": "2026-12-15T22:44:29.479Z",
           "changed": true
         }
       }
