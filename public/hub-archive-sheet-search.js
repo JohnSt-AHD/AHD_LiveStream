@@ -143,7 +143,8 @@
     }
 
     function boatFromEvent(eventType) {
-        const m = String(eventType || '').match(/\b(\d[xX]\+|\d[xX]-|\d[xX]|\d\+|2-)\b/);
+        // No trailing \b after + / - (those are non-word chars, so \b never matches).
+        const m = String(eventType || '').match(/\b(\d[xX]\+|\d[xX]-|\d[xX]|\d\+|2-)(?=\s|$|\(|\))/i);
         return m ? m[1].toUpperCase() : '';
     }
 
