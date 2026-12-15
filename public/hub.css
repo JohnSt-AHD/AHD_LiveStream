@@ -2443,10 +2443,19 @@ a.hub-archive-open {
     margin: 0 0 14px;
 }
 
+.hub-archive-camera-help {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 12px;
+    color: var(--ahd-muted);
+    line-height: 1.4;
+}
+
 .hub-archive-camera-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    flex: 1 1 100%;
 }
 
 .hub-archive-camera {
