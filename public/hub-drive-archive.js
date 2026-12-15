@@ -23,6 +23,9 @@
         cameras: DEFAULT_CAMERAS.slice(),
         /** '' = All cameras; otherwise a catalog camera label. */
         filterCamera: '',
+        filterClub: '',
+        filterAge: '',
+        filterBoat: '',
         q: '',
         sheet: null,
         selectedRace: null,
@@ -285,6 +288,58 @@
         }
     }
 
+    function fillSelect(sel, values, allLabel, previous) {
+        if (!sel) return '';
+        sel.replaceChildren();
+        const all = document.createElement('option');
+        all.value = '';
+        all.textContent = allLabel;
+        sel.appendChild(all);
+        for (const value of values) {
+            const opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = value;
+            sel.appendChild(opt);
+        }
+        sel.disabled = !state.regattaCode || !values.length;
+        if (previous && values.includes(previous)) {
+            sel.value = previous;
+            return previous;
+        }
+        sel.value = '';
+        return '';
+    }
+
+    async function fillFacetFilters() {
+        const clubSel = $('hubArchiveClubFilter');
+        const ageSel = $('hubArchiveAgeFilter');
+        const boatSel = $('hubArchiveBoatFilter');
+        if (!state.regattaCode || !globalThis.HubArchiveSheetSearch?.listFacets) {
+            fillSelect(clubSel, [], 'All clubs', '');
+            fillSelect(ageSel, [], 'All ages', '');
+            fillSelect(boatSel, [], 'All boats', '');
+            state.filterClub = '';
+            state.filterAge = '';
+            state.filterBoat = '';
+            return;
+        }
+        try {
+            const facets = await globalThis.HubArchiveSheetSearch.listFacets({
+                code: state.regattaCode,
+            });
+            state.filterClub = fillSelect(clubSel, facets.clubs || [], 'All clubs', state.filterClub);
+            state.filterAge = fillSelect(ageSel, facets.ages || [], 'All ages', state.filterAge);
+            state.filterBoat = fillSelect(boatSel, facets.boats || [], 'All boats', state.filterBoat);
+        } catch {
+            fillSelect(clubSel, [], 'All clubs', '');
+            fillSelect(ageSel, [], 'All ages', '');
+            fillSelect(boatSel, [], 'All boats', '');
+            state.filterClub = '';
+            state.filterAge = '';
+            state.filterBoat = '';
+        }
+    }
+
     function applyRegatta(code) {
         const entry = state.catalog.find((r) => r.code === code) || state.catalog[0];
         if (!entry) return;
@@ -296,6 +351,7 @@
         const sel = $('hubArchiveRegatta');
         if (sel) sel.value = entry.code;
         fillCameraFilter();
+        fillFacetFilters();
     }
 
     async function loadCatalog() {
@@ -585,9 +641,26 @@
         loadRaceVideos(row);
     }
 
+    function readFacetFilters() {
+        state.filterClub = String($('hubArchiveClubFilter')?.value || '').trim();
+        state.filterAge = String($('hubArchiveAgeFilter')?.value || '').trim();
+        state.filterBoat = String($('hubArchiveBoatFilter')?.value || '').trim();
+        state.filterCamera = String($('hubArchiveCameraFilter')?.value || '').trim();
+    }
+
+    function facetSummary() {
+        return [
+            state.filterClub,
+            state.filterAge,
+            state.filterBoat,
+            state.filterCamera ? `cam ${state.filterCamera}` : '',
+        ].filter(Boolean).join(' · ');
+    }
+
     async function runSearch() {
         const input = $('hubArchiveQuery');
         state.q = String(input?.value || '').trim();
+        readFacetFilters();
         state.selectedRace = null;
         clearCameraUi();
 
@@ -595,9 +668,10 @@
             setStatus('Choose a regatta first.', true);
             return;
         }
-        if (!state.q) {
+        const hasFacet = Boolean(state.filterClub || state.filterAge || state.filterBoat);
+        if (!state.q && !hasFacet) {
             renderSheetMatches(null);
-            setStatus('Search by race number, athlete, or club.');
+            setStatus('Choose club / age / boat, or type a race number or athlete.');
             return;
         }
         if (state.loading) return;
@@ -609,16 +683,20 @@
             }
             const sheet = await globalThis.HubArchiveSheetSearch.search(state.q, {
                 code: state.regattaCode,
+                club: state.filterClub,
+                age: state.filterAge,
+                boat: state.filterBoat,
             });
             renderSheetMatches(sheet);
+            const label = state.q || facetSummary() || 'filters';
             if (!sheet.total) {
-                setStatus(`No races matched “${state.q}” in this regatta.`);
+                setStatus(`No races matched “${label}” in this regatta.`);
             } else if (sheet.total === 1) {
-                setStatus(`1 race matched “${state.q}”.`);
+                setStatus(`1 race matched “${label}”.`);
                 selectRace(sheet.matches[0]);
             } else {
-                const camNote = state.filterCamera ? ` Camera filter: ${state.filterCamera}.` : '';
-                setStatus(`${sheet.total} races matched “${state.q}”. Pick a race.${camNote}`);
+                const camNote = state.filterCamera ? ` Camera: ${state.filterCamera}.` : '';
+                setStatus(`${sheet.total} races matched “${label}”. Pick a race.${camNote}`);
             }
         } catch (err) {
             renderSheetMatches(null);
@@ -668,11 +746,14 @@
 
         $('hubArchiveRegatta')?.addEventListener('change', () => {
             const code = String($('hubArchiveRegatta')?.value || '').trim();
+            state.filterClub = '';
+            state.filterAge = '';
+            state.filterBoat = '';
             applyRegatta(code);
             state.selectedRace = null;
             clearCameraUi();
             renderSheetMatches(null);
-            setStatus(`Loaded ${currentRegatta()?.name || code}. Choose a camera (or All), then search.`);
+            setStatus(`Loaded ${currentRegatta()?.name || code}. Use club / age / boat filters or search.`);
         });
 
         $('hubArchiveCameraFilter')?.addEventListener('change', () => {
@@ -682,19 +763,37 @@
                 return;
             }
             setStatus(state.filterCamera
-                ? `Camera set to ${state.filterCamera}. Search a race, athlete, or club.`
-                : 'Camera set to All. Search a race, athlete, or club.');
+                ? `Camera set to ${state.filterCamera}.`
+                : 'Camera set to All.');
         });
+
+        const onFacetChange = () => {
+            readFacetFilters();
+            if (state.q || state.filterClub || state.filterAge || state.filterBoat) {
+                runSearch();
+                return;
+            }
+            setStatus('Choose club / age / boat, or type a race number or athlete.');
+        };
+        $('hubArchiveClubFilter')?.addEventListener('change', onFacetChange);
+        $('hubArchiveAgeFilter')?.addEventListener('change', onFacetChange);
+        $('hubArchiveBoatFilter')?.addEventListener('change', onFacetChange);
 
         $('hubArchiveClear')?.addEventListener('click', () => {
             const input = $('hubArchiveQuery');
             if (input) input.value = '';
             state.q = '';
+            state.filterClub = '';
+            state.filterAge = '';
+            state.filterBoat = '';
+            if ($('hubArchiveClubFilter')) $('hubArchiveClubFilter').value = '';
+            if ($('hubArchiveAgeFilter')) $('hubArchiveAgeFilter').value = '';
+            if ($('hubArchiveBoatFilter')) $('hubArchiveBoatFilter').value = '';
             state.sheet = null;
             state.selectedRace = null;
             clearCameraUi();
             renderSheetMatches(null);
-            setStatus('Search race number, athlete, or club.');
+            setStatus('Choose club / age / boat, or type a race number or athlete.');
         });
 
         $('hubArchiveOpenDriveFallback')?.addEventListener('click', (event) => {
@@ -725,7 +824,7 @@
         });
 
         Promise.all([loadCatalog(), loadConfig()]).then(() => {
-            setStatus(`Ready — ${currentRegatta()?.name || 'regatta'} loaded. Pick All cameras or one angle, then search.`);
+            setStatus(`Ready — ${currentRegatta()?.name || 'regatta'} loaded. Filter by club, age, or boat, or search.`);
         });
     }
 

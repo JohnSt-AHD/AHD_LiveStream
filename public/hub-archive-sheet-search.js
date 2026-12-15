@@ -3,7 +3,7 @@
  * Resolves an athlete or race number to the event/regatta terms Drive filenames use.
  */
 (function (global) {
-    const MAX_MATCHES = 40;
+    const MAX_MATCHES = 80;
     const MAX_PICKER = 80;
     const REGATTA_ONLY = new Set([
         'maadi', 'nicc', 'niss', 'siss', 'nationals', 'masters', 'beach',
@@ -130,6 +130,64 @@
 
     function isKricCode(code) {
         return /^kric/i.test(String(code || ''));
+    }
+
+    const AGE_ORDER = ['U15', 'U16', 'U17', 'U18', 'U19', 'U20', 'U21', 'U22', 'U23', 'Nov', 'Int', 'Clb', 'Prm', 'Opn', 'Snr'];
+
+    function ageFromEvent(eventType) {
+        const m = String(eventType || '').match(/\b(U1[5-9]|U2[0-3]|Nov|Int|Clb|Prm|Opn|Snr)\b/i);
+        if (!m) return '';
+        const v = m[1];
+        if (/^u/i.test(v)) return v.toUpperCase();
+        return v[0].toUpperCase() + v.slice(1).toLowerCase();
+    }
+
+    function boatFromEvent(eventType) {
+        const m = String(eventType || '').match(/\b(\d[xX]\+|\d[xX]-|\d[xX]|\d\+|2-)\b/);
+        return m ? m[1].toUpperCase() : '';
+    }
+
+    function sortAges(list) {
+        return [...list].sort((a, b) => {
+            const ia = AGE_ORDER.indexOf(a);
+            const ib = AGE_ORDER.indexOf(b);
+            if (ia >= 0 && ib >= 0) return ia - ib;
+            if (ia >= 0) return -1;
+            if (ib >= 0) return 1;
+            return String(a).localeCompare(String(b));
+        });
+    }
+
+    function sortBoats(list) {
+        return [...list].sort((a, b) => {
+            const na = parseInt(a, 10) || 99;
+            const nb = parseInt(b, 10) || 99;
+            if (na !== nb) return na - nb;
+            return String(a).localeCompare(String(b));
+        });
+    }
+
+    async function listFacets(options = {}) {
+        const codeFilter = String(options.code || '').trim().toLowerCase();
+        const { races } = await loadIndex(codeFilter ? { code: codeFilter } : {});
+        const clubs = new Set();
+        const ages = new Set();
+        const boats = new Set();
+        for (const row of races) {
+            if (codeFilter && String(row.code || '').toLowerCase() !== codeFilter) continue;
+            for (const club of row.clubs || []) {
+                if (club) clubs.add(String(club).toUpperCase());
+            }
+            const age = ageFromEvent(row.eventType);
+            if (age) ages.add(age);
+            const boat = boatFromEvent(row.eventType);
+            if (boat) boats.add(boat);
+        }
+        return {
+            clubs: [...clubs].sort((a, b) => a.localeCompare(b)),
+            ages: sortAges([...ages]),
+            boats: sortBoats([...boats]),
+        };
     }
 
     function splitNames(raw) {
@@ -445,14 +503,19 @@
     async function search(rawQuery, options = {}) {
         const q = String(rawQuery || '').trim();
         const codeFilter = String(options.code || '').trim().toLowerCase();
-        if (q.length < 1) {
+        const clubFilter = String(options.club || '').trim().toUpperCase();
+        const ageFilter = String(options.age || '').trim();
+        const boatFilter = String(options.boat || '').trim().toUpperCase();
+        const hasFacet = Boolean(clubFilter || ageFilter || boatFilter);
+        if (q.length < 1 && !hasFacet) {
             return { matches: [], picker: [], mode: '', also: [], total: 0 };
         }
         const parsed = parseQuery(q);
         const wantsSheets = Boolean(
             parsed.raceNum
             || parsed.years.length
-            || parsed.restNorm,
+            || parsed.restNorm
+            || hasFacet,
         );
         if (!wantsSheets) {
             return { matches: [], picker: [], mode: '', also: [], total: 0 };
@@ -472,6 +535,16 @@
 
         for (const row of races) {
             if (codeFilter && String(row.code || '').toLowerCase() !== codeFilter) continue;
+            if (clubFilter) {
+                const clubs = (row.clubs || []).map((c) => String(c).toUpperCase());
+                if (!clubs.includes(clubFilter)) continue;
+            }
+            if (ageFilter) {
+                if (ageFromEvent(row.eventType).toLowerCase() !== ageFilter.toLowerCase()) continue;
+            }
+            if (boatFilter) {
+                if (boatFromEvent(row.eventType).toUpperCase() !== boatFilter) continue;
+            }
             if (parsed.years.length && !parsed.years.includes(String(row.year || ''))) continue;
             if (parsed.raceNum != null && row.raceNum !== parsed.raceNum) continue;
 
@@ -548,11 +621,18 @@
             } else if (parsed.years.length) {
                 score = 15;
                 mode = 'race';
+            } else if (hasFacet) {
+                score = 40;
+                mode = clubFilter ? 'club' : (ageFilter || boatFilter ? 'event' : 'race');
+                if (clubFilter) matchedClub = clubFilter;
             } else {
                 continue;
             }
 
             if (parsed.raceNum != null) score += 8;
+            if (clubFilter) score += 6;
+            if (ageFilter) score += 4;
+            if (boatFilter) score += 4;
             scored.push(decorate(row, { score, matchedName, matchedClub, matchKind: mode }));
         }
 
@@ -600,7 +680,10 @@
     global.HubArchiveSheetSearch = {
         search,
         loadIndex,
+        listFacets,
         parseQuery,
         hubRegattaLabel,
+        ageFromEvent,
+        boatFromEvent,
     };
 })(typeof window !== 'undefined' ? window : globalThis);

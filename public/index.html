@@ -596,12 +596,30 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                         </select>
                     </label>
                     <label class="hub-archive-field">
+                        <span class="hub-archive-label">Club / school</span>
+                        <select id="hubArchiveClubFilter" class="hub-archive-input" disabled>
+                            <option value="">All clubs</option>
+                        </select>
+                    </label>
+                    <label class="hub-archive-field">
+                        <span class="hub-archive-label">Age</span>
+                        <select id="hubArchiveAgeFilter" class="hub-archive-input" disabled>
+                            <option value="">All ages</option>
+                        </select>
+                    </label>
+                    <label class="hub-archive-field">
+                        <span class="hub-archive-label">Boat class</span>
+                        <select id="hubArchiveBoatFilter" class="hub-archive-input" disabled>
+                            <option value="">All boats</option>
+                        </select>
+                    </label>
+                    <label class="hub-archive-field">
                         <span class="hub-archive-label">Search</span>
                         <input
                             type="search"
                             id="hubArchiveQuery"
                             class="hub-archive-input"
-                            placeholder="Race number, athlete, or club"
+                            placeholder="Race number or athlete"
                             autocomplete="off"
                             spellcheck="false"
                         >
@@ -1114,8 +1132,8 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
     <script src="hub-vmix-guide.js?v=10"></script>
     <script src="hub-race-record.js"></script>
     <script src="https://accounts.google.com/gsi/client" async></script>
-    <script src="hub-archive-sheet-search.js?v=3"></script>
-    <script src="hub-drive-archive.js?v=8"></script>
+    <script src="hub-archive-sheet-search.js?v=4"></script>
+    <script src="hub-drive-archive.js?v=9"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="hub-cv-status.js"></script>
     <script src="hub-fleet-map.js"></script>

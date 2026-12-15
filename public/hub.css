@@ -2240,6 +2240,15 @@
     margin-bottom: 14px;
 }
 
+.hub-archive-form .hub-archive-field {
+    flex: 1 1 140px;
+    min-width: 120px;
+}
+
+.hub-archive-form .hub-archive-field:has(#hubArchiveQuery) {
+    flex: 1.4 1 200px;
+}
+
 .hub-archive-field--video {
     flex: 1.4 1 280px;
 }
