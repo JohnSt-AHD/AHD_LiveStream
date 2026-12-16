@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Altitude HD</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="hub.css?v=4">
+    <link rel="stylesheet" href="hub.css?v=5">
     <link rel="stylesheet" href="hub-map-refresh.css">
     <link rel="stylesheet" href="tracker-source-bar.css">
     <link rel="stylesheet" href="hub-landing.css?v=20">
@@ -635,7 +635,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                     <button type="button" class="hub-btn hub-btn--primary" id="hubArchiveOpenDriveFallback">Open Drive</button>
                 </div>
 
-                <div class="hub-archive-sheets" id="hubArchiveSheets" hidden></div>
+                <div class="hub-archive-selected" id="hubArchiveSelected" hidden></div>
 
                 <div class="hub-archive-cameras" id="hubArchiveCameras" hidden role="group" aria-label="Cameras found for this race">
                     <span class="hub-archive-label">Found for this race</span>
@@ -643,6 +643,8 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
                 </div>
 
                 <div class="hub-archive-results" id="hubArchiveResults" hidden></div>
+
+                <div class="hub-archive-sheets" id="hubArchiveSheets" hidden></div>
 
                 <dialog class="hub-archive-preview" id="hubArchivePreview">
                     <div class="hub-archive-preview-bar">
@@ -1133,7 +1135,7 @@ npm run archive:ingest -- --incoming "D:\AHD\nzcc\2026-02-18\incoming" --apply</
     <script src="hub-race-record.js"></script>
     <script src="https://accounts.google.com/gsi/client" async></script>
     <script src="hub-archive-sheet-search.js?v=5"></script>
-    <script src="hub-drive-archive.js?v=9"></script>
+    <script src="hub-drive-archive.js?v=10"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="hub-cv-status.js"></script>
     <script src="hub-fleet-map.js"></script>

@@ -2388,6 +2388,41 @@ a.hub-archive-open {
     color: #fca5a5;
 }
 
+.hub-archive-selected {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--ahd-border);
+    background: rgba(0, 229, 255, 0.1);
+}
+
+.hub-archive-selected[hidden] {
+    display: none;
+}
+
+.hub-archive-selected strong {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.hub-archive-selected span {
+    font-size: 12px;
+    color: var(--ahd-muted);
+    line-height: 1.35;
+}
+
+@keyframes hub-archive-signin-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.45); }
+    50% { box-shadow: 0 0 0 8px rgba(0, 229, 255, 0); }
+}
+
+.hub-archive-signin-pulse {
+    animation: hub-archive-signin-pulse 0.8s ease-out 3;
+}
+
 .hub-archive-sheets {
     margin: 0 0 14px;
 }

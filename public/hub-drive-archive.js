@@ -383,9 +383,45 @@
         applyRegatta(state.catalog[0].code);
     }
 
+    function clearSelectedUi() {
+        const el = $('hubArchiveSelected');
+        if (!el) return;
+        el.replaceChildren();
+        el.hidden = true;
+    }
+
+    function renderSelectedRace(row) {
+        const el = $('hubArchiveSelected');
+        if (!el) return;
+        el.replaceChildren();
+        if (!row) {
+            el.hidden = true;
+            return;
+        }
+        const title = document.createElement('strong');
+        title.textContent = `Race ${row.race || row.raceNum} · ${row.eventType || 'Event'}`;
+        const sub = document.createElement('span');
+        sub.textContent = [
+            row.round,
+            row.time,
+            (row.clubs || []).slice(0, 6).join(' '),
+            row.dateLabel,
+        ].filter(Boolean).join(' · ');
+        el.append(title, sub);
+        el.hidden = false;
+    }
+
+    function revealRaceUi() {
+        const target = $('hubArchiveSelected') || $('hubArchiveCameras') || $('hubArchiveStatus');
+        if (target && typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
     function clearCameraUi() {
         state.cameraFiles = {};
         state.activeCamera = '';
+        clearSelectedUi();
         const wrap = $('hubArchiveCameras');
         const row = $('hubArchiveCameraRow');
         const results = $('hubArchiveResults');
@@ -532,9 +568,11 @@
     async function loadRaceVideos(row) {
         clearCameraUi();
         state.selectedRace = row;
+        renderSelectedRace(row);
         renderSheetMatches(state.sheet);
         // Show the camera choices immediately so the UI never looks empty.
         renderCameras({ showEmpty: true });
+        revealRaceUi();
 
         const baseQuery = row.driveQuery || `${state.drivePrefix} Race ${row.raceNum}`;
         const query = state.filterCamera
@@ -547,9 +585,15 @@
 
         if (!readToken()) {
             setStatus(state.filterCamera
-                ? `Race selected (${state.filterCamera}). Sign in with Google to open that camera.`
-                : 'Race selected. Sign in with Google, then open a camera.');
+                ? `Race ${row.raceNum} selected (${state.filterCamera}). Sign in with Google to open that camera.`
+                : `Race ${row.raceNum} selected. Sign in with Google to load cameras.`);
             updateAuthUi(false);
+            const signIn = $('hubArchiveSignIn');
+            if (signIn && !signIn.hidden) {
+                signIn.classList.add('hub-archive-signin-pulse');
+                signIn.focus();
+                window.setTimeout(() => signIn.classList.remove('hub-archive-signin-pulse'), 2400);
+            }
             return;
         }
 
@@ -566,6 +610,7 @@
                 updateAuthUi(Boolean(readToken()));
                 setStatus(data.error || 'Sign in with Google to load race videos.', true);
                 renderCameras({ showEmpty: true });
+                revealRaceUi();
                 return;
             }
             if (!data.ok) throw new Error(data.error || 'Drive request failed');
@@ -593,6 +638,7 @@
             state.activeCamera = preferred;
             renderCameras({ showEmpty: true });
             renderActiveFile();
+            revealRaceUi();
 
             const count = Object.keys(byCam).length;
             if (!count) {
@@ -620,20 +666,25 @@
                         list.hidden = false;
                     }
                     setStatus(`Race ${row.raceNum}: found ${unmatched.length} video(s) without a camera label.`);
+                    if (unmatched[0]) openPreview(unmatched[0]);
                 } else {
                     setStatus(`No Drive videos for Race ${row.raceNum} yet.`);
                 }
-            } else if (state.filterCamera) {
-                setStatus(`Race ${row.raceNum} · ${state.filterCamera} ready.`);
-                if (preferred && byCam[preferred]) openPreview(byCam[preferred]);
             } else {
-                const missing = state.cameras.filter((cam) => !byCam[cam]);
-                const extra = missing.length ? ` Missing: ${missing.join(', ')}.` : '';
-                setStatus(`Race ${row.raceNum}: found ${Object.keys(byCam).join(', ')}.${extra}`);
+                const found = Object.keys(byCam).join(', ');
+                if (state.filterCamera) {
+                    setStatus(`Race ${row.raceNum} · ${state.filterCamera} ready.`);
+                } else {
+                    const missing = state.cameras.filter((cam) => !byCam[cam]);
+                    const extra = missing.length ? ` Missing: ${missing.join(', ')}.` : '';
+                    setStatus(`Race ${row.raceNum}: found ${found}.${extra}`);
+                }
+                if (preferred && byCam[preferred]) openPreview(byCam[preferred]);
             }
         } catch (err) {
             setStatus(err instanceof Error ? err.message : 'Could not load Drive videos.', true);
             renderCameras({ showEmpty: true });
+            revealRaceUi();
         }
     }
 
