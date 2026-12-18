@@ -5,8 +5,26 @@
     color: #fff;
 }
 
+/* Map CSS locks the document to one screen. Logbook (and the hazard register) need to scroll. */
+html:has(body.rnz-logbook-page) {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.rnz-page.rnz-logbook-page {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow: visible;
+}
+
 .rnz-logbook-page .rnz-main {
     display: block;
+    overflow: visible;
+    flex: 1 0 auto;
     max-width: 960px;
     margin: 0 auto;
     padding: 20px 16px 48px;
