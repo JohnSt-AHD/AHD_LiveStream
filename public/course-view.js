@@ -14,16 +14,16 @@
   const CHART_SMOOTH = { tauDistM: 40, maxAccelMps2: 1.5, glitchHoldAboveMps: 1.5 };
   const CHART_DENSIFY_STEP_M = 3;
   const DEVICE_COLORS = [
-    '#00e5ff',
-    '#4ade80',
-    '#a78bfa',
-    '#fbbf24',
-    '#fb7185',
     '#38bdf8',
-    '#f97316',
-    '#86efac',
-    '#c084fc',
-    '#34d399',
+    '#f472b6',
+    '#4ade80',
+    '#facc15',
+    '#a78bfa',
+    '#fb923c',
+    '#2dd4bf',
+    '#f87171',
+    '#818cf8',
+    '#e879f9',
   ];
 
   const $ = (sel) => document.querySelector(sel);
@@ -228,11 +228,18 @@
     return { lat: (line.lat1 + line.lat2) / 2, lon: (line.lon1 + line.lon2) / 2 };
   }
 
+  /** @type {Map<string, number>} */
+  const deviceColorSlot = new Map();
+
   function colorForDevice(id) {
-    let h = 0;
-    const s = String(id);
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return DEVICE_COLORS[h % DEVICE_COLORS.length];
+    const key = String(id);
+    if (!deviceColorSlot.has(key)) {
+      deviceColorSlot.set(key, deviceColorSlot.size);
+    }
+    const slot = deviceColorSlot.get(key);
+    if (slot < DEVICE_COLORS.length) return DEVICE_COLORS[slot];
+    const hue = Math.round((slot * 137.508) % 360);
+    return `hsl(${hue} 78% 62%)`;
   }
 
   function getLines() {
@@ -892,7 +899,7 @@
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const pad = { l: 52, r: 16, t: 20, b: 40 };
+    const pad = { l: 62, r: 16, t: 20, b: 40 };
     const plotW = w - pad.l - pad.r;
     const plotH = h - pad.t - pad.b;
 
@@ -900,16 +907,45 @@
     ctx.fillRect(0, 0, w, h);
 
     const maxDist = course.totalDist;
-    let maxSpeed = 6;
-    for (const trace of tracesByDevice.values()) {
-      for (const pt of trace) {
-        if (pt.speedMps > maxSpeed) maxSpeed = pt.speedMps;
+    const series = [];
+    for (const [deviceId, trace] of tracesByDevice) {
+      if (isDeviceHidden(deviceId)) continue;
+      const plotTrace = prepareTraceForChart(trace, maxDist);
+      if (plotTrace.length < 2) continue;
+      series.push({ deviceId, plotTrace });
+    }
+
+    // Pace per 500 m, linear in speed. Scale to the pace the crews are actually
+    // rowing so a few seconds per 500 m is visible. Ignore sitting and GPS spikes.
+    const MOVING_MIN_MPS = 1.2;
+    const SANITY_MAX_MPS = 7.5;
+    const MIN_WINDOW_MPS = 0.4;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of series) {
+      for (const pt of s.plotTrace) {
+        const spd = pt.speedMps;
+        if (!Number.isFinite(spd) || spd < MOVING_MIN_MPS || spd > SANITY_MAX_MPS) continue;
+        if (spd < lo) lo = spd;
+        if (spd > hi) hi = spd;
       }
     }
-    maxSpeed = Math.ceil(maxSpeed * 1.15 * 10) / 10;
+    let yMin = 0;
+    let yMax = 6;
+    if (Number.isFinite(lo) && Number.isFinite(hi)) {
+      const padSpd = Math.max(0.08, (hi - lo) * 0.22);
+      yMin = lo - padSpd;
+      yMax = hi + padSpd;
+      if (yMax - yMin < MIN_WINDOW_MPS) {
+        const mid = (lo + hi) / 2;
+        yMin = mid - MIN_WINDOW_MPS / 2;
+        yMax = mid + MIN_WINDOW_MPS / 2;
+      }
+      yMin = Math.max(0, yMin);
+    }
 
     const xAt = (distM) => pad.l + (distM / maxDist) * plotW;
-    const yAt = (spd) => pad.t + plotH - (spd / maxSpeed) * plotH;
+    const yAt = (spd) => pad.t + plotH - ((spd - yMin) / (yMax - yMin)) * plotH;
 
     ctx.strokeStyle = 'rgba(0, 229, 255, 0.12)';
     ctx.lineWidth = 1;
@@ -969,27 +1005,29 @@
     }
     ctx.textAlign = 'right';
     for (let i = 0; i <= 4; i++) {
-      const spd = (maxSpeed * i) / 4;
+      const spd = yMin + ((yMax - yMin) * i) / 4;
       ctx.fillText(formatSplit500(spd), pad.l - 6, yAt(spd) + 4);
     }
 
-    for (const [deviceId, trace] of tracesByDevice) {
-      if (isDeviceHidden(deviceId)) continue;
-      const plotTrace = prepareTraceForChart(trace, maxDist);
-      if (plotTrace.length < 2) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.l, pad.t, plotW, plotH);
+    ctx.clip();
+    for (const { deviceId, plotTrace } of series) {
       ctx.strokeStyle = colorForDevice(deviceId);
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.25;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.beginPath();
       plotTrace.forEach((pt, i) => {
         const x = xAt(pt.distM);
-        const y = yAt(Math.min(pt.speedMps, maxSpeed));
+        const y = yAt(pt.speedMps);
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
     }
+    ctx.restore();
 
     ctx.font = '11px Segoe UI, system-ui, sans-serif';
     ctx.textAlign = 'left';
