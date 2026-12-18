@@ -276,6 +276,49 @@ body.course-view-open {
   flex-shrink: 0;
 }
 
+.course-view__chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.course-view__chart-head .course-view__card-title {
+  margin: 0;
+}
+
+.course-view__chart-mode {
+  display: inline-flex;
+  border: 1px solid var(--ahd-border);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.course-view__chart-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.28rem 0.72rem;
+  cursor: pointer;
+}
+
+.course-view__chart-mode-btn.is-active {
+  background: rgba(13, 148, 136, 0.55);
+  color: #fff;
+}
+
+.course-view__chart-mode-btn:focus-visible {
+  outline: 2px solid #5eead4;
+  outline-offset: -2px;
+}
+
 .course-view__chart {
   display: block;
   width: 100%;

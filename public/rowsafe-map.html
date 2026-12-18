@@ -326,7 +326,13 @@
         </div>
         <div class="course-view__body" data-active-panel="map">
           <div class="course-view__chart-card">
-            <h3 class="course-view__card-title">Pace vs distance</h3>
+            <div class="course-view__chart-head">
+              <h3 class="course-view__card-title" id="courseViewChartTitle">Pace vs distance</h3>
+              <div class="course-view__chart-mode" role="group" aria-label="Chart scale">
+                <button type="button" class="course-view__chart-mode-btn is-active" data-chart-mode="speed" aria-pressed="true">Speed</button>
+                <button type="button" class="course-view__chart-mode-btn" data-chart-mode="prognostic" aria-pressed="false">Prognostic</button>
+              </div>
+            </div>
             <div class="course-view__chart-wrap">
               <canvas id="courseViewChart" class="course-view__chart" aria-label="Pace versus distance chart"></canvas>
             </div>

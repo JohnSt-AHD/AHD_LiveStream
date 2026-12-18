@@ -5,6 +5,7 @@
   const LS_COURSE = 'rnz_course_view_course';
   const LS_COURSE_REVERSE = 'rnz_course_view_reverse';
   const LS_ROLLING_START = 'rnz_course_view_rolling_start';
+  const LS_CHART_MODE = 'rnz_course_view_chart_mode';
   const LS_SAVED_RACES = 'rnz_course_view_saved_races';
   const EARTH_R = 6371000;
   const REST_SPEED_MPS = 0.5;
@@ -53,6 +54,7 @@
   let rotationPreviewDeg = 0;
   let courseReversed = false;
   let rollingStartEnabled = true;
+  let chartMode = 'speed';
   /** @type {object|null} */
   let recalledRace = null;
 
@@ -645,6 +647,53 @@
       : line.distanceM - (course.startDist ?? 0);
   }
 
+  function prognosticPctForDevice(mps, deviceId) {
+    const RS = window.RowingSpeed;
+    if (!RS?.prognosticPercent || !RS?.parseBoatClass) return null;
+    const athleteId = liveByDevice.get(deviceId)?.athleteId;
+    const boat = RS.parseBoatClass(deviceId, athleteId);
+    if (!boat) return null;
+    const pct = RS.prognosticPercent(mps, boat);
+    return Number.isFinite(pct) ? pct : null;
+  }
+
+  function chartY(speedMps, deviceId) {
+    if (!Number.isFinite(speedMps)) return null;
+    if (chartMode !== 'prognostic') return speedMps;
+    return prognosticPctForDevice(speedMps, deviceId);
+  }
+
+  function formatChartTick(value, yMin, yMax) {
+    if (chartMode === 'prognostic') {
+      const span = yMax - yMin;
+      const digits = span < 12 ? 1 : 0;
+      return `${Number(value).toFixed(digits)}%`;
+    }
+    return formatSplit500(value);
+  }
+
+  function syncChartModeUi() {
+    const title = $('#courseViewChartTitle');
+    if (title) {
+      title.textContent =
+        chartMode === 'prognostic' ? 'Prognostic vs distance' : 'Pace vs distance';
+    }
+    const canvas = $('#courseViewChart');
+    if (canvas) {
+      canvas.setAttribute(
+        'aria-label',
+        chartMode === 'prognostic'
+          ? 'Prognostic versus distance chart'
+          : 'Pace versus distance chart',
+      );
+    }
+    document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
+      const on = btn.getAttribute('data-chart-mode') === chartMode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
   function formatPrognosticForDevice(mps, deviceId, athleteId) {
     const RS = window.RowingSpeed;
     if (!RS?.formatPrognostic || mps == null || !Number.isFinite(mps) || mps <= 0) return null;
@@ -908,40 +957,48 @@
 
     const maxDist = course.totalDist;
     const series = [];
+    let sawTrace = false;
     for (const [deviceId, trace] of tracesByDevice) {
       if (isDeviceHidden(deviceId)) continue;
       const plotTrace = prepareTraceForChart(trace, maxDist);
       if (plotTrace.length < 2) continue;
-      series.push({ deviceId, plotTrace });
+      sawTrace = true;
+      const points = [];
+      for (const pt of plotTrace) {
+        const y = chartY(pt.speedMps, deviceId);
+        if (y == null) continue;
+        points.push({ distM: pt.distM, y, speedMps: pt.speedMps });
+      }
+      if (points.length < 2) continue;
+      series.push({ deviceId, points });
     }
 
-    // Pace per 500 m, linear in speed. Scale to the pace the crews are actually
-    // rowing so a few seconds per 500 m is visible. Ignore sitting and GPS spikes.
+    // Scale to the pace the crews are actually rowing. Ignore sitting and GPS spikes.
     const MOVING_MIN_MPS = 1.2;
     const SANITY_MAX_MPS = 7.5;
-    const MIN_WINDOW_MPS = 0.4;
+    const minWindow = chartMode === 'prognostic' ? 8 : 0.4;
+    const minPad = chartMode === 'prognostic' ? 1.5 : 0.08;
     let lo = Infinity;
     let hi = -Infinity;
     for (const s of series) {
-      for (const pt of s.plotTrace) {
-        const spd = pt.speedMps;
-        if (!Number.isFinite(spd) || spd < MOVING_MIN_MPS || spd > SANITY_MAX_MPS) continue;
-        if (spd < lo) lo = spd;
-        if (spd > hi) hi = spd;
+      for (const pt of s.points) {
+        if (pt.speedMps < MOVING_MIN_MPS || pt.speedMps > SANITY_MAX_MPS) continue;
+        if (pt.y < lo) lo = pt.y;
+        if (pt.y > hi) hi = pt.y;
       }
     }
-    let yMin = 0;
-    let yMax = 6;
+    let yMin = chartMode === 'prognostic' ? 40 : 0;
+    let yMax = chartMode === 'prognostic' ? 110 : 6;
     if (Number.isFinite(lo) && Number.isFinite(hi)) {
-      const padSpd = Math.max(0.08, (hi - lo) * 0.22);
-      yMin = lo - padSpd;
-      yMax = hi + padSpd;
-      if (yMax - yMin < MIN_WINDOW_MPS) {
+      const padY = Math.max(minPad, (hi - lo) * 0.22);
+      yMin = lo - padY;
+      yMax = hi + padY;
+      if (yMax - yMin < minWindow) {
         const mid = (lo + hi) / 2;
-        yMin = mid - MIN_WINDOW_MPS / 2;
-        yMax = mid + MIN_WINDOW_MPS / 2;
+        yMin = mid - minWindow / 2;
+        yMax = mid + minWindow / 2;
       }
-      yMin = Math.max(0, yMin);
+      if (chartMode !== 'prognostic') yMin = Math.max(0, yMin);
     }
 
     const xAt = (distM) => pad.l + (distM / maxDist) * plotW;
@@ -995,7 +1052,7 @@
     ctx.save();
     ctx.translate(14, pad.t + plotH / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText('Pace /500m', 0, 0);
+    ctx.fillText(chartMode === 'prognostic' ? 'Prognostic %' : 'Pace /500m', 0, 0);
     ctx.restore();
 
     for (let i = 0; i <= 4; i++) {
@@ -1006,22 +1063,28 @@
     ctx.textAlign = 'right';
     for (let i = 0; i <= 4; i++) {
       const spd = yMin + ((yMax - yMin) * i) / 4;
-      ctx.fillText(formatSplit500(spd), pad.l - 6, yAt(spd) + 4);
+      ctx.fillText(formatChartTick(spd, yMin, yMax), pad.l - 6, yAt(spd) + 4);
     }
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(pad.l, pad.t, plotW, plotH);
     ctx.clip();
-    for (const { deviceId, plotTrace } of series) {
+    if (chartMode === 'prognostic' && sawTrace && !series.length) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px Segoe UI, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('No boat class on these crews, so prognostic is unavailable.', pad.l + 12, pad.t + 24);
+    }
+    for (const { deviceId, points } of series) {
       ctx.strokeStyle = colorForDevice(deviceId);
       ctx.lineWidth = 2.25;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.beginPath();
-      plotTrace.forEach((pt, i) => {
+      points.forEach((pt, i) => {
         const x = xAt(pt.distM);
-        const y = yAt(pt.speedMps);
+        const y = yAt(pt.y);
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -1032,8 +1095,7 @@
     ctx.font = '11px Segoe UI, system-ui, sans-serif';
     ctx.textAlign = 'left';
     let ly = pad.t + 4;
-    for (const deviceId of tracesByDevice.keys()) {
-      if (isDeviceHidden(deviceId)) continue;
+    for (const { deviceId } of series) {
       ctx.fillStyle = colorForDevice(deviceId);
       ctx.fillRect(pad.l + 4, ly, 10, 10);
       ctx.fillStyle = '#e8f4fc';
@@ -1277,10 +1339,13 @@
     try {
       courseReversed = localStorage.getItem(LS_COURSE_REVERSE) === '1';
       rollingStartEnabled = localStorage.getItem(LS_ROLLING_START) !== '0';
+      const savedMode = localStorage.getItem(LS_CHART_MODE);
+      if (savedMode === 'speed' || savedMode === 'prognostic') chartMode = savedMode;
     } catch {
       courseReversed = false;
       rollingStartEnabled = true;
     }
+    syncChartModeUi();
     const revEl = $('#courseViewReverse');
     const rollEl = $('#courseViewRollingStart');
     if (revEl) revEl.checked = courseReversed;
@@ -1357,6 +1422,22 @@
       raceStartByDevice.clear();
       refreshCourseView();
     });
+    document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-chart-mode');
+        if (mode !== 'speed' && mode !== 'prognostic') return;
+        if (mode === chartMode) return;
+        chartMode = mode;
+        try {
+          localStorage.setItem(LS_CHART_MODE, chartMode);
+        } catch {
+          /* ignore */
+        }
+        syncChartModeUi();
+        const course = getDisplayCourse();
+        if (open && course) drawChart(course);
+      });
+    });
     $('#courseViewTable')?.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-hide-device]');
       if (!btn) return;
@@ -1400,10 +1481,13 @@
     try {
       courseReversed = localStorage.getItem(LS_COURSE_REVERSE) === '1';
       rollingStartEnabled = localStorage.getItem(LS_ROLLING_START) !== '0';
+      const savedMode = localStorage.getItem(LS_CHART_MODE);
+      if (savedMode === 'speed' || savedMode === 'prognostic') chartMode = savedMode;
     } catch {
       courseReversed = false;
       rollingStartEnabled = true;
     }
+    syncChartModeUi();
   };
 
   window.dashboardOnTimingLinesLoaded = function () {
