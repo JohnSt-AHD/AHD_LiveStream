@@ -1856,25 +1856,38 @@ body.rnz-chart-fullscreen .rnz-speed-chart-section {
     box-shadow: none;
 }
 
-/* Course view — true full screen on RowSafe (hide page chrome) */
+/* Course view stays on the RowSafe page, under the title block. */
 body.rnz-page.course-view-open {
     overflow: hidden;
 }
 
-body.rnz-page.course-view-open .rnz-header,
-body.rnz-page.course-view-open .hub-stats-bar--rnz,
 body.rnz-page.course-view-open .rnz-main,
 body.rnz-page.course-view-open .rnz-footer {
     display: none !important;
 }
 
 body.rnz-page.course-view-open #courseViewOverlay {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 30000 !important;
-    width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2 !important;
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+}
+
+body.rnz-page.course-view-open .course-view__backdrop {
+    display: none;
+}
+
+body.rnz-page.course-view-open .course-view__panel {
+    height: 100%;
+    max-height: none;
+}
+
+body.rnz-page.course-view-open .course-view__logo {
+    display: none;
 }
 
 /* Capsize alarm (CrewSight motion) */

@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <link rel="stylesheet" href="rowsafe-map.css?v=nobanner1">
+    <link rel="stylesheet" href="rowsafe-map.css?v=coursepage1">
 
     <link rel="stylesheet" href="tracker-source-bar.css">
 
@@ -463,14 +463,30 @@
                 if (next !== 'course') courseBtn.setAttribute('aria-selected', 'false');
                 setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
             }
-            mapBtn.addEventListener('click', function () { setView('map'); });
-            compareBtn.addEventListener('click', function () { setView('compare'); });
+            function closeCourseIfOpen() {
+                if (body.classList.contains('course-view-open')) {
+                    document.getElementById('courseViewCloseBtn')?.click();
+                }
+            }
+            mapBtn.addEventListener('click', function () {
+                closeCourseIfOpen();
+                setView('map');
+            });
+            compareBtn.addEventListener('click', function () {
+                closeCourseIfOpen();
+                setView('compare');
+            });
             courseBtn.addEventListener('click', function () {
+                mapBtn.setAttribute('aria-selected', 'false');
+                compareBtn.setAttribute('aria-selected', 'false');
                 courseBtn.setAttribute('aria-selected', 'true');
                 document.getElementById('courseViewBtn')?.click();
             });
             document.addEventListener('rowsafe-course-closed', function () {
                 courseBtn.setAttribute('aria-selected', 'false');
+                if (!body.classList.contains('rnz-view-compare')) {
+                    mapBtn.setAttribute('aria-selected', 'true');
+                }
             });
         })();
     </script>
