@@ -1735,6 +1735,17 @@ function isPositionRecent(fixTime) {
     return (now - fixTimeDate) / (1000 * 60) < 5;
 }
 
+/** RowSafe drops the map dot 5 minutes after the last report. Capsize pins stay. */
+function shouldHideStaleRowsafeMarker(device, position) {
+    if (SAFETY_THEME.id !== 'rnz') return false;
+    if (!device || !position) return false;
+    if (activeCapsizeDeviceIds.has(device.id) || respondingCapsizeDeviceIds.has(device.id)) {
+        return false;
+    }
+    if (position.attributes?.capsize === true) return false;
+    return !isPositionRecent(position.fixTime);
+}
+
 function isFixWithinMinutes(fixTime, maxMinutes) {
     const fixTimeDate = new Date(fixTime);
     if (Number.isNaN(fixTimeDate.getTime())) return false;
@@ -2002,7 +2013,8 @@ function updateMapMarkers() {
             typeof position.latitude !== 'number' ||
             typeof position.longitude !== 'number' ||
             Number.isNaN(position.latitude) ||
-            Number.isNaN(position.longitude)
+            Number.isNaN(position.longitude) ||
+            shouldHideStaleRowsafeMarker(device, position)
         ) {
             const existing = markersByDeviceId.get(device.id);
             if (existing) {
