@@ -2488,6 +2488,7 @@ body.rnz-view-compare .rnz-map-stage {
 body.rnz-view-map .rnz-dashboard,
 body.rnz-view-compare .rnz-dashboard {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
 }
 
 body.rnz-view-map.rnz-has-alarm .rnz-left-column {
@@ -2672,8 +2673,19 @@ body.rnz-onwater-open .rnz-onwater-follow-btn {
     }
 
     body.rnz-page:not(.kri-page) .rnz-dashboard {
-        padding: 4px 6px 6px;
+        padding: 4px 6px max(4px, env(safe-area-inset-bottom, 0px));
         gap: 4px;
+    }
+
+    body.rnz-page:not(.kri-page).rnz-view-map .rnz-dashboard,
+    body.rnz-page:not(.kri-page).rnz-view-compare .rnz-dashboard {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    body.rnz-page:not(.kri-page).rnz-view-map .rnz-map-column,
+    body.rnz-page:not(.kri-page).rnz-view-map .rnz-map-stage {
+        height: 100%;
+        min-height: 0;
     }
 
     body.rnz-page:not(.kri-page) .rnz-map-follow-btn,

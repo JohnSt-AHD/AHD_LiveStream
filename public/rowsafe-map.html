@@ -12,11 +12,11 @@
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <link rel="stylesheet" href="rowsafe-map.css?v=phone6">
+    <link rel="stylesheet" href="rowsafe-map.css?v=mapfill1">
 
     <link rel="stylesheet" href="tracker-source-bar.css">
 
-    <link rel="stylesheet" href="course-view.css?v=phone6">
+    <link rel="stylesheet" href="course-view.css?v=courseopts1">
 
 </head>
 
@@ -263,11 +263,16 @@
                 <p class="course-view__subtitle">Pace vs distance · live splits · course map</p>
               </div>
             </div>
-            <button type="button" class="hub-btn hub-btn--primary course-view__close-btn" id="courseViewCloseBtn">
-              Close
-            </button>
+            <div class="course-view__header-buttons">
+              <button type="button" class="hub-btn hub-btn--ghost course-view__phone-options-btn" id="courseViewPhoneOptionsBtn" aria-expanded="false" aria-controls="courseViewToolbar">
+                Options
+              </button>
+              <button type="button" class="hub-btn hub-btn--primary course-view__close-btn" id="courseViewCloseBtn">
+                Close
+              </button>
+            </div>
           </div>
-          <div class="course-view__header-toolbar">
+          <div class="course-view__header-toolbar" id="courseViewToolbar">
             <label class="course-view__course-select-label course-view__course-select-label--grow">
               Course
               <select id="courseViewSelect" class="course-view__select" aria-label="Select timing course"></select>
@@ -427,7 +432,7 @@
 
     <script src="safety-map.js?v=capsize1"></script>
 
-    <script src="course-view.js"></script>
+    <script src="course-view.js?v=courseopts1"></script>
 
     <script src="rowsafe-course-bridge.js"></script>
 

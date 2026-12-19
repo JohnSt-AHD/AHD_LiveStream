@@ -1321,7 +1321,10 @@
     if (overlay) {
       overlay.hidden = false;
       overlay.setAttribute('aria-hidden', 'false');
+      overlay.classList.remove('course-options-open');
     }
+    const optionsBtn = $('#courseViewPhoneOptionsBtn');
+    if (optionsBtn) optionsBtn.setAttribute('aria-expanded', 'false');
     document.body.classList.add('course-view-open');
     setStatus('Loading courses…');
     if (typeof window.dashboardEnsureTimingLinesLoaded === 'function') {
@@ -1389,7 +1392,10 @@
     if (overlay) {
       overlay.hidden = true;
       overlay.setAttribute('aria-hidden', 'true');
+      overlay.classList.remove('course-options-open');
     }
+    const optionsBtn = $('#courseViewPhoneOptionsBtn');
+    if (optionsBtn) optionsBtn.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('course-view-open');
     document.dispatchEvent(new CustomEvent('rowsafe-course-closed'));
   }
@@ -1398,6 +1404,16 @@
     bindMobileTabs();
     $('#courseViewBtn')?.addEventListener('click', openOverlay);
     $('#courseViewCloseBtn')?.addEventListener('click', closeOverlay);
+    $('#courseViewPhoneOptionsBtn')?.addEventListener('click', () => {
+      const overlay = $('#courseViewOverlay');
+      const btn = $('#courseViewPhoneOptionsBtn');
+      if (!overlay || !btn) return;
+      const openOptions = !overlay.classList.contains('course-options-open');
+      overlay.classList.toggle('course-options-open', openOptions);
+      btn.setAttribute('aria-expanded', openOptions ? 'true' : 'false');
+      scheduleCourseMapResize();
+      if (open) refreshCourseView();
+    });
     $('#courseViewBackdrop')?.addEventListener('click', closeOverlay);
     $('#courseViewResetBtn')?.addEventListener('click', resetSession);
     $('#courseViewSaveRaceBtn')?.addEventListener('click', saveCurrentRace);

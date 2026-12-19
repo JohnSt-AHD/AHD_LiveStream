@@ -420,6 +420,17 @@ body.course-view-open {
   min-width: 0;
 }
 
+.course-view__header-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.course-view__phone-options-btn {
+  display: none;
+}
+
 .course-view__close-btn {
   flex-shrink: 0;
   min-height: 44px;
@@ -549,9 +560,24 @@ body.course-view-open {
   .course-view__header-primary {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.75rem;
     width: 100%;
+  }
+
+  .course-view__brands {
+    display: none;
+  }
+
+  .course-view__phone-options-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .course-view:not(.course-options-open) .course-view__header-toolbar {
+    display: none;
   }
 
   .course-view__header-toolbar {
