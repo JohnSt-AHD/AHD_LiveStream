@@ -532,7 +532,7 @@ body.rnz-page .rnz-header-inner {
     border: 1px solid var(--rnz-line);
     border-radius: 8px;
     overflow: hidden;
-    background: rgba(15, 23, 42, 0.92);
+    background: #ffffff;
     box-shadow: 0 2px 14px rgba(15, 23, 42, 0.08);
     flex: 0 0 var(--rnz-chart-h);
     height: var(--rnz-chart-h);
@@ -550,7 +550,7 @@ body.rnz-page .rnz-header-inner {
 
 .rnz-chart-mode {
     display: inline-flex;
-    border: 1px solid rgba(148, 163, 184, 0.45);
+    border: 1px solid rgba(11, 31, 58, 0.2);
     border-radius: 999px;
     overflow: hidden;
 }
@@ -560,7 +560,7 @@ body.rnz-page .rnz-header-inner {
     appearance: none;
     border: 0;
     background: transparent;
-    color: #e2e8f0;
+    color: #0b1f3a;
     font: inherit;
     font-size: 0.75rem;
     font-weight: 700;
@@ -570,7 +570,7 @@ body.rnz-page .rnz-header-inner {
 }
 
 .rnz-chart-mode-btn.is-active {
-    background: rgba(13, 148, 136, 0.7);
+    background: #0e5c68;
     color: #fff;
 }
 
@@ -600,9 +600,9 @@ body.rnz-page .rnz-header-inner {
     font-weight: 700;
     font-family: inherit;
     border-radius: 6px;
-    border: 1px solid rgba(148, 163, 184, 0.55);
-    background: rgba(15, 23, 42, 0.35);
-    color: #e2e8f0;
+    border: 1px solid rgba(11, 31, 58, 0.2);
+    background: #ffffff;
+    color: #0b1f3a;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
