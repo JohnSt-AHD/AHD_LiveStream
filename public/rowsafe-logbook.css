@@ -36,6 +36,26 @@ body.rnz-page.rnz-logbook-page {
     color: #f8fafc;
 }
 
+.rnz-logbook-subpages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.rnz-logbook-subpages a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(45, 212, 191, 0.55);
+    background: rgba(13, 148, 136, 0.22);
+    color: #ccfbf1;
+    font-weight: 700;
+    text-decoration: none;
+}
+
 .rnz-logbook-page .rnz-logbook-intro p {
     margin: 0 0 12px;
     color: #cbd5e1;

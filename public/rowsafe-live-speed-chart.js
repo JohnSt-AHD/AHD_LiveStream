@@ -91,6 +91,32 @@
         return out;
     }
 
+    function paceTicks(minMps, maxMps, plotH) {
+        const fastSec = 500 / Math.max(maxMps, 0.3);
+        const slowSec = 500 / Math.max(minMps, 0.3);
+        const span = Math.max(1, slowSec - fastSec);
+        const room = Math.max(1, (plotH || 80) / 22);
+        let step = 30;
+        for (const candidate of [5, 10, 15, 20, 30]) {
+            if (span / candidate <= room) {
+                step = candidate;
+                break;
+            }
+        }
+        const start = Math.ceil(fastSec / step) * step;
+        const ticks = [];
+        for (let sec = start; sec <= slowSec + 0.01; sec += step) {
+            const whole = Math.round(sec);
+            const m = Math.floor(whole / 60);
+            const s = whole % 60;
+            ticks.push({
+                mps: 500 / whole,
+                label: `${m}:${String(s).padStart(2, '0')}`,
+            });
+        }
+        return ticks;
+    }
+
     function niceTicks(min, max, count) {
         if (max <= min) return [min];
         const span = max - min;
@@ -140,13 +166,61 @@
             });
     }
 
-    function drawMultiSeriesChart(canvas, series, opts) {
+    const LS_MODE = 'rnz_live_chart_mode';
+    const MOVING_MIN_MPS = 1.2;
+    const SANITY_MAX_MPS = 7.5;
+    let chartMode = 'speed';
+    try {
+        const saved = global.localStorage?.getItem(LS_MODE);
+        if (saved === 'speed' || saved === 'prognostic') chartMode = saved;
+    } catch {
+        /* ignore */
+    }
+
+    function displayY(speedMps, label, athleteId) {
+        if (chartMode !== 'prognostic') return speedMps;
+        const RS = global.RowingSpeed;
+        if (!RS) return null;
+        const boat = RS.parseBoatClass(label, athleteId);
+        return RS.prognosticPercent(speedMps, boat);
+    }
+
+    function formatTick(value, span) {
+        if (chartMode === 'prognostic') {
+            const digits = span < 12 ? 1 : 0;
+            return `${value.toFixed(digits)}%`;
+        }
+        const RS = global.RowingSpeed;
+        if (!RS || value < 0.25) return '—';
+        return RS.formatSplit500m(value).replace(/\.0$/, '');
+    }
+
+    function syncModeButtons() {
+        const doc = global.document;
+        if (!doc) return;
+        doc.querySelectorAll('[data-live-chart-mode]').forEach((btn) => {
+            const on = btn.getAttribute('data-live-chart-mode') === chartMode;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const canvas = doc.getElementById('rnzLiveSpeedChart');
+        if (canvas) {
+            canvas.setAttribute(
+                'aria-label',
+                chartMode === 'prognostic'
+                    ? 'Prognostic versus time for active boats'
+                    : 'Pace versus time for active boats',
+            );
+        }
+    }
+
+    function drawMultiSeriesChart(canvas, series) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
         const dpr = Math.min(global.devicePixelRatio || 1, 2);
         const cssW = canvas.clientWidth || 320;
-        const cssH = canvas.clientHeight || 200;
+        const cssH = canvas.clientHeight || 160;
         canvas.width = Math.round(cssW * dpr);
         canvas.height = Math.round(cssH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -154,81 +228,116 @@
         const expanded = !!global.document.body?.classList.contains('rnz-chart-fullscreen');
         const w = cssW;
         const h = cssH;
-        const padL = expanded ? 64 : 44;
-        const padR = expanded ? 20 : 12;
-        const padT = expanded ? 52 : 36;
-        const padB = series.some((s) => s.latestToken) ? (expanded ? 72 : 52) : (expanded ? 48 : 32);
-        const titleSize = expanded ? 18 : 13;
-        const tickSize = expanded ? 13 : 10;
+        const padL = expanded ? 72 : 58;
+        const padR = expanded ? 16 : 10;
+        const padT = 10;
+        const padB = expanded ? 48 : 36;
+        const tickSize = expanded ? 13 : 11;
         const legendSize = expanded ? 14 : 11;
-        const lineW = expanded ? 3.2 : 2.25;
-        const plotW = w - padL - padR;
-        const plotH = h - padT - padB;
+        const lineW = expanded ? 3 : 2.25;
+        const plotW = Math.max(1, w - padL - padR);
+        const plotH = Math.max(1, h - padT - padB);
 
         ctx.clearRect(0, 0, w, h);
-
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, '#0f172a');
         bg.addColorStop(1, '#1e293b');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = `600 ${titleSize}px "Source Sans 3", system-ui, sans-serif`;
-        ctx.fillText(opts.title, padL, expanded ? 28 : 20);
+        const plotted = [];
+        for (const s of series) {
+            const points = [];
+            for (const p of s.points) {
+                const y = displayY(p.y, s.label, s.athleteId);
+                if (y == null || !Number.isFinite(y)) continue;
+                points.push({ x: p.x, y, speedMps: p.y });
+            }
+            if (points.length >= 2) plotted.push({ ...s, points });
+        }
 
-        const allPts = series.flatMap((s) => s.points);
-        if (allPts.length < 2) {
-            ctx.fillStyle = '#64748b';
-            ctx.font = `${expanded ? 16 : 12}px system-ui`;
-            ctx.fillText(opts.emptyMessage || 'Waiting for active device speeds…', padL, padT + 24);
+        if (!plotted.length) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `${expanded ? 16 : 13}px system-ui`;
+            const msg =
+                chartMode === 'prognostic' && series.some((s) => s.points.length >= 2)
+                    ? 'No boat class on these crews, so prognostic is unavailable.'
+                    : 'Waiting for boats on the water…';
+            ctx.fillText(msg, padL, padT + 28);
             return;
         }
 
-        const xs = allPts.map((p) => p.x);
-        const ys = allPts.map((p) => p.y);
+        const xs = plotted.flatMap((s) => s.points.map((p) => p.x));
         let minX = Math.min(...xs);
         let maxX = Math.max(...xs);
-        let minY = Math.min(...ys);
-        let maxY = Math.max(...ys);
         if (maxX - minX < 1e-6) maxX = minX + 1;
-        if (maxY - minY < 1e-6) {
-            minY -= 1;
-            maxY += 1;
+
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (const s of plotted) {
+            for (const p of s.points) {
+                if (p.speedMps < MOVING_MIN_MPS || p.speedMps > SANITY_MAX_MPS) continue;
+                if (p.y < lo) lo = p.y;
+                if (p.y > hi) hi = p.y;
+            }
         }
-        minY = Math.max(0, minY - (maxY - minY) * 0.08);
-        maxY += (maxY - minY) * 0.08;
+        const minWindow = chartMode === 'prognostic' ? 8 : 0.4;
+        const minPad = chartMode === 'prognostic' ? 1.5 : 0.08;
+        let minY = chartMode === 'prognostic' ? 40 : 0;
+        let maxY = chartMode === 'prognostic' ? 110 : 6;
+        if (Number.isFinite(lo) && Number.isFinite(hi)) {
+            const padY = Math.max(minPad, (hi - lo) * 0.22);
+            minY = lo - padY;
+            maxY = hi + padY;
+            if (maxY - minY < minWindow) {
+                const mid = (lo + hi) / 2;
+                minY = mid - minWindow / 2;
+                maxY = mid + minWindow / 2;
+            }
+            if (chartMode !== 'prognostic') minY = Math.max(0, minY);
+        }
+        if (maxY - minY < 1e-6) maxY = minY + 1;
 
         const sx = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
         const sy = (y) => padT + plotH - ((y - minY) / (maxY - minY)) * plotH;
+        const span = maxY - minY;
 
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
         ctx.lineWidth = 1;
-        for (const ty of niceTicks(minY, maxY, 4)) {
+        ctx.font = `${tickSize}px system-ui`;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'right';
+        const yTicks = chartMode === 'prognostic' ? niceTicks(minY, maxY, 4) : paceTicks(minY, maxY, plotH);
+        let lastPy = -999;
+        for (const tick of yTicks) {
+            const ty = typeof tick === 'number' ? tick : tick.mps;
+            const label = typeof tick === 'number' ? formatTick(ty, span) : tick.label;
             const py = sy(ty);
+            if (py < padT + 8 || py > padT + plotH - 4) continue;
+            if (Math.abs(py - lastPy) < 16) continue;
+            lastPy = py;
             ctx.beginPath();
             ctx.moveTo(padL, py);
             ctx.lineTo(padL + plotW, py);
             ctx.stroke();
-            ctx.fillStyle = '#64748b';
-            ctx.font = `${tickSize}px system-ui`;
-            ctx.textAlign = 'right';
-            const label = opts.yFormat ? opts.yFormat(ty) : ty.toFixed(1);
-            ctx.fillText(label, padL - 6, py + 3);
+            ctx.fillText(label, padL - 6, py + 4);
         }
-        for (const tx of niceTicks(minX, maxX, 5)) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        for (const tx of niceTicks(minX, maxX, expanded ? 6 : 4)) {
             const px = sx(tx);
             ctx.beginPath();
             ctx.moveTo(px, padT);
             ctx.lineTo(px, padT + plotH);
             ctx.stroke();
-            ctx.fillStyle = '#64748b';
-            ctx.textAlign = 'center';
-            ctx.fillText(String(Math.round(tx * 10) / 10), px, h - (series.some((s) => s.latestToken) ? 28 : 10));
+            ctx.fillText(`${Math.round(tx)}s`, px, padT + plotH + 14);
         }
 
-        for (const s of series) {
-            if (s.points.length < 2) continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW, plotH);
+        ctx.clip();
+        for (const s of plotted) {
             ctx.beginPath();
             s.points.forEach((p, i) => {
                 const px = sx(p.x);
@@ -241,44 +350,34 @@
             ctx.lineJoin = 'round';
             ctx.lineCap = 'round';
             ctx.stroke();
-
-            ctx.lineTo(sx(s.points[s.points.length - 1].x), padT + plotH);
-            ctx.lineTo(sx(s.points[0].x), padT + plotH);
-            ctx.closePath();
-            ctx.fillStyle = `${s.color}22`;
-            ctx.fill();
         }
+        ctx.restore();
 
         let lx = padL;
-        const ly = h - 6;
+        const ly = h - 8;
         ctx.textAlign = 'left';
-        for (const s of series) {
-            if (!s.points.length) continue;
-            ctx.fillStyle = s.color;
-            ctx.fillRect(lx, ly - (expanded ? 11 : 9), expanded ? 12 : 10, expanded ? 12 : 10);
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = `${legendSize}px system-ui`;
-            const name = s.label;
-            ctx.fillText(name, lx + 14, ly);
-            if (s.latestToken && s.latestToken !== '—') {
-                ctx.font = `${tickSize}px system-ui`;
-                ctx.fillStyle = '#64748b';
-                ctx.fillText(s.latestToken, lx + 14, ly - (expanded ? 16 : 12));
+        ctx.font = `${legendSize}px system-ui`;
+        const RS = global.RowingSpeed;
+        for (const s of plotted) {
+            const last = s.points[s.points.length - 1];
+            let caption = s.label;
+            if (RS && last) {
+                if (chartMode === 'prognostic') {
+                    const pct = displayY(last.speedMps, s.label, s.athleteId);
+                    if (pct != null) caption = `${s.label}  ${pct.toFixed(0)}%`;
+                } else {
+                    const split = RS.formatSplit500m(last.speedMps);
+                    if (split !== '—') caption = `${s.label}  ${split}`;
+                }
             }
-            lx += Math.max(ctx.measureText(name).width, ctx.measureText(s.latestToken || '').width) + 28;
-        }
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = `${tickSize}px system-ui`;
-        ctx.textAlign = 'right';
-        ctx.fillText(opts.xLabel, w - padR, h - 6);
-        if (opts.yLabel) {
-            ctx.save();
-            ctx.translate(12, padT + plotH / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.textAlign = 'center';
-            ctx.fillText(opts.yLabel, 0, 0);
-            ctx.restore();
+            const swatch = expanded ? 12 : 10;
+            const width = swatch + 6 + ctx.measureText(caption).width + 16;
+            if (lx > padL && lx + width > w - 4) break;
+            ctx.fillStyle = s.color;
+            ctx.fillRect(lx, ly - swatch + 2, swatch, swatch);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(caption, lx + swatch + 6, ly);
+            lx += width;
         }
     }
 
@@ -337,15 +436,33 @@
     function draw(activeDeviceIds) {
         const canvas = global.document.getElementById('rnzLiveSpeedChart');
         if (!canvas) return;
+        syncModeButtons();
         const series = liveSpeedVsTimeSeries(activeDeviceIds || []);
-        drawMultiSeriesChart(canvas, series, {
-            title: 'Speed vs time (last 5 min)',
-            xLabel: 'seconds',
-            yLabel: 'm/s',
-            yFormat: (mps) => mps.toFixed(1),
-            emptyMessage: 'No active device speeds yet',
-        });
+        drawMultiSeriesChart(canvas, series);
     }
+
+    function bindModeButtons() {
+        const doc = global.document;
+        if (!doc) return;
+        doc.querySelectorAll('[data-live-chart-mode]').forEach((btn) => {
+            if (btn.dataset.bound === '1') return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', () => {
+                const next = btn.getAttribute('data-live-chart-mode');
+                if (next !== 'speed' && next !== 'prognostic') return;
+                chartMode = next;
+                try {
+                    global.localStorage?.setItem(LS_MODE, chartMode);
+                } catch {
+                    /* ignore */
+                }
+                draw([...buffers.keys()]);
+            });
+        });
+        syncModeButtons();
+    }
+
+    bindModeButtons();
 
     global.RowsafeLiveSpeedChart = {
         recordSamples,

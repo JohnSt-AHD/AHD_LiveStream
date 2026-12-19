@@ -224,11 +224,14 @@
                         ? `${Number(e.lat).toFixed(4)}, ${Number(e.lon).toFixed(4)}`
                         : 'No GPS';
                 const ack = formatAckLine(e);
+                const boat = e.deviceId && e.deviceId !== e.name ? `${e.name} · ${e.deviceId}` : e.name;
                 return (
                     `<li class="rnz-capsize-log__item rnz-capsize-log__item--${escapeHtml(e.status)}">` +
-                    `<strong>${escapeHtml(e.name)}</strong>` +
+                    `<button type="button" class="rnz-capsize-log__btn" data-capsize-event-id="${escapeHtml(e.id)}">` +
+                    `<strong>${escapeHtml(boat)}</strong>` +
                     `<span>${escapeHtml(formatNzTime(e.startedAt))} · ${escapeHtml(loc)}</span>` +
                     `<span>${escapeHtml(ack)}</span>` +
+                    `</button>` +
                     `</li>`
                 );
             })

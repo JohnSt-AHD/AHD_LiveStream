@@ -131,6 +131,8 @@ function wireMapTrail() {
 
 /** Map follow fleet (RNZ RowSafe). */
 let mapFollowFleet = false;
+let mapFollowOnlyId = null;
+let capsizeEventMarker = null;
 let mapIgnoreMoveEvents = false;
 let followRotateIndex = 0;
 let followRotateDeviceIds = null;
@@ -267,8 +269,246 @@ function getActiveFollowCandidates() {
 
 function getActiveFollowTargets() {
     const targets = getActiveFollowCandidates();
+    if (mapFollowOnlyId != null) {
+        return targets.filter((t) => deviceIdsEqual(t.device.id, mapFollowOnlyId));
+    }
     if (!followExcludedDeviceIds.size) return targets;
     return targets.filter((t) => !isDeviceFollowExcluded(t.device.id));
+}
+
+function setOnWaterListOpen(open) {
+    if (open) setCapsizeLogOpen(false);
+    document.body.classList.toggle('rnz-onwater-open', open);
+    const btn = document.getElementById('hubStatOnWater');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) return;
+    const list = document.getElementById('rnzOnWaterBoatsList');
+    if (list && !list.childElementCount && !String(list.textContent || '').trim()) {
+        list.innerHTML = '<p class="rnz-list-empty">No on-water boats to show yet.</p>';
+    }
+}
+
+function setCapsizeLogOpen(open) {
+    if (open) {
+        document.body.classList.remove('rnz-onwater-open');
+        const onWaterBtn = document.getElementById('hubStatOnWater');
+        if (onWaterBtn) onWaterBtn.setAttribute('aria-expanded', 'false');
+    }
+    document.body.classList.toggle('rnz-capsize-log-open', open);
+    const btn = document.getElementById('hubStatWarnings');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) void syncRowsafeCapsizeDayLog();
+}
+
+function formatCapsizeDuration(startedAt, endedAt) {
+    if (!startedAt || !endedAt || endedAt < startedAt) return '';
+    const totalSec = Math.round((endedAt - startedAt) / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    if (min <= 0) return `${sec} s`;
+    return `${min} min ${sec} s`;
+}
+
+function capsizeEventPopupHtml(event) {
+    const log = window.CrewSightCapsizeDayLog;
+    const boat =
+        event.deviceId && event.name && event.deviceId !== event.name
+            ? `${event.name} · ${event.deviceId}`
+            : event.name || event.deviceId || 'Capsize';
+    const occurred = event.startedAt && log?.formatNzTime ? log.formatNzTime(event.startedAt) : '—';
+    const loc =
+        event.lat != null && event.lon != null
+            ? `${Number(event.lat).toFixed(5)}, ${Number(event.lon).toFixed(5)}`
+            : 'No GPS';
+    const status =
+        event.status === 'cleared'
+            ? 'Crew safe'
+            : event.status === 'responding' || event.status === 'acknowledged'
+              ? 'On the way'
+              : 'Active';
+    const rows = [
+        ['Occurred', occurred],
+        ['Location', loc],
+        ['Status', status],
+    ];
+    if (event.status === 'responding' || event.status === 'acknowledged') {
+        const when = event.respondingAt || event.ackedAt;
+        rows.push(['On the way', event.respondingBy || event.ackedBy || 'A coach']);
+        if (when && log?.formatNzTime) rows.push(['On the way at', log.formatNzTime(when)]);
+    }
+    if (event.status === 'cleared') {
+        rows.push(['Cleared by', event.ackedBy || 'Unknown']);
+        if (event.ackedAt && log?.formatNzTime) rows.push(['Cleared at', log.formatNzTime(event.ackedAt)]);
+        const duration = formatCapsizeDuration(event.startedAt, event.ackedAt);
+        if (duration) rows.push(['Alarm open', duration]);
+    } else if (event.status === 'active') {
+        rows.push(['Cleared by', 'Not cleared yet']);
+    }
+    if (event.ackSource) {
+        const source =
+            event.ackSource === 'rowsafe'
+                ? 'RowSafe'
+                : event.ackSource === 'manager'
+                  ? 'CrewSight Manager'
+                  : event.ackSource === 'athlete'
+                    ? 'Athlete'
+                    : event.ackSource;
+        rows.push(['Cleared from', source]);
+    }
+    return (
+        `<div class="rnz-capsize-event-popup">` +
+        `<strong>${escapeHtml(boat)}</strong>` +
+        rows
+            .map(
+                ([label, value]) =>
+                    `<div><span>${escapeHtml(label)}</span> ${escapeHtml(value)}</div>`,
+            )
+            .join('') +
+        `</div>`
+    );
+}
+
+function showCapsizeEventOnMap(eventId) {
+    const log = window.CrewSightCapsizeDayLog;
+    const event = log?.list?.().find((entry) => String(entry.id) === String(eventId));
+    if (!event) return;
+
+    const apply = () => {
+        if (mapFollowFleet) disableMapFollowFromUser();
+        if (map) {
+            map.closePopup();
+            map.invalidateSize();
+        }
+        if (capsizeEventMarker) {
+            capsizeEventMarker.remove();
+            capsizeEventMarker = null;
+        }
+        const hasLoc =
+            event.lat != null &&
+            event.lon != null &&
+            Number.isFinite(Number(event.lat)) &&
+            Number.isFinite(Number(event.lon));
+        const html = capsizeEventPopupHtml(event);
+        if (hasLoc && map) {
+            const lat = Number(event.lat);
+            const lon = Number(event.lon);
+            mapIgnoreMoveEvents = true;
+            map.flyTo([lat, lon], Math.max(map.getZoom(), 16), { duration: 0.7 });
+            setTimeout(() => {
+                mapIgnoreMoveEvents = false;
+            }, 950);
+            capsizeEventMarker = L.circleMarker([lat, lon], {
+                radius: 10,
+                color: '#7f1d1d',
+                weight: 2,
+                fillColor: '#ef4444',
+                fillOpacity: 0.9,
+            }).addTo(map);
+            capsizeEventMarker.bindPopup(html, { maxWidth: 280 }).openPopup();
+        } else if (map) {
+            L.popup({ maxWidth: 280 })
+                .setLatLng(map.getCenter())
+                .setContent(html)
+                .openOn(map);
+        }
+        setCapsizeLogOpen(false);
+    };
+
+    if (document.body.classList.contains('rnz-view-compare')) {
+        document.getElementById('rnzViewMap')?.click();
+        setTimeout(apply, 180);
+        return;
+    }
+    apply();
+}
+
+function wireCapsizeLogButton() {
+    const btn = document.getElementById('hubStatWarnings');
+    if (!btn || btn.tagName !== 'BUTTON' || btn.dataset.rnzCapsizeBound === '1') return;
+    btn.dataset.rnzCapsizeBound = '1';
+    btn.addEventListener('click', () => {
+        setCapsizeLogOpen(!document.body.classList.contains('rnz-capsize-log-open'));
+    });
+    const list = document.getElementById('safetyCapsizeLog');
+    if (list && list.dataset.rnzCapsizeBound !== '1') {
+        list.dataset.rnzCapsizeBound = '1';
+        list.addEventListener('click', (e) => {
+            const item = e.target.closest('[data-capsize-event-id]');
+            if (!item) return;
+            showCapsizeEventOnMap(item.getAttribute('data-capsize-event-id'));
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setCapsizeLogOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+        if (!document.body.classList.contains('rnz-capsize-log-open')) return;
+        if (e.target.closest('#hubStatWarnings') || e.target.closest('#rnzCapsizeLogPanel')) return;
+        setCapsizeLogOpen(false);
+    });
+}
+
+function followOneCrew(deviceId) {
+    deviceId = normalizeDeviceId(deviceId);
+    if (deviceId == null || deviceId === '') return;
+    const device = devices.find((d) => deviceIdsEqual(d.id, deviceId));
+    const pos = device ? positionForDevice(device) : null;
+    if (!pos || typeof pos.latitude !== 'number' || typeof pos.longitude !== 'number') return;
+
+    const applyFollow = () => {
+        mapFollowOnlyId = deviceId;
+        if (map) {
+            map.closePopup();
+            map.invalidateSize();
+        }
+        if (mapFollowEnabled()) {
+            mapFollowFleet = true;
+            saveMapFollowPref(true);
+            updateMapFollowButton();
+            startFollowRotateTimer();
+            resetFollowRotationState();
+            followActiveDevicesOnMap(true);
+            if (map && getActiveFollowTargets().length === 0) {
+                mapIgnoreMoveEvents = true;
+                map.flyTo([pos.latitude, pos.longitude], Math.max(map.getZoom(), 15), { duration: 0.65 });
+                setTimeout(() => {
+                    mapIgnoreMoveEvents = false;
+                }, 950);
+            }
+        } else if (map) {
+            map.flyTo([pos.latitude, pos.longitude], Math.max(map.getZoom(), 15), { duration: 0.65 });
+        }
+        const marker = markersByDeviceId.get(deviceId) || markersByDeviceId.get(String(deviceId));
+        if (marker) setTimeout(() => marker.openPopup(), 400);
+        setOnWaterListOpen(false);
+    };
+
+    if (document.body.classList.contains('rnz-view-compare')) {
+        document.getElementById('rnzViewMap')?.click();
+        setTimeout(applyFollow, 180);
+        return;
+    }
+    applyFollow();
+}
+
+function wireOnWaterListButton() {
+    const btn = document.getElementById('hubStatOnWater');
+    if (!btn || btn.tagName !== 'BUTTON' || btn.dataset.rnzOnWaterBound === '1') return;
+    btn.dataset.rnzOnWaterBound = '1';
+    btn.addEventListener('click', () => {
+        setOnWaterListOpen(!document.body.classList.contains('rnz-onwater-open'));
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            setOnWaterListOpen(false);
+            setCapsizeLogOpen(false);
+        }
+    });
+    document.addEventListener('click', (e) => {
+        if (!document.body.classList.contains('rnz-onwater-open')) return;
+        if (e.target.closest('#hubStatOnWater') || e.target.closest('#rnzSidebar')) return;
+        setOnWaterListOpen(false);
+    });
 }
 
 function getCurrentFollowTargetDeviceId() {
@@ -517,6 +757,7 @@ function resetFollowRotationState() {
 
 function disableMapFollowFromUser() {
     if (!mapFollowFleet || mapIgnoreMoveEvents) return;
+    mapFollowOnlyId = null;
     mapFollowFleet = false;
     saveMapFollowPref(false);
     stopFollowRotateTimer();
@@ -580,6 +821,7 @@ function wireMapFollow() {
 
     const btn = document.getElementById('rnzMapFollowBtn');
     btn?.addEventListener('click', () => {
+        mapFollowOnlyId = null;
         mapFollowFleet = !mapFollowFleet;
         saveMapFollowPref(mapFollowFleet);
         if (mapFollowFleet) {
@@ -1860,6 +2102,19 @@ function updateMapMarkers() {
             const fix = formatDateTime(position.fixTime);
             const addr = escapeHtml(position.address || 'Unknown');
             const crew = deviceCrewFields(device);
+            const label = `${crew.title || device.name || 'Boat'}  ${pace}`;
+            const tip = marker.getTooltip?.();
+            if (!tip) {
+                marker.bindTooltip(label, {
+                    permanent: true,
+                    direction: 'top',
+                    offset: [0, -6],
+                    className: 'rnz-boat-label',
+                    opacity: 1,
+                });
+            } else if (tip.getContent() !== label) {
+                tip.setContent(label);
+            }
             const crewLine = crew.detail
                 ? `<div class="rnz-popup-crew">${escapeHtml(crew.detail)}</div>`
                 : athleteId
@@ -2066,6 +2321,7 @@ function renderCapsizeAlerts() {
         },
         { alwaysVisible: SAFETY_THEME.capsizePanelAlwaysVisible },
     );
+    document.body.classList.toggle('rnz-has-alarm', alerts.length > 0);
     syncRowsafeCapsizeDayLog();
 }
 
@@ -2372,7 +2628,7 @@ function renderOnWaterBoats(boundaryParts) {
                     ? `<span class="rnz-onwater-card-name">${escapeHtml(crew.title)}</span>`
                     : `<button type="button" class="rnz-onwater-card-name device-name--fly" ` +
                       `data-fly-lat="${pos.latitude}" data-fly-lng="${pos.longitude}" data-device-id="${device.id}" ` +
-                      `title="Show on map">${escapeHtml(crew.title)}</button>`;
+                      `title="Find and follow on map">${escapeHtml(crew.title)}</button>`;
                 const pace = walkup ? '—' : formatDevicePace(pos, device.name, athleteIdForDevice(device));
                 const stroke = walkup ? '—' : formatStrokeRate(pos);
                 const fromRnz = walkup ? '—' : formatDistanceFromRnz(distM);
@@ -2526,7 +2782,13 @@ function wireDeviceNameFlyTo() {
     const onWater = document.getElementById('rnzOnWaterBoatsList');
     if (onWater && onWater.dataset.rnzFlyBound !== '1') {
         onWater.dataset.rnzFlyBound = '1';
-        onWater.addEventListener('click', handler);
+        onWater.addEventListener('click', (e) => {
+            if (e.target.closest('[data-follow-device-id]')) return;
+            const card = e.target.closest('.rnz-onwater-card');
+            if (!card || card.classList.contains('rnz-onwater-card--walkup')) return;
+            const nameBtn = card.querySelector('.device-name--fly');
+            followOneCrew(nameBtn?.dataset.deviceId || card.dataset.deviceId);
+        });
     }
 
     const warnList = document.getElementById('rnzWarningsList');
@@ -2775,6 +3037,8 @@ function bootSafetyMapPage() {
         console.error('[safety-map] initMap failed:', err);
     }
     wireMapFollow();
+    wireOnWaterListButton();
+    wireCapsizeLogButton();
     wireMapTrail();
     wireRnzLiveSpeedChart();
     if (SAFETY_THEME.mapRefreshMs && window.AltitudeHdMapRefresh?.formatShort) {

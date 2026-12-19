@@ -86,10 +86,10 @@
     if (speedMps == null || !Number.isFinite(speedMps) || speedMps < MIN_SPEED_MPS) {
       return '—';
     }
-    const sec = 500 / speedMps;
-    const m = Math.floor(sec / 60);
-    const s = (sec % 60).toFixed(1);
-    return m + ':' + s.padStart(4, '0');
+    const totalTenths = Math.round((500 / speedMps) * 10);
+    const minutes = Math.floor(totalTenths / 600);
+    const seconds = (totalTenths % 600) / 10;
+    return minutes + ':' + seconds.toFixed(1).padStart(4, '0');
   }
 
   function prognosticPercent(speedMps, boatClass) {

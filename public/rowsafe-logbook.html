@@ -19,15 +19,14 @@
                 <img src="assets/rnz/rnz-logo-white.png" alt="Rowing New Zealand" class="rnz-logo-header" width="160" height="64" loading="lazy">
                 <div class="rnz-header-titles">
                     <div class="rnz-header-title">
-                        <h1>Logbook</h1>
+                        <h1>RowSafe</h1>
                     </div>
                 </div>
             </div>
             <nav class="rnz-header-nav" aria-label="RowSafe pages">
                 <a class="rnz-header-menu-btn" href="rowsafe-map.html">Live map</a>
                 <a class="rnz-header-menu-btn rnz-header-menu-btn--active" href="rowsafe-logbook.html" aria-current="page">Logbook</a>
-                <a class="rnz-header-menu-btn" href="rowsafe-hazards.html">Hazards</a>
-                <a class="rnz-external" href="https://rowingnz.kiwi/rowsafe/" target="_blank" rel="noopener noreferrer">RowSafe on RowingHub ↗</a>
+                <a class="rnz-external" href="https://rowingnz.kiwi/rowsafe/" target="_blank" rel="noopener noreferrer">RowingHub</a>
             </nav>
         </div>
     </header>
@@ -37,6 +36,10 @@
             <div class="rnz-logbook-intro">
                 <h2 id="logbook-heading">Daily sessions</h2>
                 <p>Crew outings by day — expand a day for start/finish, capsizes, and distance.</p>
+                <p class="rnz-logbook-subpages">
+                    <a href="rowsafe-hazards.html">Hazards</a>
+                    <a id="capsizeExplainerLink" href="https://rowing-app-recorder-pwa.vercel.app/capsize-explainer.html">Alert guide</a>
+                </p>
                 <div class="rnz-logbook-actions">
                     <label class="rnz-logbook-month-label" for="logbookPdfMonth">
                         Month
@@ -62,5 +65,12 @@
     </footer>
 
     <script src="rowsafe-logbook.js" defer></script>
+    <script>
+        (function () {
+            var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            var link = document.getElementById('capsizeExplainerLink');
+            if (link && local) link.href = 'http://localhost:5173/capsize-explainer.html';
+        })();
+    </script>
 </body>
 </html>

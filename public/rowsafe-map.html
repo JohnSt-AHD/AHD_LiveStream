@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <link rel="stylesheet" href="rowsafe-map.css">
+    <link rel="stylesheet" href="rowsafe-map.css?v=nobanner1">
 
     <link rel="stylesheet" href="tracker-source-bar.css">
 
@@ -20,7 +20,7 @@
 
 </head>
 
-<body class="rnz-page">
+<body class="rnz-page rnz-view-map">
 
     <a class="rnz-skip" href="#rnz-main">Skip to content</a>
 
@@ -44,7 +44,7 @@
 
                     <div class="rnz-header-title">
 
-                        <h1>Live fleet map</h1>
+                        <h1>RowSafe</h1>
 
                     </div>
 
@@ -53,16 +53,13 @@
             </div>
 
             <nav class="rnz-header-nav" aria-label="RowSafe pages">
+                <div class="rnz-view-switch" role="tablist" aria-label="What to look at">
+                    <button type="button" class="rnz-header-menu-btn rnz-view-btn" id="rnzViewMap" role="tab" aria-selected="true">Show map</button>
+                    <button type="button" class="rnz-header-menu-btn rnz-view-btn" id="rnzViewCompare" role="tab" aria-selected="false">Compare pace</button>
+                    <button type="button" class="rnz-header-menu-btn rnz-view-btn" id="rnzViewCourse" role="tab" aria-selected="false">Open course</button>
+                </div>
                 <a class="rnz-header-menu-btn" href="rowsafe-logbook.html">Logbook</a>
-                <a class="rnz-header-menu-btn" href="rowsafe-hazards.html">Hazards</a>
-                <a
-                    class="rnz-header-menu-btn"
-                    id="capsizeExplainerLink"
-                    href="https://rowing-app-recorder-pwa.vercel.app/capsize-explainer.html"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >How capsize alerts work (simulation)</a>
-                <a class="rnz-external" href="https://rowingnz.kiwi/rowsafe/" target="_blank" rel="noopener noreferrer">RowSafe on RowingHub ↗</a>
+                <a class="rnz-external" href="https://rowingnz.kiwi/rowsafe/" target="_blank" rel="noopener noreferrer">RowingHub</a>
             </nav>
 
         </div>
@@ -70,10 +67,6 @@
     </header>
 
 
-
-    <div class="capsize-maintenance-banner" role="status">
-        Capsize reporting is paused for system maintenance.
-    </div>
 
     <div
         class="quiet-hours-banner"
@@ -85,11 +78,11 @@
 
     <div class="hub-stats-bar hub-stats-bar--rnz" id="hubStatsBar" aria-live="polite">
 
-        <a class="hub-stats-item hub-stats-item--warn" id="hubStatWarnings" href="#safetyCapsizeBox">Capsize: —</a>
+        <button type="button" class="hub-stats-item hub-stats-item--warn hub-stats-capsize-btn" id="hubStatWarnings" aria-expanded="false" aria-controls="rnzCapsizeLogPanel">Capsize: —</button>
 
         <span class="hub-stats-sep" aria-hidden="true">·</span>
 
-        <span class="hub-stats-item" id="hubStatOnWater">On water: —</span>
+        <button type="button" class="hub-stats-item hub-stats-onwater-btn" id="hubStatOnWater" aria-expanded="false" aria-controls="rnzSidebar">On water: —</button>
 
         <span class="hub-stats-sep" aria-hidden="true">·</span>
 
@@ -129,11 +122,6 @@
 
                     </details>
 
-                    <section class="rnz-capsize-log" aria-label="Today’s capsize log">
-                        <h3 class="rnz-capsize-log__title">Today’s capsize log</h3>
-                        <ul id="safetyCapsizeLog"></ul>
-                    </section>
-
                 </div>
 
             </aside>
@@ -153,7 +141,6 @@
                     </p>
 
                     <div class="rnz-map-toolbar" aria-label="Map controls">
-                        <button type="button" id="rnzMapMobileExpandBtn" class="rnz-map-mobile-expand-btn" aria-label="Expand map to full screen">Full map</button>
                         <div class="rnz-map-toolbar__right">
                             <button type="button" id="rnzMapTrailBtn" class="rnz-map-follow-btn rnz-map-trail-btn" aria-pressed="true">Path dots</button>
                             <button type="button" id="rnzMapFollowBtn" class="rnz-map-follow-btn" aria-pressed="false">Follow fleet</button>
@@ -164,11 +151,17 @@
 
                 </div>
 
-                <section class="rnz-speed-chart-section" aria-label="Live speed chart">
+                <section class="rnz-speed-chart-section" aria-label="Live pace chart">
 
-                    <button type="button" id="rnzChartExpandBtn" class="rnz-chart-expand-btn" aria-label="Expand speed chart to full screen">Full chart</button>
+                    <div class="rnz-chart-toolbar">
+                        <div class="rnz-chart-mode" role="group" aria-label="Live chart scale">
+                            <button type="button" class="rnz-chart-mode-btn is-active" data-live-chart-mode="speed" aria-pressed="true">Speed</button>
+                            <button type="button" class="rnz-chart-mode-btn" data-live-chart-mode="prognostic" aria-pressed="false">Prognostic</button>
+                        </div>
+                        <button type="button" id="rnzChartExpandBtn" class="rnz-chart-expand-btn" aria-label="Expand chart to full screen">Full chart</button>
+                    </div>
 
-                    <canvas id="rnzLiveSpeedChart" class="rnz-live-speed-chart" height="200" aria-label="Speed versus time for active devices"></canvas>
+                    <canvas id="rnzLiveSpeedChart" class="rnz-live-speed-chart" aria-label="Pace versus time for active boats"></canvas>
 
                 </section>
 
@@ -180,7 +173,7 @@
 
                 <h2 class="rnz-sidebar-title">On water boats</h2>
 
-                <p class="rnz-sidebar-sub">GPS fix in the last 5 minutes</p>
+                <p class="rnz-sidebar-sub">Tap a crew to find and follow them on the map.</p>
 
                 <aside class="rowsafe-walkup-qr" id="rowsafeWalkupQr" hidden aria-label="Logbook check-in">
                     <a class="rowsafe-walkup-qr__link" id="rowsafeWalkupQrLink" href="https://rowing-app-recorder-pwa.vercel.app/walkup.html?token=rnz" target="_blank" rel="noopener noreferrer">
@@ -190,7 +183,7 @@
                     </a>
                 </aside>
 
-                <p class="rnz-sidebar-follow-hint" id="rnzOnWaterFollowHint" hidden>With <strong>Follow fleet</strong> on, use <strong>Follow</strong> on each card to choose boats. The highlighted card is centred on the map.</p>
+                <p class="rnz-sidebar-follow-hint" id="rnzOnWaterFollowHint" hidden>Follow chooses which boat the map stays on.</p>
 
                 <div id="rnzSnapshotError" class="rnz-snapshot-error" hidden></div>
 
@@ -214,7 +207,7 @@
 
                     <span class="rnz-fleet-dock-summary-label">All devices</span>
 
-                    <span class="rnz-fleet-dock-summary-hint">Expand for status and Traccar group</span>
+                    <span class="rnz-fleet-dock-summary-hint">Show every boat</span>
 
                 </summary>
 
@@ -243,6 +236,12 @@
         <button type="button" id="rnzMapFullscreenExitBtn" class="rnz-map-fullscreen-exit" hidden>Exit fullscreen</button>
 
     </main>
+
+    <section class="rnz-capsize-log" id="rnzCapsizeLogPanel" aria-label="Today’s capsize log">
+        <h3 class="rnz-capsize-log__title">Today’s capsize log</h3>
+        <p class="rnz-capsize-log__hint">Tap an event to show where it happened.</p>
+        <ul id="safetyCapsizeLog"></ul>
+    </section>
 
 
 
@@ -408,7 +407,7 @@
 
     <script src="hub-stats-bar.js"></script>
 
-    <script src="capsize-day-log.js"></script>
+    <script src="capsize-day-log.js?v=capsize1"></script>
 
     <script src="capsize-alarm.js?v=2"></script>
 
@@ -426,7 +425,7 @@
 
     <script>window.SafetyMapTheme = window.SafetyMapThemes.rnz;</script>
 
-    <script src="safety-map.js"></script>
+    <script src="safety-map.js?v=capsize1"></script>
 
     <script src="course-view.js"></script>
 
@@ -447,6 +446,31 @@
             ['capsizeExplainerLink', 'capsizeExplainerHintLink', 'capsizeExplainerFooterLink'].forEach(function (id) {
                 var a = document.getElementById(id);
                 if (a) a.href = href;
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            const body = document.body;
+            const mapBtn = document.getElementById('rnzViewMap');
+            const compareBtn = document.getElementById('rnzViewCompare');
+            const courseBtn = document.getElementById('rnzViewCourse');
+            function setView(next) {
+                body.classList.toggle('rnz-view-map', next === 'map');
+                body.classList.toggle('rnz-view-compare', next === 'compare');
+                mapBtn.setAttribute('aria-selected', next === 'map' ? 'true' : 'false');
+                compareBtn.setAttribute('aria-selected', next === 'compare' ? 'true' : 'false');
+                if (next !== 'course') courseBtn.setAttribute('aria-selected', 'false');
+                setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+            }
+            mapBtn.addEventListener('click', function () { setView('map'); });
+            compareBtn.addEventListener('click', function () { setView('compare'); });
+            courseBtn.addEventListener('click', function () {
+                courseBtn.setAttribute('aria-selected', 'true');
+                document.getElementById('courseViewBtn')?.click();
+            });
+            document.addEventListener('rowsafe-course-closed', function () {
+                courseBtn.setAttribute('aria-selected', 'false');
             });
         })();
     </script>

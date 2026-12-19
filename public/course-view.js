@@ -948,13 +948,6 @@
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const pad = { l: 62, r: 16, t: 20, b: 40 };
-    const plotW = w - pad.l - pad.r;
-    const plotH = h - pad.t - pad.b;
-
-    ctx.fillStyle = '#0c1220';
-    ctx.fillRect(0, 0, w, h);
-
     const maxDist = course.totalDist;
     const series = [];
     let sawTrace = false;
@@ -972,6 +965,14 @@
       if (points.length < 2) continue;
       series.push({ deviceId, points });
     }
+
+    const legendW = series.length ? 128 : 0;
+    const pad = { l: 62, r: 16 + legendW, t: 16, b: 40 };
+    const plotW = w - pad.l - pad.r;
+    const plotH = h - pad.t - pad.b;
+
+    ctx.fillStyle = '#0c1220';
+    ctx.fillRect(0, 0, w, h);
 
     // Scale to the pace the crews are actually rowing. Ignore sitting and GPS spikes.
     const MOVING_MIN_MPS = 1.2;
@@ -1094,14 +1095,15 @@
 
     ctx.font = '11px Segoe UI, system-ui, sans-serif';
     ctx.textAlign = 'left';
-    let ly = pad.t + 4;
+    let ly = pad.t;
+    const legendX = pad.l + plotW + 10;
     for (const { deviceId } of series) {
       ctx.fillStyle = colorForDevice(deviceId);
-      ctx.fillRect(pad.l + 4, ly, 10, 10);
+      ctx.fillRect(legendX, ly, 10, 10);
       ctx.fillStyle = '#e8f4fc';
-      ctx.fillText(deviceId, pad.l + 18, ly + 9);
-      ly += 14;
-      if (ly > pad.t + plotH - 10) break;
+      const name = String(deviceId).length > 16 ? `${String(deviceId).slice(0, 15)}…` : String(deviceId);
+      ctx.fillText(name, legendX + 14, ly + 9);
+      ly += 16;
     }
   }
 
@@ -1389,6 +1391,7 @@
       overlay.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('course-view-open');
+    document.dispatchEvent(new CustomEvent('rowsafe-course-closed'));
   }
 
   function bind() {
