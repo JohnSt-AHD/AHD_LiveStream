@@ -311,3 +311,29 @@ body.rnz-page.rnz-logbook-page {
         grid-template-columns: 1fr;
     }
 }
+
+@media (max-width: 720px) {
+    .rnz-logbook-page .rnz-main {
+        padding: 12px 12px 32px;
+    }
+
+    .rnz-logbook-page .rnz-logbook-intro h2 {
+        font-size: 1.3rem;
+    }
+
+    .rnz-logbook-subpages a,
+    .rnz-logbook-pdf-btn,
+    .rnz-logbook-month-input {
+        min-height: 44px;
+    }
+
+    .rnz-logbook-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rnz-logbook-month-input,
+    .rnz-logbook-pdf-btn {
+        width: 100%;
+    }
+}

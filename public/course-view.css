@@ -555,11 +555,16 @@ body.course-view-open {
   }
 
   .course-view__header-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.65rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 0.45rem 0.55rem;
     width: 100%;
+  }
+
+  .course-view__course-select-label--grow,
+  .course-view__recall-label {
+    grid-column: 1 / -1;
   }
 
   .course-view__options {
@@ -569,6 +574,10 @@ body.course-view-open {
 
   .course-view__options-summary {
     display: inline-flex;
+  }
+
+  .course-view__options:not([open]) .course-view__options-inner {
+    display: none;
   }
 
   .course-view__options-inner {
@@ -581,6 +590,15 @@ body.course-view-open {
     border-radius: 10px;
     border: 1px solid var(--ahd-border);
     background: rgba(10, 22, 40, 0.85);
+  }
+
+  .course-view__header {
+    padding: 0.4rem 0.75rem;
+    gap: 0.4rem;
+  }
+
+  .course-view__map {
+    min-height: 0;
   }
 
   .course-view__logo {
@@ -640,7 +658,8 @@ body.course-view-open {
   }
 
   .course-view__map {
-    min-height: 42dvh;
+    min-height: 0;
+    height: 100%;
   }
 
   .course-view__chart {

@@ -2567,3 +2567,162 @@ body.rnz-onwater-open .rnz-sidebar-follow-hint,
 body.rnz-onwater-open .rnz-onwater-follow-btn {
     display: none;
 }
+
+/* Phone layout only. Desktop rules above stay as they are. */
+@media (max-width: 720px) {
+    body.rnz-page:not(.kri-page) .rnz-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px 8px;
+        padding: max(6px, env(safe-area-inset-top, 0px)) 10px 8px;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-crewsight {
+        position: static;
+        transform: none;
+        margin: 0;
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-crewsight-logo {
+        height: 32px;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-logo-header {
+        width: 72px;
+        max-height: 32px;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-inner {
+        display: contents;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-brand {
+        grid-column: 2;
+        grid-row: 1;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-title h1 {
+        font-size: 1.05rem;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-view-switch {
+        display: contents;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-menu-btn {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.9rem;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-external {
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top, 0px));
+        right: 10px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-header-brand {
+        padding-right: 76px;
+    }
+
+    body.rnz-page:not(.kri-page) .hub-stats-bar--rnz {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 8px;
+        padding: 8px 10px;
+        overflow: visible;
+        font-size: 0.92rem;
+    }
+
+    body.rnz-page:not(.kri-page) .hub-stats-bar--rnz .hub-stats-capsize-btn,
+    body.rnz-page:not(.kri-page) .hub-stats-bar--rnz .hub-stats-onwater-btn {
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 10px;
+    }
+
+    body.rnz-page:not(.kri-page) .hub-stats-bar--rnz #hubStatDistance {
+        white-space: nowrap;
+        font-size: 0.78rem;
+        line-height: 1.25;
+    }
+
+    body.rnz-page:not(.kri-page) .hub-stats-bar--rnz #hubStatEvent {
+        white-space: normal;
+        font-size: 0.78rem;
+        line-height: 1.25;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-dashboard {
+        padding: 4px 6px 6px;
+        gap: 4px;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-map-follow-btn,
+    body.rnz-page:not(.kri-page) .rnz-map-mobile-expand-btn {
+        min-height: 44px;
+        padding: 0 10px;
+        font-size: 0.8rem;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-map-legend {
+        left: 8px;
+        right: 8px;
+        bottom: 28px;
+        font-size: 0.68rem;
+    }
+
+    body.rnz-page:not(.kri-page) .leaflet-control-zoom a {
+        width: 36px;
+        height: 36px;
+        line-height: 36px;
+    }
+
+    body.rnz-page:not(.kri-page).rnz-view-compare .rnz-map-column,
+    body.rnz-page:not(.kri-page).rnz-view-compare .rnz-speed-chart-section {
+        min-height: 0;
+    }
+
+    body.rnz-page:not(.kri-page).course-view-open .hub-stats-bar--rnz {
+        display: none;
+    }
+
+    body.rnz-page:not(.kri-page) .rnz-chart-mode-btn,
+    body.rnz-page:not(.kri-page) .rnz-chart-expand-btn {
+        min-height: 40px;
+        padding: 0 12px;
+    }
+
+    body.rnz-page:not(.kri-page).rnz-capsize-log-open > .rnz-capsize-log,
+    body.rnz-page:not(.kri-page).rnz-onwater-open .rnz-sidebar--onwater {
+        top: auto !important;
+        left: 8px;
+        right: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-height: min(58vh, 520px) !important;
+    }
+
+    body.rnz-page:not(.kri-page).rnz-onwater-open .rnz-onwater-card {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+}

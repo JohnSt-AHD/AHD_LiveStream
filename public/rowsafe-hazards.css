@@ -71,3 +71,9 @@
         grid-template-columns: 1fr 1fr;
     }
 }
+
+@media (max-width: 720px) {
+    .rnz-hazards-page .rnz-hazard-zone-item {
+        padding: 12px;
+    }
+}
