@@ -2,10 +2,11 @@
  * Venue design tab — maps, topology, cameras, network, gear, bump-in guide.
  */
 (function () {
-    const VENUES = window.AHD_VENUES || {};
+    let VENUES = {};
     const LS_VENUE = 'altitudeHdVenueId_v1';
     const LS_PORTS = 'altitudeHdVenuePorts_v1';
     const LS_PINS = 'altitudeHdVenuePins_v1';
+    const SS_TOKEN = 'altitudeHdVenueUnlock_v1';
     const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'guide'];
     const KIND_COLOR = {
         camera: '#0079d1',
@@ -578,9 +579,112 @@
         return panel;
     }
 
+    function readToken() {
+        try {
+            return sessionStorage.getItem(SS_TOKEN) || '';
+        } catch {
+            return '';
+        }
+    }
+
+    function saveToken(token) {
+        try {
+            if (token) sessionStorage.setItem(SS_TOKEN, token);
+            else sessionStorage.removeItem(SS_TOKEN);
+        } catch {
+            /* ignore */
+        }
+    }
+
+    function renderLock(message) {
+        destroyMap();
+        root.replaceChildren();
+        const panel = el('section', 'hub-venue-lock hub-panel');
+        panel.appendChild(el('h3', 'hub-section-title', 'Venue design'));
+        panel.appendChild(el('p', 'hub-venue-lead', 'This page is locked. Enter the venue password to open the setup maps, topology, and gear lists.'));
+        const form = document.createElement('form');
+        form.className = 'hub-venue-lock-form';
+        const label = document.createElement('label');
+        label.appendChild(document.createTextNode('Password'));
+        const input = document.createElement('input');
+        input.type = 'password';
+        input.name = 'password';
+        input.autocomplete = 'current-password';
+        input.required = true;
+        label.appendChild(input);
+        form.appendChild(label);
+        const submit = document.createElement('button');
+        submit.type = 'submit';
+        submit.className = 'hub-venue-chip is-active';
+        submit.textContent = 'Unlock';
+        form.appendChild(submit);
+        const status = el('p', 'hub-venue-lock-status', message || '');
+        form.appendChild(status);
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            status.textContent = 'Checking…';
+            try {
+                await unlock(input.value);
+            } catch (err) {
+                status.textContent = err.message || 'Could not unlock the venue page.';
+                submit.disabled = false;
+                input.select();
+            }
+        });
+        panel.appendChild(form);
+        root.appendChild(panel);
+        input.focus();
+    }
+
+    async function fetchVenues(token) {
+        const res = await fetch('/api/venue-data', {
+            headers: { Authorization: 'Bearer ' + token },
+            cache: 'no-store',
+        });
+        if (res.status === 401) throw new Error('Session expired. Enter the password again.');
+        if (!res.ok) throw new Error('Venue data is unavailable right now.');
+        const data = await res.json();
+        if (!data || !data.venues || !data.venues.karapiro) throw new Error('Venue data is unavailable right now.');
+        VENUES = data.venues;
+        state.venueId = readVenue();
+    }
+
+    async function unlock(password) {
+        const res = await fetch('/api/venue-auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password }),
+            cache: 'no-store',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) throw new Error(data.error || 'Wrong password');
+        saveToken(data.token);
+        await fetchVenues(data.token);
+        render();
+    }
+
+    async function restoreSession() {
+        const token = readToken();
+        if (!token) {
+            renderLock();
+            return;
+        }
+        try {
+            await fetchVenues(token);
+            render();
+        } catch {
+            saveToken('');
+            renderLock('Session expired. Enter the password again.');
+        }
+    }
+
     function render() {
         const v = venue();
-        if (!v) return;
+        if (!v) {
+            renderLock();
+            return;
+        }
         destroyMap();
         root.replaceChildren();
         root.appendChild(renderToolbar());
@@ -597,7 +701,7 @@
     }
 
     function boot() {
-        render();
+        restoreSession();
         window.addEventListener('ahd-hub-view', (event) => {
             if (event.detail?.view === 'venue' && state.panel === 'map') {
                 requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());

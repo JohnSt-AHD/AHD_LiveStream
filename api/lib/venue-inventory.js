@@ -3,7 +3,7 @@
  * Sourced from race-day notes (Dec 2026) and the 2026 KRI / SIR infrastructure plans.
  * Switch ports are intentionally blank until a UniFi export exists.
  */
-window.AHD_VENUES = {
+const venues = {
     karapiro: {
         id: 'karapiro',
         name: 'Karāpiro',
@@ -440,3 +440,5 @@ window.AHD_VENUES = {
         ],
     },
 };
+
+export default venues;
