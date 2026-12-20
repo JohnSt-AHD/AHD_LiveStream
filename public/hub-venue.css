@@ -367,6 +367,22 @@
     font-weight: 600;
 }
 
+.hub-venue tr.is-short td {
+    color: #9b1c1c;
+    background: #fdecec;
+}
+
+.hub-venue-gear-alert {
+    margin: 8px 0 0;
+    color: #9b1c1c;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.hub-venue-gear-check {
+    margin-bottom: 8px;
+}
+
 .hub-venue input[type='text'] {
     width: 100%;
     min-width: 8rem;

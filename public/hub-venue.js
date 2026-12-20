@@ -25,6 +25,14 @@
     ];
     const SMALL_OFF = new Set(['bfinal', 'drone2', 'slowmo', 'screens', 'roaming', 'podium']);
     const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'crew', 'guide'];
+    const CAMERA_FLEET = [
+        { id: 'ptz', label: 'BirdDog PTZ', units: ['BirdDog 120p', 'BirdDog X1', 'BirdDog X1 Ultra', 'BirdDog X4'] },
+        { id: 'maki', label: 'BirdDog Maki', units: ['BirdDog Maki 1', 'BirdDog Maki 2'] },
+        { id: 'hx2000', label: 'Panasonic HX2000', units: ['Panasonic HX2000 1', 'Panasonic HX2000 2', 'Panasonic HX2000 3'] },
+        { id: 'canon', label: 'Canon follow camera', units: ['Canon follow camera'] },
+        { id: 'drone', label: 'Race drone', units: ['DJI Mavic 4 (1)', 'DJI Mavic 4 (2)', 'DJI Mavic 3 (1)', 'DJI Mavic 3 (2)'] },
+    ];
+    const CV_DRONE = 'DJI Matrice 4E';
     const KIND_COLOR = {
         camera: '#0079d1',
         switch: '#0c1f3d',
@@ -875,6 +883,85 @@
         return panel;
     }
 
+    function cameraRole(cam) {
+        const id = cam.id || '';
+        const name = cam.name || '';
+        if (id === 'podium') return 'podium';
+        if (/ptz/i.test(id) || /ptz/i.test(name)) return 'ptz';
+        if (/maki/i.test(id) || /maki/i.test(name) || id === 'start-cam') return 'maki';
+        if (id === 'barge' || id === 'slowmo' || id === 'roaming') return 'hx2000';
+        if (id === 'follow') return 'canon';
+        if (/^drone-/.test(id)) return 'drone';
+        return null;
+    }
+
+    function assignCameraGear(cameras) {
+        const pools = {};
+        CAMERA_FLEET.forEach((group) => {
+            pools[group.id] = group.units.slice();
+        });
+        const rows = (cameras || []).map((cam) => {
+            const role = cameraRole(cam);
+            if (role === 'podium') {
+                return { cam, gear: 'BirdDog HDMI→NDI', short: false, role };
+            }
+            if (!role || !pools[role]) {
+                return { cam, gear: 'Gear not listed', short: true, role };
+            }
+            const unit = pools[role].shift();
+            if (!unit) {
+                const label = CAMERA_FLEET.find((group) => group.id === role)?.label || 'camera';
+                return { cam, gear: 'No spare ' + label, short: true, role };
+            }
+            return { cam, gear: unit, short: false, role };
+        });
+        const summary = CAMERA_FLEET.map((group) => {
+            const needed = rows.filter((row) => row.role === group.id).length;
+            const owned = group.units.length;
+            return {
+                label: group.label,
+                owned,
+                needed,
+                spare: Math.max(0, owned - needed),
+                short: needed > owned,
+                units: group.units.join(', '),
+            };
+        });
+        return { rows, summary, short: rows.some((row) => row.short) || summary.some((row) => row.short) };
+    }
+
+    function renderCameraGearCheck(v) {
+        const check = assignCameraGear(v.cameras || []);
+        const block = el('div', 'hub-venue-gear-check');
+        block.appendChild(el('h3', 'hub-section-title', 'Camera and drone kit'));
+        block.appendChild(
+            el(
+                'p',
+                'hub-venue-caption',
+                'Owned kit: 4 BirdDog PTZ (120p, X1, X1 Ultra, X4), 2 BirdDog Maki, 3 Panasonic HX2000 for barge, slow-mo, and roaming, 1 Canon on the follow boat, 2 DJI Mavic 4 and 2 DJI Mavic 3. ' +
+                    CV_DRONE +
+                    ' stays on drone telemetry CV and is not a race camera.',
+            ),
+        );
+        if (check.short) {
+            block.appendChild(
+                el('p', 'hub-venue-gear-alert', 'A camera or drone on this setup has no spare unit. Those rows are marked in red.'),
+            );
+        } else {
+            block.appendChild(el('p', 'hub-venue-caption', 'This setup has a camera or drone for every listed role.'));
+        }
+        block.appendChild(
+            table(
+                ['Kit', 'Owned', 'Needed now', 'Spare'],
+                check.summary.map((row) => ({
+                    className: row.short ? 'is-short' : '',
+                    cells: [row.label, String(row.owned), String(row.needed), String(row.spare)],
+                })),
+            ),
+        );
+        return { check, block };
+    }
+
     function table(headers, rows) {
         const wrap = el('div', 'hub-venue-table-wrap');
         const tbl = document.createElement('table');
@@ -885,8 +972,10 @@
         tbl.appendChild(thead);
         const tb = document.createElement('tbody');
         rows.forEach((row) => {
+            const cells = Array.isArray(row) ? row : row.cells;
             const tr = document.createElement('tr');
-            row.forEach((cell) => {
+            if (!Array.isArray(row) && row.className) tr.className = row.className;
+            cells.forEach((cell) => {
                 const td = document.createElement('td');
                 if (cell instanceof Node) td.appendChild(cell);
                 else td.textContent = cell == null ? '' : String(cell);
@@ -930,20 +1019,26 @@
 
     function renderCameras(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
+        const gearCheck = renderCameraGearCheck(v);
+        panel.appendChild(gearCheck.block);
         panel.appendChild(el('h3', 'hub-section-title', 'Cameras and encode path'));
         panel.appendChild(
             table(
-                ['Camera', 'Zone', 'Path', 'Encoder', 'Power', 'Audio', 'When', 'Replay ISO'],
-                (v.cameras || []).map((cam) => [
-                    cam.name,
-                    cam.zone,
-                    cam.path,
-                    cam.encode,
-                    cam.power,
-                    cam.audio,
-                    cam.events,
-                    cam.iso ? 'Yes' : '—',
-                ]),
+                ['Camera', 'Gear', 'Zone', 'Path', 'Encoder', 'Power', 'Audio', 'When', 'Replay ISO'],
+                gearCheck.check.rows.map((row) => ({
+                    className: row.short ? 'is-short' : '',
+                    cells: [
+                        row.cam.name,
+                        row.gear,
+                        row.cam.zone,
+                        row.cam.path,
+                        row.cam.encode,
+                        row.cam.power,
+                        row.cam.audio,
+                        row.cam.events,
+                        row.cam.iso ? 'Yes' : '—',
+                    ],
+                })),
             ),
         );
         panel.appendChild(el('h3', 'hub-section-title', 'PCs'));
@@ -967,6 +1062,7 @@
 
     function renderGear(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
+        panel.appendChild(renderCameraGearCheck(v).block);
         panel.appendChild(el('h3', 'hub-section-title', 'Gear list'));
         panel.appendChild(
             table(
