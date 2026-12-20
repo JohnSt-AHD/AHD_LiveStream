@@ -4,9 +4,37 @@
 (function () {
     let VENUES = {};
     const LS_VENUE = 'altitudeHdVenueId_v1';
+    const LS_PROFILE = 'altitudeHdVenueProfile_v1';
     const LS_PORTS = 'altitudeHdVenuePorts_v1';
     const LS_PINS = 'altitudeHdVenuePins_v1';
     const SS_TOKEN = 'altitudeHdVenueUnlock_v1';
+    const PROFILES = [
+        { id: 'small', name: 'Small regatta' },
+        { id: 'maadi', name: 'Full rollout (Maadi)' },
+    ];
+    const SMALL_HIDE_IDS = new Set([
+        'slowmo',
+        'podium',
+        'venue-screens',
+        'screens',
+        'roaming',
+        'drone-2',
+        'drone-3',
+        'atem',
+        'bfinal',
+        'follow',
+    ]);
+    const SMALL_HIDE_GEAR = [
+        'Roaming',
+        'Slow-mo',
+        'Podium',
+        'BirdDog HDMI',
+        'Follow boat',
+        'Drone 3',
+        'ATEM',
+        'B-final',
+        'Confidence / finish',
+    ];
     const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'guide'];
     const KIND_COLOR = {
         camera: '#0079d1',
@@ -22,6 +50,7 @@
 
     const state = {
         venueId: readVenue(),
+        profile: readProfile(),
         panel: 'map',
         mapId: null,
         pinId: null,
@@ -41,8 +70,110 @@
         return VENUES.karapiro ? 'karapiro' : Object.keys(VENUES)[0];
     }
 
+    function readProfile() {
+        try {
+            const stored = localStorage.getItem(LS_PROFILE);
+            if (stored === 'small' || stored === 'maadi') return stored;
+        } catch {
+            /* ignore */
+        }
+        return 'maadi';
+    }
+
+    function saveProfile(profile) {
+        state.profile = profile === 'small' ? 'small' : 'maadi';
+        try {
+            localStorage.setItem(LS_PROFILE, state.profile);
+        } catch {
+            /* ignore */
+        }
+    }
+
+    function hiddenFor(venueId, profile) {
+        const hidden = new Set();
+        if (profile === 'small') SMALL_HIDE_IDS.forEach((id) => hidden.add(id));
+        const raw = VENUES[venueId];
+        (raw?.hideAlways || []).forEach((id) => hidden.add(id));
+        return hidden;
+    }
+
+    function keepId(id, hidden) {
+        return !id || !hidden.has(id);
+    }
+
+    function textHidden(text, hidden) {
+        const value = String(text || '').toLowerCase();
+        if (hidden.has('slowmo') && value.includes('slow-mo')) return true;
+        if (hidden.has('podium') && value.includes('podium')) return true;
+        if ((hidden.has('venue-screens') || hidden.has('screens')) && (value.includes('big screen') || value.includes('venue screen') || value.includes('finish tower') || value.includes('venue feed'))) return true;
+        if (hidden.has('roaming') && value.includes('roaming')) return true;
+        if (hidden.has('drone-2') && value.includes('drone 2')) return true;
+        if (hidden.has('drone-3') && value.includes('drone 3')) return true;
+        if (hidden.has('atem') && value.includes('atem')) return true;
+        if (hidden.has('bfinal') && value.includes('b-final')) return true;
+        if (hidden.has('follow') && value.includes('follow')) return true;
+        if (hidden.has('finish-ptz') && (value.includes('finish ptz') || value.includes('finish camera') || value.includes('finish maki') || value.includes('finish static'))) return true;
+        return false;
+    }
+
+    function applyProfile(raw) {
+        if (!raw) return null;
+        const hidden = hiddenFor(raw.id, state.profile);
+        const v = JSON.parse(JSON.stringify(raw));
+        v.profile = state.profile;
+        v.devices = (v.devices || []).filter((row) => keepId(row.id, hidden));
+        v.cameras = (v.cameras || []).filter((row) => keepId(row.id, hidden));
+        v.pcs = (v.pcs || []).filter((row) => !textHidden(row.name, hidden) && !textHidden(row.role, hidden));
+        v.switches = (v.switches || []).filter((row) => !textHidden(row.place + ' ' + row.role, hidden));
+        v.links = (v.links || []).filter((row) => !textHidden(row.from + ' ' + row.to + ' ' + row.carries, hidden));
+        v.gear = (v.gear || []).filter((row) => {
+            if (state.profile === 'small' && SMALL_HIDE_GEAR.some((part) => String(row.item).includes(part))) return false;
+            if (raw.id === 'coastal' && /Finish|Podium|Slow-mo/.test(row.item)) return false;
+            return !textHidden(row.item + ' ' + row.where, hidden);
+        });
+        if (state.profile === 'small') {
+            v.gear = v.gear.map((row) => {
+                if (row.item === 'Drones + controllers' || row.item === 'Drones') return { ...row, qty: 1 };
+                if (row.item === 'Drone gimbal (on aircraft)') return { ...row, qty: 1 };
+                if (row.item === 'BirdDog PTZ' && raw.id === 'coastal') return { ...row, qty: 1, where: 'Start' };
+                if (row.item === 'BirdDog Maki' && raw.id === 'coastal') return { ...row, qty: 1, where: 'Start close' };
+                return row;
+            });
+        }
+        v.guide = ((v.guides && v.guides[state.profile]) || v.guide || []).filter(
+            (row) => !textHidden(row.title + ' ' + row.detail, hidden),
+        );
+        v.topology = (v.topology || []).map((zone) => ({
+            ...zone,
+            items: (zone.items || []).filter((item) => !textHidden(item, hidden)),
+        })).filter((zone) => zone.items.length);
+        if (v.graph) {
+            v.graph.nodes = (v.graph.nodes || []).filter((node) => keepId(node.id, hidden));
+            const ids = new Set(v.graph.nodes.map((node) => node.id));
+            v.graph.edges = (v.graph.edges || []).filter((edge) => ids.has(edge.from) && ids.has(edge.to));
+        }
+        v.maps = (v.maps || []).map((map) => ({
+            ...map,
+            pins: (map.pins || []).filter((pin) => keepId(pin.id, hidden) && !textHidden(pin.label, hidden)),
+        }));
+        if (v.ioCheck?.profiles) v.ioCheck = v.ioCheck.profiles[state.profile] || v.ioCheck;
+        v.notes = (v.notes || []).filter((note) => state.profile === 'maadi' || !textHidden(note, hidden));
+        if (state.profile === 'small') {
+            v.notes = [
+                'Small regatta: no B-final, big screen, slow-mo, podium, or roaming camera.',
+                ...v.notes,
+            ];
+        } else {
+            v.notes = [
+                'Full rollout / Maadi: B-final channel, third drone through the ATEM, and a Kiloview output to the big screen.',
+                ...v.notes,
+            ];
+        }
+        return v;
+    }
+
     function venue() {
-        return VENUES[state.venueId];
+        return applyProfile(VENUES[state.venueId]);
     }
 
     function portStore() {
@@ -149,7 +280,22 @@
             });
             venues.appendChild(btn);
         });
-        bar.appendChild(venues);
+        const wrap = el('div', 'hub-venue-toolbar-right');
+        wrap.appendChild(venues);
+        const profiles = el('div', 'hub-venue-venues hub-venue-profiles');
+        PROFILES.forEach((item) => {
+            const btn = el('button', 'hub-venue-chip' + (item.id === state.profile ? ' is-active' : ''), item.name);
+            btn.type = 'button';
+            btn.addEventListener('click', () => {
+                saveProfile(item.id);
+                state.pinId = null;
+                state.graphId = null;
+                render();
+            });
+            profiles.appendChild(btn);
+        });
+        wrap.appendChild(profiles);
+        bar.appendChild(wrap);
         return bar;
     }
 
@@ -161,6 +307,7 @@
             'Race · ' + v.raceDirection,
             'Fibre · ' + v.fibreOwner,
             'Internet · ' + v.internet,
+            'Rollout · ' + (state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)'),
         ].forEach((text) => list.appendChild(el('li', '', text)));
         return list;
     }
@@ -537,19 +684,17 @@
                     ],
                 ),
             );
-            const bigUsed = always.length + big.length;
+            const used = always.length + big.length;
             panel.appendChild(
                 table(
-                    ['Have', 'Normal day', 'Big event / Maadi'],
+                    ['Have', state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)'],
                     [
                         [
                             io.inputsHave.total + ' inputs (' + io.inputsHave.hdmi + ' HDMI + ' + io.inputsHave.sdi + ' SDI)',
-                            always.length + ' used · ' + (io.inputsHave.total - always.length) + ' spare',
-                            bigUsed + ' used · ' + (io.inputsHave.total - bigUsed) + ' spare',
+                            used + ' used · ' + (io.inputsHave.total - used) + ' spare',
                         ],
                         [
                             io.outputsHave + ' output cards',
-                            (io.outputs || []).map((row) => row.dest).join(' · '),
                             (io.outputs || []).map((row) => row.dest).join(' · '),
                         ],
                     ],

@@ -15,6 +15,12 @@
     justify-content: space-between;
 }
 
+.hub-venue-toolbar-right {
+    display: grid;
+    gap: 8px;
+    justify-items: end;
+}
+
 .hub-venue-venues,
 .hub-venue-tabs {
     display: flex;
