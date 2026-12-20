@@ -803,7 +803,11 @@
             cache: 'no-store',
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.token) throw new Error(data.error || 'Wrong password');
+        if (res.status === 404 || res.status === 405) {
+            throw new Error('Venue login needs the API server. Open this page from the local server that serves /api.');
+        }
+        if (res.status === 401) throw new Error(data.error || 'Wrong password');
+        if (!res.ok || !data.token) throw new Error(data.error || 'Could not unlock the venue page.');
         saveToken(data.token);
         await fetchVenues(data.token);
         render();
