@@ -5,7 +5,16 @@
     const VENUES = window.AHD_VENUES || {};
     const LS_VENUE = 'altitudeHdVenueId_v1';
     const LS_PORTS = 'altitudeHdVenuePorts_v1';
+    const LS_PINS = 'altitudeHdVenuePins_v1';
     const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'guide'];
+    const KIND_COLOR = {
+        camera: '#0079d1',
+        switch: '#0c1f3d',
+        hq: '#111111',
+        rf: '#b45309',
+        output: '#1f6b4a',
+        pc: '#334155',
+    };
 
     const root = document.getElementById('hubVenueRoot');
     if (!root) return;
@@ -15,7 +24,11 @@
         panel: 'map',
         mapId: null,
         pinId: null,
+        graphId: null,
     };
+
+    let leafletMap = null;
+    let leafletLayer = null;
 
     function readVenue() {
         try {
@@ -50,6 +63,51 @@
         }
     }
 
+    function pinStore() {
+        try {
+            return JSON.parse(localStorage.getItem(LS_PINS) || '{}') || {};
+        } catch {
+            return {};
+        }
+    }
+
+    function savePin(venueId, deviceId, lat, lng) {
+        const all = pinStore();
+        if (!all[venueId]) all[venueId] = {};
+        all[venueId][deviceId] = { lat, lng };
+        try {
+            localStorage.setItem(LS_PINS, JSON.stringify(all));
+        } catch {
+            /* ignore */
+        }
+    }
+
+    function resetPins(venueId) {
+        const all = pinStore();
+        delete all[venueId];
+        try {
+            localStorage.setItem(LS_PINS, JSON.stringify(all));
+        } catch {
+            /* ignore */
+        }
+    }
+
+    function deviceLatLng(venueId, device) {
+        const saved = pinStore()[venueId]?.[device.id];
+        if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
+            return [saved.lat, saved.lng];
+        }
+        return [device.lat, device.lng];
+    }
+
+    function destroyMap() {
+        if (leafletMap) {
+            leafletMap.remove();
+            leafletMap = null;
+            leafletLayer = null;
+        }
+    }
+
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -67,7 +125,7 @@
             el(
                 'p',
                 'hub-venue-lead',
-                'Architecture, maps, cameras, fibre, and bump-in guides for Karāpiro and Twizel. Port numbers can be typed in and stay in this browser.',
+                'Live map with draggable kit pins, UniFi-style topology, cameras, fibre, and bump-in guides. Pin moves and port notes stay in this browser.',
             ),
         );
         bar.appendChild(left);
@@ -80,6 +138,7 @@
                 state.venueId = item.id;
                 state.mapId = item.maps[0]?.id || null;
                 state.pinId = null;
+                state.graphId = null;
                 try {
                     localStorage.setItem(LS_VENUE, item.id);
                 } catch {
@@ -131,69 +190,230 @@
         return tabs;
     }
 
+    function markerIcon(device, active) {
+        const color = KIND_COLOR[device.kind] || '#111';
+        return L.divIcon({
+            className: 'hub-venue-marker' + (active ? ' is-active' : ''),
+            html: `<span style="background:${color}">${device.label}</span>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+        });
+    }
+
+    function mountMap(v) {
+        const host = document.getElementById('hubVenueMap');
+        if (!host || typeof L === 'undefined') return;
+        destroyMap();
+        const devices = v.devices || [];
+        leafletMap = L.map(host, { scrollWheelZoom: true, zoomControl: true });
+        const imagery = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri',
+            },
+        );
+        const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+        });
+        imagery.addTo(leafletMap);
+        L.control.layers({ Satellite: imagery, Streets: streets }).addTo(leafletMap);
+
+        leafletLayer = L.layerGroup().addTo(leafletMap);
+        const bounds = [];
+        devices.forEach((device) => {
+            const latlng = deviceLatLng(v.id, device);
+            bounds.push(latlng);
+            const marker = L.marker(latlng, {
+                draggable: true,
+                autoPan: true,
+                icon: markerIcon(device, state.pinId === device.id),
+                title: device.label,
+            });
+            marker.on('click', () => {
+                state.pinId = device.id;
+                const detail = document.getElementById('hubVenuePinDetail');
+                if (detail) detail.textContent = device.label + ' — ' + device.purpose;
+                leafletLayer.eachLayer((layer) => {
+                    if (layer._venueId) {
+                        layer.setIcon(markerIcon(
+                            devices.find((d) => d.id === layer._venueId) || device,
+                            layer._venueId === device.id,
+                        ));
+                    }
+                });
+            });
+            marker.on('dragend', () => {
+                const next = marker.getLatLng();
+                savePin(v.id, device.id, next.lat, next.lng);
+                state.pinId = device.id;
+                const detail = document.getElementById('hubVenuePinDetail');
+                if (detail) {
+                    detail.textContent =
+                        device.label +
+                        ' moved to ' +
+                        next.lat.toFixed(6) +
+                        ', ' +
+                        next.lng.toFixed(6) +
+                        ' — ' +
+                        device.purpose;
+                }
+            });
+            marker._venueId = device.id;
+            marker.addTo(leafletLayer);
+        });
+
+        if (bounds.length) leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+        else leafletMap.setView(v.map?.center || [-37.9363, 175.5498], v.map?.zoom || 15);
+
+        requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
+    }
+
     function renderMap(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
-        const maps = v.maps || [];
-        if (!state.mapId) state.mapId = maps[0]?.id;
-        const current = maps.find((m) => m.id === state.mapId) || maps[0];
-
-        const switcher = el('div', 'hub-venue-map-switch');
-        maps.forEach((map) => {
-            const btn = el('button', 'hub-venue-chip' + (map.id === current.id ? ' is-active' : ''), map.title);
-            btn.type = 'button';
-            btn.addEventListener('click', () => {
-                state.mapId = map.id;
-                state.pinId = null;
-                render();
-            });
-            switcher.appendChild(btn);
+        const toolbar = el('div', 'hub-venue-map-switch');
+        toolbar.appendChild(el('p', 'hub-venue-caption', 'Drag a pin to the real kit position. Satellite or streets.'));
+        const reset = el('button', 'hub-venue-chip', 'Reset pins');
+        reset.type = 'button';
+        reset.addEventListener('click', () => {
+            resetPins(v.id);
+            state.pinId = null;
+            render();
         });
-        panel.appendChild(switcher);
+        toolbar.appendChild(reset);
+        panel.appendChild(toolbar);
 
-        const stage = el('div', 'hub-venue-stage');
-        const img = document.createElement('img');
-        img.src = current.src;
-        img.alt = current.title;
-        stage.appendChild(img);
-        (current.pins || []).forEach((pin) => {
-            const btn = el('button', 'hub-venue-pin' + (state.pinId === pin.id ? ' is-active' : ''));
-            btn.type = 'button';
-            btn.style.left = pin.x + '%';
-            btn.style.top = pin.y + '%';
-            btn.appendChild(el('span', '', pin.label));
-            btn.addEventListener('click', () => {
-                state.pinId = pin.id;
-                render();
-            });
-            stage.appendChild(btn);
-        });
+        const stage = el('div', 'hub-venue-live-map');
+        stage.id = 'hubVenueMap';
         panel.appendChild(stage);
-        panel.appendChild(el('p', 'hub-venue-caption', current.caption));
 
-        const pin = (current.pins || []).find((p) => p.id === state.pinId);
-        panel.appendChild(
-            el(
-                'p',
-                'hub-venue-detail',
-                pin ? pin.label + ' — ' + pin.purpose : 'Select a pin to see what that position is for.',
-            ),
+        const pin = (v.devices || []).find((d) => d.id === state.pinId);
+        const detail = el(
+            'p',
+            'hub-venue-detail',
+            pin ? pin.label + ' — ' + pin.purpose : 'Select a pin to see what that device is for. Drag to correct the position.',
         );
+        detail.id = 'hubVenuePinDetail';
+        panel.appendChild(detail);
         return panel;
     }
 
     function renderTopology(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
         panel.appendChild(el('h3', 'hub-section-title', 'System topology'));
-        const flow = el('div', 'hub-venue-flow');
-        (v.topology || []).forEach((block) => {
-            const card = el('article');
-            card.appendChild(el('h3', '', block.title));
-            const ul = document.createElement('ul');
-            (block.items || []).forEach((item) => ul.appendChild(el('li', '', item)));
-            card.appendChild(ul);
-            flow.appendChild(card);
+        panel.appendChild(
+            el(
+                'p',
+                'hub-venue-caption',
+                'UniFi-style view: internet at the top, then gateway, switches, and clients. Click a device to highlight its links.',
+            ),
+        );
+
+        const graph = v.graph || { nodes: [], edges: [] };
+        const wrap = el('div', 'hub-venue-topo');
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'hub-venue-topo-svg');
+        const cols = Math.max(...graph.nodes.map((n) => n.col), 0) + 1;
+        const rows = Math.max(...graph.nodes.map((n) => n.row), 0) + 1;
+        const cellW = 148;
+        const cellH = 92;
+        const padX = 24;
+        const padY = 18;
+        const width = padX * 2 + cols * cellW;
+        const height = padY * 2 + rows * cellH;
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', String(height));
+
+        const pos = {};
+        graph.nodes.forEach((node) => {
+            pos[node.id] = {
+                x: padX + node.col * cellW + cellW / 2,
+                y: padY + node.row * cellH + 28,
+            };
         });
-        panel.appendChild(flow);
+
+        const related = new Set();
+        if (state.graphId) {
+            related.add(state.graphId);
+            graph.edges.forEach((edge) => {
+                if (edge.from === state.graphId || edge.to === state.graphId) {
+                    related.add(edge.from);
+                    related.add(edge.to);
+                }
+            });
+        }
+
+        graph.edges.forEach((edge) => {
+            const a = pos[edge.from];
+            const b = pos[edge.to];
+            if (!a || !b) return;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const midY = (a.y + b.y) / 2;
+            path.setAttribute('d', `M ${a.x} ${a.y + 22} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y - 18}`);
+            const hot = !state.graphId || (related.has(edge.from) && related.has(edge.to) && (edge.from === state.graphId || edge.to === state.graphId));
+            path.setAttribute('class', 'hub-venue-topo-edge hub-venue-topo-edge--' + edge.medium + (hot ? ' is-hot' : ' is-dim'));
+            svg.appendChild(path);
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', String((a.x + b.x) / 2));
+            label.setAttribute('y', String(midY - 4));
+            label.setAttribute('class', 'hub-venue-topo-label' + (hot ? '' : ' is-dim'));
+            label.textContent = edge.label;
+            svg.appendChild(label);
+        });
+
+        graph.nodes.forEach((node) => {
+            const p = pos[node.id];
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            const hot = !state.graphId || related.has(node.id);
+            g.setAttribute('class', 'hub-venue-topo-node hub-venue-topo-node--' + node.kind + (state.graphId === node.id ? ' is-active' : '') + (hot ? '' : ' is-dim'));
+            g.setAttribute('transform', `translate(${p.x}, ${p.y})`);
+            g.style.cursor = 'pointer';
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', '-62');
+            rect.setAttribute('y', '-22');
+            rect.setAttribute('width', '124');
+            rect.setAttribute('height', '48');
+            rect.setAttribute('rx', '10');
+            g.appendChild(rect);
+            const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            title.setAttribute('text-anchor', 'middle');
+            title.setAttribute('y', '-2');
+            title.setAttribute('class', 'hub-venue-topo-name');
+            title.textContent = node.label;
+            g.appendChild(title);
+            const sub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            sub.setAttribute('text-anchor', 'middle');
+            sub.setAttribute('y', '14');
+            sub.setAttribute('class', 'hub-venue-topo-sub');
+            sub.textContent = node.sub || '';
+            g.appendChild(sub);
+            g.addEventListener('click', () => {
+                state.graphId = state.graphId === node.id ? null : node.id;
+                render();
+            });
+            svg.appendChild(g);
+        });
+
+        wrap.appendChild(svg);
+        panel.appendChild(wrap);
+
+        const legend = el('div', 'hub-venue-legend');
+        [
+            ['wan', 'Internet / stream'],
+            ['fibre', 'Fibre'],
+            ['lan', 'LAN / NDI'],
+            ['poe', 'PoE camera'],
+            ['rf', 'Radio / wireless'],
+        ].forEach(([key, label]) => {
+            const item = el('span', 'hub-venue-legend-item');
+            item.appendChild(el('i', 'hub-venue-legend-swatch hub-venue-legend-swatch--' + key));
+            item.appendChild(document.createTextNode(label));
+            legend.appendChild(item);
+        });
+        panel.appendChild(legend);
+
         const notes = el('ul', 'hub-venue-notes');
         (v.notes || []).forEach((note) => notes.appendChild(el('li', '', note)));
         panel.appendChild(notes);
@@ -313,12 +533,15 @@
     function render() {
         const v = venue();
         if (!v) return;
+        destroyMap();
         root.replaceChildren();
         root.appendChild(renderToolbar());
         root.appendChild(renderMeta(v));
         root.appendChild(renderTabs());
-        if (state.panel === 'map') root.appendChild(renderMap(v));
-        else if (state.panel === 'topology') root.appendChild(renderTopology(v));
+        if (state.panel === 'map') {
+            root.appendChild(renderMap(v));
+            mountMap(v);
+        } else if (state.panel === 'topology') root.appendChild(renderTopology(v));
         else if (state.panel === 'network') root.appendChild(renderNetwork(v));
         else if (state.panel === 'cameras') root.appendChild(renderCameras(v));
         else if (state.panel === 'gear') root.appendChild(renderGear(v));
@@ -327,6 +550,11 @@
 
     function boot() {
         render();
+        window.addEventListener('ahd-hub-view', (event) => {
+            if (event.detail?.view === 'venue' && state.panel === 'map') {
+                requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

@@ -69,6 +69,125 @@
     margin-bottom: 12px;
 }
 
+.hub-venue-live-map {
+    height: min(68vh, 620px);
+    min-height: 360px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0d1a24;
+}
+
+.hub-venue-marker {
+    background: transparent;
+    border: 0;
+}
+
+.hub-venue-marker span {
+    display: inline-block;
+    transform: translate(-50%, -100%);
+    color: #fff;
+    font: 600 11px/1.2 Outfit, 'Segoe UI', sans-serif;
+    padding: 5px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 0 0 2px #fff;
+    cursor: grab;
+}
+
+.hub-venue-marker.is-active span {
+    outline: 2px solid #f5d76e;
+}
+
+.hub-venue-topo {
+    overflow-x: auto;
+    background: #f7f8f8;
+    border-radius: 14px;
+    padding: 8px 4px 4px;
+}
+
+.hub-venue-topo-svg {
+    display: block;
+    min-width: 980px;
+}
+
+.hub-venue-topo-edge {
+    fill: none;
+    stroke-width: 2.2;
+}
+
+.hub-venue-topo-edge--wan { stroke: #1f6b4a; }
+.hub-venue-topo-edge--fibre { stroke: #0079d1; }
+.hub-venue-topo-edge--lan { stroke: #64748b; }
+.hub-venue-topo-edge--poe { stroke: #0c1f3d; }
+.hub-venue-topo-edge--rf { stroke: #b45309; stroke-dasharray: 5 4; }
+
+.hub-venue-topo-edge.is-dim,
+.hub-venue-topo-label.is-dim,
+.hub-venue-topo-node.is-dim {
+    opacity: 0.45;
+}
+
+.hub-venue-topo-label {
+    fill: #6b6e73;
+    font: 600 10px Outfit, 'Segoe UI', sans-serif;
+    text-anchor: middle;
+}
+
+.hub-venue-topo-node rect {
+    fill: #fff;
+    stroke: #cbd5e1;
+    stroke-width: 1.4;
+}
+
+.hub-venue-topo-node--gateway rect { stroke: #111; stroke-width: 2; }
+.hub-venue-topo-node--switch rect { stroke: #0c1f3d; }
+.hub-venue-topo-node--camera rect { stroke: #0079d1; }
+.hub-venue-topo-node--rf rect { stroke: #b45309; }
+.hub-venue-topo-node--pc rect { stroke: #334155; }
+.hub-venue-topo-node--encode rect { stroke: #7c3aed; }
+.hub-venue-topo-node--output rect { stroke: #1f6b4a; }
+.hub-venue-topo-node.is-active rect { fill: #111; }
+.hub-venue-topo-node.is-active .hub-venue-topo-name,
+.hub-venue-topo-node.is-active .hub-venue-topo-sub { fill: #fff; }
+
+.hub-venue-topo-name {
+    fill: #111;
+    font: 650 11px Outfit, 'Segoe UI', sans-serif;
+}
+
+.hub-venue-topo-sub {
+    fill: #6b6e73;
+    font: 500 10px Outfit, 'Segoe UI', sans-serif;
+}
+
+.hub-venue-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 12px;
+    color: #6b6e73;
+    font-size: 12px;
+}
+
+.hub-venue-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hub-venue-legend-swatch {
+    width: 18px;
+    height: 3px;
+    border-radius: 99px;
+    background: #64748b;
+}
+
+.hub-venue-legend-swatch--wan { background: #1f6b4a; }
+.hub-venue-legend-swatch--fibre { background: #0079d1; }
+.hub-venue-legend-swatch--lan { background: #64748b; }
+.hub-venue-legend-swatch--poe { background: #0c1f3d; }
+.hub-venue-legend-swatch--rf { background: #b45309; }
+
 .hub-venue-stage {
     position: relative;
     overflow: hidden;
