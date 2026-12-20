@@ -991,6 +991,15 @@
     function renderNetwork(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
         panel.appendChild(el('h3', 'hub-section-title', 'Network and fibre'));
+        if (v.fibrePlan && v.fibrePlan.length) {
+            panel.appendChild(el('h3', 'hub-section-title', 'Fibre allocation'));
+            panel.appendChild(
+                table(
+                    ['Line', 'From', 'To', 'Use'],
+                    v.fibrePlan.map((row) => [row.line, row.from, row.to, row.use]),
+                ),
+            );
+        }
         panel.appendChild(
             table(
                 ['Link', 'From', 'To', 'Medium', 'Carries'],
