@@ -105,7 +105,7 @@
         const value = String(text || '').toLowerCase();
         if (hidden.has('slowmo') && value.includes('slow-mo')) return true;
         if (hidden.has('podium') && value.includes('podium')) return true;
-        if ((hidden.has('venue-screens') || hidden.has('screens')) && (value.includes('big screen') || value.includes('venue screen') || value.includes('finish tower') || value.includes('venue feed'))) return true;
+        if ((hidden.has('venue-screens') || hidden.has('screens')) && (value.includes('big screen') || value.includes('venue screen') || value.includes('venue feed'))) return true;
         if (hidden.has('roaming') && value.includes('roaming')) return true;
         if (hidden.has('drone-2') && value.includes('drone 2')) return true;
         if (hidden.has('drone-3') && value.includes('drone 3')) return true;
