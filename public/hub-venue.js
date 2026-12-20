@@ -334,6 +334,29 @@
         }
     }
 
+    function pinExport(v) {
+        const lines = (v.devices || []).map((device) => {
+            const [lat, lng] = deviceLatLng(v.id, device);
+            return (
+                "{ id: '" +
+                device.id +
+                "', label: '" +
+                device.label +
+                "', lat: " +
+                Number(lat).toFixed(6) +
+                ', lng: ' +
+                Number(lng).toFixed(6) +
+                ' }'
+            );
+        });
+        return v.id + ' pin defaults\n' + lines.join('\n');
+    }
+
+    function refreshPinExport(v) {
+        const box = document.getElementById('hubVenuePinExport');
+        if (box) box.value = pinExport(v);
+    }
+
     function pinIdForNode(v, nodeId) {
         if (!nodeId) return null;
         if (v.mapPins && Object.prototype.hasOwnProperty.call(v.mapPins, nodeId)) return v.mapPins[nodeId];
@@ -598,6 +621,7 @@
                 const next = marker.getLatLng();
                 savePin(v.id, device.id, next.lat, next.lng);
                 refreshCableEnds(v, device.id, next);
+                refreshPinExport(v);
                 state.pinId = device.id;
                 const detail = document.getElementById('hubVenuePinDetail');
                 if (detail) {
@@ -642,6 +666,27 @@
             render();
         });
         toolbar.appendChild(reset);
+        const copy = el('button', 'hub-venue-chip', 'Copy locations');
+        copy.type = 'button';
+        copy.addEventListener('click', async () => {
+            const text = pinExport(v);
+            const box = document.getElementById('hubVenuePinExport');
+            if (box) box.value = text;
+            try {
+                await navigator.clipboard.writeText(text);
+                copy.textContent = 'Locations copied';
+            } catch {
+                if (box) {
+                    box.focus();
+                    box.select();
+                }
+                copy.textContent = 'Select and copy';
+            }
+            setTimeout(() => {
+                copy.textContent = 'Copy locations';
+            }, 1600);
+        });
+        toolbar.appendChild(copy);
         panel.appendChild(toolbar);
         if (state.showCables) {
             const legend = el('div', 'hub-venue-legend hub-venue-map-legend');
@@ -672,6 +717,20 @@
         );
         detail.id = 'hubVenuePinDetail';
         panel.appendChild(detail);
+        panel.appendChild(
+            el(
+                'p',
+                'hub-venue-caption',
+                'These coordinates are the current pin positions. Copy them to set the default locations for this venue.',
+            ),
+        );
+        const exportBox = el('textarea', 'hub-venue-pin-export');
+        exportBox.id = 'hubVenuePinExport';
+        exportBox.readOnly = true;
+        exportBox.rows = 8;
+        exportBox.setAttribute('aria-label', v.name + ' pin coordinates');
+        exportBox.value = pinExport(v);
+        panel.appendChild(exportBox);
         return panel;
     }
 

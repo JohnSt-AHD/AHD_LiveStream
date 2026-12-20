@@ -104,6 +104,18 @@
     margin: 0 0 12px;
 }
 
+.hub-venue-pin-export {
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #d5dde3;
+    border-radius: 10px;
+    background: #f7f9fa;
+    color: #17303a;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    resize: vertical;
+}
+
 .hub-venue-live-map {
     height: min(68vh, 620px);
     min-height: 360px;
