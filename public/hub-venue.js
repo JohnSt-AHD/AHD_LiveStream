@@ -510,6 +510,42 @@
                 (v.gear || []).map((row) => [row.item, row.qty, row.where, row.kit]),
             ),
         );
+        const io = v.ioCheck;
+        if (io) {
+            panel.appendChild(el('h3', 'hub-section-title', 'Kiloview input / output check'));
+            panel.appendChild(el('p', 'hub-venue-caption', io.summary));
+            const always = io.alwaysInputs || [];
+            const big = io.bigEventInputs || [];
+            panel.appendChild(
+                table(
+                    ['Source', 'When', 'Assumed card'],
+                    [
+                        ...always.map((row) => [row.source, 'Always', row.card + (row.assumed ? ' (confirm)' : '')]),
+                        ...big.map((row) => [row.source, 'Big events', row.card + (row.assumed ? ' (confirm)' : '')]),
+                    ],
+                ),
+            );
+            panel.appendChild(
+                table(
+                    ['Have', 'Normal day', 'Big event'],
+                    [
+                        [
+                            io.inputsHave.total + ' inputs (' + io.inputsHave.hdmi + ' HDMI + ' + io.inputsHave.sdi + ' SDI)',
+                            always.length + ' used · ' + (io.inputsHave.total - always.length) + ' spare',
+                            always.length + big.length + ' used · ' + (io.inputsHave.total - always.length - big.length) + ' spare',
+                        ],
+                        [
+                            io.outputsHave + ' output cards',
+                            (io.outputs || []).map((row) => row.dest).join(' · '),
+                            (io.outputs || []).map((row) => row.dest).join(' · '),
+                        ],
+                    ],
+                ),
+            );
+            const notes = el('ul', 'hub-venue-notes');
+            (io.notes || []).forEach((note) => notes.appendChild(el('li', '', note)));
+            panel.appendChild(notes);
+        }
         return panel;
     }
 
