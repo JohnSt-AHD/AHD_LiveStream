@@ -494,10 +494,19 @@
         panel.appendChild(el('h3', 'hub-section-title', 'PCs'));
         panel.appendChild(
             table(
-                ['Machine', 'Place', 'Role'],
-                (v.pcs || []).map((pc) => [pc.name, pc.place, pc.role]),
+                ['Machine', 'Place', 'Monitors', 'Role'],
+                (v.pcs || []).map((pc) => [pc.name, pc.place, pc.monitors == null ? '—' : String(pc.monitors), pc.role]),
             ),
         );
+        if (v.audio && v.audio.length) {
+            panel.appendChild(el('h3', 'hub-section-title', 'Commentary and audio'));
+            panel.appendChild(
+                table(
+                    ['Item', 'Place', 'Role'],
+                    v.audio.map((row) => [row.item, row.place, row.role]),
+                ),
+            );
+        }
         return panel;
     }
 
@@ -516,23 +525,26 @@
             panel.appendChild(el('p', 'hub-venue-caption', io.summary));
             const always = io.alwaysInputs || [];
             const big = io.bigEventInputs || [];
+            const maadi = io.maadiInputs || [];
             panel.appendChild(
                 table(
                     ['Source', 'When', 'Assumed card'],
                     [
                         ...always.map((row) => [row.source, 'Always', row.card + (row.assumed ? ' (confirm)' : '')]),
                         ...big.map((row) => [row.source, 'Big events', row.card + (row.assumed ? ' (confirm)' : '')]),
+                        ...maadi.map((row) => [row.source, 'Maadi', row.card + (row.assumed ? ' (confirm)' : '')]),
                     ],
                 ),
             );
+            const bigUsed = always.length + big.length;
             panel.appendChild(
                 table(
-                    ['Have', 'Normal day', 'Big event'],
+                    ['Have', 'Normal day', 'Big event / Maadi'],
                     [
                         [
                             io.inputsHave.total + ' inputs (' + io.inputsHave.hdmi + ' HDMI + ' + io.inputsHave.sdi + ' SDI)',
                             always.length + ' used · ' + (io.inputsHave.total - always.length) + ' spare',
-                            always.length + big.length + ' used · ' + (io.inputsHave.total - always.length - big.length) + ' spare',
+                            bigUsed + ' used · ' + (io.inputsHave.total - bigUsed) + ' spare',
                         ],
                         [
                             io.outputsHave + ' output cards',
