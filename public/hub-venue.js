@@ -461,9 +461,12 @@
         bar.appendChild(left);
 
         const venues = el('div', 'hub-venue-venues');
+        venues.setAttribute('role', 'group');
+        venues.setAttribute('aria-label', 'Location');
         Object.values(VENUES).forEach((item) => {
             const btn = el('button', 'hub-venue-chip' + (item.id === state.venueId ? ' is-active' : ''), item.name);
             btn.type = 'button';
+            btn.setAttribute('aria-pressed', item.id === state.venueId ? 'true' : 'false');
             btn.addEventListener('click', () => {
                 state.venueId = item.id;
                 state.kit = readKit(item.id);
@@ -479,15 +482,18 @@
             });
             venues.appendChild(btn);
         });
-        const wrap = el('div', 'hub-venue-toolbar-right');
-        wrap.appendChild(venues);
         const raw = VENUES[state.venueId];
         if (!state.kit) state.kit = readKit(state.venueId);
         const profiles = el('div', 'hub-venue-venues hub-venue-profiles');
+        profiles.setAttribute('role', 'group');
+        profiles.setAttribute('aria-label', 'Regatta size');
+        let presetActive = false;
         PROFILES.forEach((item) => {
             const active = raw ? kitMatches(raw, state.kit, item.id) : item.id === state.profile;
+            if (active) presetActive = true;
             const btn = el('button', 'hub-venue-chip' + (active ? ' is-active' : ''), item.name);
             btn.type = 'button';
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.addEventListener('click', () => {
                 saveProfile(item.id);
                 state.pinId = null;
@@ -496,9 +502,9 @@
             });
             profiles.appendChild(btn);
         });
-        wrap.appendChild(profiles);
         const kit = el('div', 'hub-venue-kit');
-        kit.appendChild(el('p', 'hub-venue-kit-label', 'Required kit'));
+        kit.setAttribute('role', 'group');
+        kit.setAttribute('aria-label', 'Required kit');
         KIT_OPTIONS.forEach((option) => {
             if (!venueHasOption(raw, option)) return;
             const label = el('label', 'hub-venue-kit-option');
@@ -515,9 +521,23 @@
             label.appendChild(document.createTextNode(option.label));
             kit.appendChild(label);
         });
-        wrap.appendChild(kit);
-        bar.appendChild(wrap);
+
+        const setup = el('div', 'hub-venue-setup');
+        setup.appendChild(setupRow('Location', venues));
+        const sizeControls = el('div', 'hub-venue-setup-controls');
+        sizeControls.appendChild(profiles);
+        if (raw && !presetActive) sizeControls.appendChild(el('p', 'hub-venue-setup-note', 'Custom setup'));
+        setup.appendChild(setupRow('Regatta size', sizeControls));
+        setup.appendChild(setupRow('Required kit', kit));
+        bar.appendChild(setup);
         return bar;
+    }
+
+    function setupRow(label, controls) {
+        const row = el('div', 'hub-venue-setup-row');
+        row.appendChild(el('p', 'hub-venue-setup-label', label));
+        row.appendChild(controls);
+        return row;
     }
 
     function renderMeta(v) {
