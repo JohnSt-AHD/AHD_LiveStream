@@ -660,7 +660,7 @@
         });
 
         if (bounds.length) leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
-        else leafletMap.setView(v.map?.center || [-37.9363, 175.5498], v.map?.zoom || 15);
+        else leafletMap.setView(v.map?.center || [-37.9335, 175.5464], v.map?.zoom || 15);
 
         drawCables(v);
         requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
