@@ -1,0 +1,230 @@
+.hub-venue {
+    display: grid;
+    gap: 20px;
+}
+
+.hub-venue-toolbar,
+.hub-venue-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.hub-venue-toolbar {
+    justify-content: space-between;
+}
+
+.hub-venue-venues,
+.hub-venue-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hub-venue-chip,
+.hub-venue-tab {
+    border: 1px solid var(--ahd-border, rgba(51, 49, 50, 0.12));
+    background: #fff;
+    color: var(--hub-ink-soft, #333132);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.hub-venue-chip.is-active,
+.hub-venue-tab.is-active {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+}
+
+.hub-venue-lead {
+    margin: 0;
+    color: var(--hub-mute, #6b6e73);
+    max-width: 62ch;
+}
+
+.hub-venue-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--hub-mute, #6b6e73);
+    font-size: 13px;
+}
+
+.hub-venue-panel[hidden] {
+    display: none;
+}
+
+.hub-venue-map-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.hub-venue-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #0d1a24;
+}
+
+.hub-venue-stage img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.hub-venue-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.hub-venue-pin span {
+    display: inline-block;
+    background: #111;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.hub-venue-pin.is-active span,
+.hub-venue-pin:hover span {
+    background: #0079d1;
+}
+
+.hub-venue-detail {
+    margin-top: 12px;
+    min-height: 3.2em;
+}
+
+.hub-venue-caption {
+    margin: 8px 0 0;
+    color: var(--hub-mute, #6b6e73);
+    font-size: 13px;
+}
+
+.hub-venue-flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.hub-venue-flow article {
+    background: #f6f6f6;
+    border-radius: 14px;
+    padding: 14px;
+}
+
+.hub-venue-flow h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.hub-venue-flow ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--hub-ink-soft, #333132);
+    font-size: 13px;
+}
+
+.hub-venue-table-wrap {
+    overflow-x: auto;
+}
+
+.hub-venue table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.hub-venue th,
+.hub-venue td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(51, 49, 50, 0.08);
+}
+
+.hub-venue th {
+    color: var(--hub-mute, #6b6e73);
+    font-weight: 600;
+}
+
+.hub-venue input[type='text'] {
+    width: 100%;
+    min-width: 8rem;
+    border: 1px solid rgba(51, 49, 50, 0.16);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: inherit;
+}
+
+.hub-venue-notes {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--hub-mute, #6b6e73);
+}
+
+.hub-venue-guide {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hub-venue-guide li {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(51, 49, 50, 0.08);
+}
+
+.hub-venue-guide b {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.hub-venue-step {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #111;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+}
+
+@media print {
+    .hub-topbar,
+    .hub-hero,
+    .hub-stats-bar,
+    .hub-footer,
+    .hub-venue-toolbar,
+    .hub-venue-tabs,
+    .hub-venue-map-switch {
+        display: none !important;
+    }
+
+    .hub-view[data-hub-view='venue'] {
+        display: block !important;
+    }
+}
