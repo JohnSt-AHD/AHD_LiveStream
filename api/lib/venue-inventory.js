@@ -17,6 +17,7 @@ const venues = {
             'Drone 2 and the follow boat are big-event only. Maadi also adds a 3rd drone through an ATEM and a B-final laptop channel.',
             'Commentary laptop receives NDI sources. The two livestream commentators mix that NDI audio on a RØDECaster Pro II, and the mix also goes to the main vMix PC.',
             'Monitors: 3 on the main PC, 2 on replay, 1 for commentary.',
+            'Ubiquiti Wi-Fi sits on the network off the Dream Machine.',
             'Subnet is not confirmed. NDI health examples use 192.168.0.x.',
             'Map pins start near the surveyed start/finish. Drag them to the real kit positions.',
         ],
@@ -46,6 +47,7 @@ const venues = {
             nodes: [
                 { id: 'internet', label: 'Venue fibre', sub: 'Internet', col: 3, row: 0, kind: 'wan' },
                 { id: 'udm', label: 'Dream Machine', sub: 'Gateway', col: 3, row: 1, kind: 'gateway' },
+                { id: 'wifi', label: 'Ubiquiti Wi-Fi', sub: 'Off Dream Machine', col: 5, row: 1, kind: 'switch' },
                 { id: 'agg', label: 'USW Aggregation', sub: '8×10G SFP+', col: 3, row: 2, kind: 'switch' },
                 { id: 'sw-start', label: 'Start USW-Pro-8', sub: 'PoE', col: 1, row: 3, kind: 'switch' },
                 { id: 'sw24', label: 'UniFi 24-port', sub: 'Canoe HQ', col: 3, row: 3, kind: 'switch' },
@@ -73,6 +75,7 @@ const venues = {
             ],
             edges: [
                 { from: 'internet', to: 'udm', medium: 'wan', label: 'WAN' },
+                { from: 'udm', to: 'wifi', medium: 'lan', label: 'Wi-Fi' },
                 { from: 'udm', to: 'agg', medium: 'lan', label: 'LAN' },
                 { from: 'agg', to: 'sw-start', medium: 'fibre', label: 'KRI fibre' },
                 { from: 'agg', to: 'sw24', medium: 'lan', label: 'LAN' },
@@ -182,12 +185,14 @@ const venues = {
         ],
         switches: [
             { name: 'UniFi Dream Machine', place: 'Canoe Building', role: 'Gateway / LAN core', ports: '' },
+            { name: 'Ubiquiti Wi-Fi', place: 'Canoe Building', role: 'Wi-Fi access point on the network, cabled off the Dream Machine', ports: '' },
             { name: 'USW Aggregation 8×10G SFP+', place: 'Canoe Building', role: 'Fibre aggregation under the Dream Machine', ports: '' },
             { name: 'UniFi 24-port gigabit', place: 'Canoe Building', role: 'HQ cameras, PCs, Kiloview', ports: '' },
             { name: 'USW-Pro-8-PoE', place: 'Start', role: 'Start PTZ + Maki, uplink fibre', ports: '' },
             { name: 'USW-Pro-8-PoE', place: 'Finish', role: 'Finish PTZ + Maki, uplink fibre', ports: '' },
         ],
         links: [
+            { from: 'Dream Machine', to: 'Ubiquiti Wi-Fi', medium: 'LAN', carries: 'Site Wi-Fi' },
             { from: 'Start switch', to: 'Canoe aggregation', medium: 'KRI fibre', carries: 'Start NDI + control' },
             { from: 'Finish switch', to: 'Canoe aggregation', medium: 'KRI fibre', carries: 'Finish NDI + control' },
             { from: 'Podium / slow-mo', to: 'Canoe Building', medium: 'KRI fibre', carries: 'Finish cameraman feeds' },
@@ -242,6 +247,7 @@ const venues = {
             { item: 'Stream Deck', qty: 3, where: 'Canoe HQ', kit: 'Travels' },
             { item: 'Logitech wheel', qty: 1, where: 'Replay PC', kit: 'Travels' },
             { item: 'UDM + aggregation + 24-port', qty: 1, where: 'Canoe', kit: 'Travels' },
+            { item: 'Ubiquiti Wi-Fi', qty: 1, where: 'Canoe, off the Dream Machine', kit: 'Travels' },
             { item: 'USW-Pro-8-PoE', qty: 2, where: 'Start + Finish', kit: 'Travels' },
             { item: 'Fibre patch leads', qty: 'confirm', where: 'Start, finish, podium, HQ', kit: 'Travels' },
             { item: 'Cat6 / PoE ethernet', qty: 'confirm', where: 'Start + Finish switches', kit: 'Travels' },
@@ -307,7 +313,7 @@ const venues = {
             },
         },
         guide: [
-            { step: 1, title: 'Canoe Building first', detail: 'Power the Dream Machine, aggregation switch, 24-port, Kiloview, main PC (3 monitors), replay PC (2 monitors), commentary laptop (1 monitor), and RØDECaster Pro II. Confirm venue fibre internet.' },
+            { step: 1, title: 'Canoe Building first', detail: 'Power the Dream Machine, Ubiquiti Wi-Fi off the Dream Machine, aggregation switch, 24-port, Kiloview, main PC (3 monitors), replay PC (2 monitors), commentary laptop (1 monitor), and RØDECaster Pro II. Confirm venue fibre internet.' },
             { step: 2, title: 'Start zone', detail: 'Mount Start PTZ and Start Maki. Patch both PoE into the start USW-Pro-8. Land the KRI fibre on the start switch and the canoe aggregation.' },
             { step: 3, title: 'Finish zone', detail: 'Mount Finish PTZ and Finish Maki on the finish PoE switch. Run the finish cameraman fibre for slow-mo and podium. Confirm the venue return feed to the finish tower.' },
             { step: 4, title: 'Barge, drones, roaming', detail: 'Barge is battery powered. Bring barge, drone, and roaming RF into the six Kiloview input cards. Fly drone 2 and the follow boat only on big events. At Maadi, fly drone 3 into the ATEM for the B-final laptop channel.' },
@@ -317,7 +323,7 @@ const venues = {
         topology: [
             { id: 'start', title: 'Start', items: ['PTZ NDI', 'Maki NDI + start audio', 'USW-Pro-8-PoE'] },
             { id: 'course', title: 'On water', items: ['Barge RF + audio', 'Drone 1 RF', 'Roaming RF', 'Drone 2 / follow (big events)', 'Drone 3 / ATEM (Maadi)'] },
-            { id: 'hq', title: 'Canoe HQ', items: ['Kiloview 3 HDMI + 3 SDI', 'Main PC · 3 monitors', 'Replay PC · 2 monitors + Logitech wheel', '3 Stream Decks', 'Commentary laptop · 1 monitor', 'RØDECaster Pro II mix to main PC', 'Maadi B-final laptop + ATEM'] },
+            { id: 'hq', title: 'Canoe HQ', items: ['Dream Machine', 'Ubiquiti Wi-Fi off the Dream Machine', 'Kiloview 3 HDMI + 3 SDI', 'Main PC · 3 monitors', 'Replay PC · 2 monitors + Logitech wheel', '3 Stream Decks', 'Commentary laptop · 1 monitor', 'RØDECaster Pro II mix to main PC', 'Maadi B-final laptop + ATEM'] },
             { id: 'finish', title: 'Finish', items: ['PTZ NDI', 'Maki NDI + finish audio', 'Slow-mo Kiloview', 'Podium BirdDog'] },
             { id: 'out', title: 'Outputs', items: ['YouTube from main PC', 'RØDECaster mix on the stream', 'Big screen (Maadi / full rollout)', 'ISO on replay PC', 'Maadi B-final channel'] },
         ],
@@ -338,6 +344,7 @@ const venues = {
             'Start PTZ and start close both go by wireless bridge to the 1000 m base, then AHD fibre to the finish tower.',
             'Two drones on big events, plus drone 3 for the B-final. All launch at the 1000 m base. Barge and follow-boat transmission also land at the 1000 m base.',
             'Audio is the same as Karāpiro: start, barge, finish, podium, and the commentators.',
+            'Ubiquiti Wi-Fi sits on the network off the Dream Machine.',
             'Internet drops at the finish tower. There is no failover.',
             'HDMI vs SDI for each Kiloview card is still to confirm.',
             'Map pins are approximate. Drag them to the live kit positions.',
@@ -355,7 +362,7 @@ const venues = {
             { id: 'follow', label: 'Follow boat', kind: 'rf', lat: -44.2758, lng: 170.0694, purpose: 'Follow boat. Transmission lands at the 1000 m base.' },
             { id: 'drone-ls', label: 'Drone LS', kind: 'rf', lat: -44.2771, lng: 170.0716, purpose: 'Drone launch at the 1000 m base. RF into the 1000 m Kiloview.' },
             { id: 'drone-3', label: 'Drone 3', kind: 'rf', lat: -44.2774, lng: 170.0722, purpose: 'B-final drone. Launches at the 1000 m base. RF into the ATEM.' },
-            { id: 'finish-hq', label: 'Finish tower', kind: 'hq', lat: -44.2750, lng: 170.0585, purpose: 'Main hub: internet drop, Dream Machine, aggregation, Kiloview with 2 input cards and 1 output card, main PC, replay PC, commentary, audio mix, ATEM, B-final laptop' },
+            { id: 'finish-hq', label: 'Finish tower', kind: 'hq', lat: -44.2750, lng: 170.0585, purpose: 'Main hub: internet drop, Dream Machine, Ubiquiti Wi-Fi, aggregation, Kiloview with 2 input cards and 1 output card, main PC, replay PC, commentary, audio mix, ATEM, B-final laptop' },
             { id: 'finish-ptz', label: 'Finish PTZ', kind: 'camera', lat: -44.2752, lng: 170.0588, purpose: 'Finish PTZ at the finish tower' },
             { id: 'finish-maki', label: 'Finish Maki', kind: 'camera', lat: -44.2749, lng: 170.0582, purpose: 'Finish line Maki and finish audio' },
             { id: 'slowmo', label: 'Slow-mo', kind: 'camera', lat: -44.2747, lng: 170.0578, purpose: 'Slow-mo camera on the finish line, into the finish-tower Kiloview' },
@@ -368,6 +375,7 @@ const venues = {
             nodes: [
                 { id: 'internet', label: 'Internet', sub: 'Finish tower', col: 3, row: 0, kind: 'wan' },
                 { id: 'udm', label: 'Dream Machine', sub: 'Finish tower', col: 3, row: 1, kind: 'gateway' },
+                { id: 'wifi', label: 'Ubiquiti Wi-Fi', sub: 'Off Dream Machine', col: 5, row: 1, kind: 'switch' },
                 { id: 'agg', label: 'Aggregation', sub: 'Finish tower', col: 3, row: 2, kind: 'switch' },
                 { id: 'start-sw', label: 'Start bridge', sub: 'Wireless', col: 0, row: 3, kind: 'switch' },
                 { id: 'mid-sw', label: '1000 m switch', sub: 'Base', col: 2, row: 3, kind: 'switch' },
@@ -395,6 +403,7 @@ const venues = {
             ],
             edges: [
                 { from: 'internet', to: 'udm', medium: 'wan', label: 'WAN' },
+                { from: 'udm', to: 'wifi', medium: 'lan', label: 'Wi-Fi' },
                 { from: 'udm', to: 'agg', medium: 'lan', label: 'LAN' },
                 { from: 'agg', to: 'mid-sw', medium: 'fibre', label: 'AHD fibre' },
                 { from: 'agg', to: 'hq-sw', medium: 'lan', label: 'LAN' },
@@ -451,10 +460,12 @@ const venues = {
         ],
         switches: [
             { name: 'UniFi Dream Machine', place: 'Finish tower', role: 'Gateway / LAN core. Internet drop is here.', ports: '' },
+            { name: 'Ubiquiti Wi-Fi', place: 'Finish tower', role: 'Wi-Fi access point on the network, cabled off the Dream Machine', ports: '' },
             { name: 'Aggregation switch', place: 'Finish tower', role: 'Aggregation at the main hub, fibre from the 1000 m base', ports: '' },
             { name: '1000 m switch', place: '1000 m base', role: 'Start bridge receive, 1000 m Kiloview, fibre to finish tower', ports: '' },
         ],
         links: [
+            { from: 'Dream Machine', to: 'Ubiquiti Wi-Fi', medium: 'LAN', carries: 'Site Wi-Fi' },
             { from: 'Start PTZ and start close', to: '1000 m base', medium: 'Wireless bridge', carries: 'Start pictures and start audio' },
             { from: '1000 m switch', to: 'Finish tower', medium: 'AHD fibre', carries: 'Start feeds and 1000 m Kiloview NDI' },
             { from: 'Drones 1 and 2', to: '1000 m Kiloview', medium: 'Radio transmission', carries: 'Aerial pictures. Launch at 1000 m.' },
@@ -499,6 +510,7 @@ const venues = {
             { item: 'Main PC monitors', qty: 3, where: 'Finish tower', kit: 'Travels' },
             { item: 'Replay PC monitors', qty: 2, where: 'Finish tower', kit: 'Travels' },
             { item: 'Dream Machine + aggregation', qty: 1, where: 'Finish tower', kit: 'Travels' },
+            { item: 'Ubiquiti Wi-Fi', qty: 1, where: 'Finish tower, off the Dream Machine', kit: 'Travels' },
             { item: '1000 m switch', qty: 1, where: '1000 m base', kit: 'Travels' },
             { item: 'Commentary and audio mix', qty: 1, where: 'Finish tower', kit: 'Travels' },
             { item: 'Audio spares box', qty: 1, where: 'Finish tower', kit: 'Travels' },
@@ -561,14 +573,14 @@ const venues = {
         },
         guides: {
             small: [
-                { step: 1, title: 'Finish tower first', detail: 'This is the main hub. Power the Dream Machine, aggregation switch, finish-tower Kiloview, main PC, replay PC, commentary, and audio mix. Confirm the finish-tower internet drop.' },
+                { step: 1, title: 'Finish tower first', detail: 'This is the main hub. Power the Dream Machine, Ubiquiti Wi-Fi off the Dream Machine, aggregation switch, finish-tower Kiloview, main PC, replay PC, commentary, and audio mix. Confirm the finish-tower internet drop.' },
                 { step: 2, title: '1000 m base', detail: 'Power the 1000 m switch and the 1000 m Kiloview. Receive the start wireless bridge, then send fibre to the finish tower. Land barge and drone 1 RF here. Launch drone 1 from this base.' },
                 { step: 3, title: 'Start', detail: 'Set start PTZ and start close. Align the wireless bridge to the 1000 m base. Confirm start audio.' },
                 { step: 4, title: 'Finish cameras and audio', detail: 'Mount finish PTZ and finish line Maki. Confirm finish audio and the commentator mix.' },
                 { step: 5, title: 'Show check', detail: 'Confirm start pictures, barge, drone 1, finish cameras, commentary mix, and the stream. There is no internet failover.' },
             ],
             maadi: [
-                { step: 1, title: 'Finish tower first', detail: 'This is the main hub. Power the Dream Machine, aggregation switch, finish-tower Kiloview, main PC, replay PC, commentary, audio mix, ATEM, and B-final laptop. Confirm the finish-tower internet drop and the big-screen output.' },
+                { step: 1, title: 'Finish tower first', detail: 'This is the main hub. Power the Dream Machine, Ubiquiti Wi-Fi off the Dream Machine, aggregation switch, finish-tower Kiloview, main PC, replay PC, commentary, audio mix, ATEM, and B-final laptop. Confirm the finish-tower internet drop and the big-screen output.' },
                 { step: 2, title: '1000 m base', detail: 'Power the 1000 m switch and the Kiloview with four input cards. Receive the start wireless bridge, then send fibre to the finish tower. Land barge, follow boat, drone 1, drone 2, and drone 3 RF here. Launch the drones from this base.' },
                 { step: 3, title: 'Start', detail: 'Set start PTZ and start close. Align the wireless bridge to the 1000 m base. Confirm start audio.' },
                 { step: 4, title: 'Finish cameras and audio', detail: 'Mount finish PTZ, finish line Maki, slow-mo, podium camera and audio, and the roaming camera. Put slow-mo and roaming on the finish-tower Kiloview. Confirm start, barge, finish, podium, and commentator audio.' },
@@ -579,7 +591,7 @@ const venues = {
         topology: [
             { id: 'start', title: 'Start', items: ['Start PTZ', 'Start close + start audio', 'Wireless bridge to 1000 m'] },
             { id: 'mid', title: '1000 m base', items: ['One switch', 'Kiloview · 4 input cards + 1 output card', 'Drone launch', 'Barge / follow RF', 'Fibre to finish tower'] },
-            { id: 'hq', title: 'Finish tower', items: ['Internet drop', 'Dream Machine + aggregation', 'Kiloview · 2 input cards + 1 output card', 'Main PC + replay PC', 'Commentary + audio mix', 'Finish PTZ, Maki, slow-mo, podium, roaming', 'ATEM + B-final laptop'] },
+            { id: 'hq', title: 'Finish tower', items: ['Internet drop', 'Dream Machine + aggregation', 'Ubiquiti Wi-Fi off the Dream Machine', 'Kiloview · 2 input cards + 1 output card', 'Main PC + replay PC', 'Commentary + audio mix', 'Finish PTZ, Maki, slow-mo, podium, roaming', 'ATEM + B-final laptop'] },
             { id: 'out', title: 'Outputs', items: ['Stream from main PC', 'Big screen (Maadi / full rollout)', 'B-final channel', 'No internet failover'] },
         ],
     },
@@ -594,6 +606,7 @@ const venues = {
         hideAlways: ['finish-ptz', 'finish-maki', 'finish-sw', 'slowmo', 'podium'],
         notes: [
             'Coastal beach sprints at Orewa Surf Club, Auckland.',
+            'Ubiquiti Wi-Fi sits on the network off the Dream Machine.',
             'No finish cameras. The barge is the centre camera.',
             'Draft layout only. Drag pins onto the beach course and confirm power, RF, and internet on site.',
         ],
@@ -602,7 +615,7 @@ const venues = {
             zoom: 16,
         },
         devices: [
-            { id: 'surf-hq', label: 'Surf Club HQ', kind: 'hq', lat: -36.59239, lng: 174.69951, purpose: 'Orewa Surf Club: switching, encode, commentary, main and replay PCs' },
+            { id: 'surf-hq', label: 'Surf Club HQ', kind: 'hq', lat: -36.59239, lng: 174.69951, purpose: 'Orewa Surf Club: Dream Machine, Ubiquiti Wi-Fi, switching, encode, commentary, main and replay PCs' },
             { id: 'start-ptz', label: 'Start PTZ', kind: 'camera', lat: -36.5908, lng: 174.7004, purpose: 'Start camera for beach sprints, confirm mount on site' },
             { id: 'start-maki', label: 'Start Maki', kind: 'camera', lat: -36.5911, lng: 174.7007, purpose: 'Start close camera, confirm on site' },
             { id: 'barge', label: 'Centre barge', kind: 'rf', lat: -36.5926, lng: 174.7016, purpose: 'Centre camera for beach sprints. Replaces the finish cameras.' },
@@ -615,6 +628,7 @@ const venues = {
             nodes: [
                 { id: 'internet', label: 'Internet', sub: 'TBC', col: 2, row: 0, kind: 'wan' },
                 { id: 'udm', label: 'Dream Machine', sub: 'Gateway', col: 2, row: 1, kind: 'gateway' },
+                { id: 'wifi', label: 'Ubiquiti Wi-Fi', sub: 'Off Dream Machine', col: 4, row: 1, kind: 'switch' },
                 { id: 'sw-start', label: 'Start switch', sub: 'PoE / TBC', col: 0, row: 2, kind: 'switch' },
                 { id: 'hq-sw', label: 'HQ switch', sub: 'Surf Club', col: 2, row: 2, kind: 'switch' },
                 { id: 'kiloview', label: 'Kiloview', sub: 'NDI encode', col: 3, row: 2, kind: 'encode' },
@@ -629,6 +643,7 @@ const venues = {
             ],
             edges: [
                 { from: 'internet', to: 'udm', medium: 'wan', label: 'WAN' },
+                { from: 'udm', to: 'wifi', medium: 'lan', label: 'Wi-Fi' },
                 { from: 'udm', to: 'hq-sw', medium: 'lan', label: 'LAN' },
                 { from: 'hq-sw', to: 'sw-start', medium: 'lan', label: 'LAN / TBC' },
                 { from: 'hq-sw', to: 'kiloview', medium: 'lan', label: 'NDI' },
@@ -657,10 +672,12 @@ const venues = {
         ],
         switches: [
             { name: 'UniFi Dream Machine', place: 'Orewa Surf Club', role: 'Gateway / LAN core', ports: '' },
+            { name: 'Ubiquiti Wi-Fi', place: 'Orewa Surf Club', role: 'Wi-Fi access point on the network, cabled off the Dream Machine', ports: '' },
             { name: 'HQ switch', place: 'Orewa Surf Club', role: 'PCs, Kiloview, start uplink', ports: '' },
             { name: 'Start switch', place: 'Start', role: 'Start cameras, confirm model on site', ports: '' },
         ],
         links: [
+            { from: 'Dream Machine', to: 'Ubiquiti Wi-Fi', medium: 'LAN', carries: 'Site Wi-Fi' },
             { from: 'Start cameras', to: 'Surf Club HQ', medium: 'LAN / TBC', carries: 'Start NDI' },
             { from: 'Centre barge', to: 'Kiloview', medium: 'Radio transmission', carries: 'Centre picture + barge audio' },
             { from: 'Drone 1', to: 'Kiloview', medium: 'Radio transmission', carries: 'Aerial picture' },
@@ -693,6 +710,7 @@ const venues = {
             { item: 'Tool box', qty: 1, where: 'Orewa Surf Club', kit: 'Travels' },
             { item: 'Fibre spares box', qty: 1, where: 'Orewa Surf Club', kit: 'Travels' },
             { item: 'Tent', qty: 1, where: 'Drone pilots', kit: 'Travels' },
+            { item: 'Ubiquiti Wi-Fi', qty: 1, where: 'Orewa Surf Club, off the Dream Machine', kit: 'Travels' },
         ],
         ioCheck: {
             profiles: {
@@ -733,12 +751,12 @@ const venues = {
         },
         guides: {
             small: [
-                { step: 1, title: 'Orewa Surf Club', detail: 'Set HQ in the surf club. Power the Dream Machine, Kiloview, main PC, and replay PC. Confirm internet.' },
+                { step: 1, title: 'Orewa Surf Club', detail: 'Set HQ in the surf club. Power the Dream Machine, Ubiquiti Wi-Fi off the Dream Machine, Kiloview, main PC, and replay PC. Confirm internet.' },
                 { step: 2, title: 'Start and centre', detail: 'Mount the start cameras. Put the barge on the water as the centre camera. There are no finish cameras.' },
                 { step: 3, title: 'Show check', detail: 'Confirm start NDI, centre barge, drone, commentary, and YouTube. Small coastal has no roaming camera and no big screen.' },
             ],
             maadi: [
-                { step: 1, title: 'Orewa Surf Club', detail: 'Set HQ in the surf club. Power the Dream Machine, Kiloview, main PC, replay PC, and the big-screen output.' },
+                { step: 1, title: 'Orewa Surf Club', detail: 'Set HQ in the surf club. Power the Dream Machine, Ubiquiti Wi-Fi off the Dream Machine, Kiloview, main PC, replay PC, and the big-screen output.' },
                 { step: 2, title: 'Start, centre, roaming', detail: 'Mount the start cameras. Put the barge on the water as the centre camera. Fly drone 1 and bring the roaming RF into Kiloview. There are no finish cameras.' },
                 { step: 3, title: 'Show check', detail: 'Confirm start NDI, centre barge, drone, roaming, big screen, commentary, and YouTube.' },
             ],
@@ -747,7 +765,7 @@ const venues = {
         topology: [
             { id: 'start', title: 'Start', items: ['Start PTZ', 'Start Maki'] },
             { id: 'course', title: 'Beach', items: ['Centre barge RF', 'Drone 1 RF', 'Roaming RF'] },
-            { id: 'hq', title: 'Orewa Surf Club', items: ['Kiloview', 'Main PC', 'Replay PC', 'Commentary'] },
+            { id: 'hq', title: 'Orewa Surf Club', items: ['Dream Machine', 'Ubiquiti Wi-Fi off the Dream Machine', 'Kiloview', 'Main PC', 'Replay PC', 'Commentary'] },
             { id: 'out', title: 'Outputs', items: ['YouTube from main PC', 'Big screen (full rollout)'] },
         ],
     },
