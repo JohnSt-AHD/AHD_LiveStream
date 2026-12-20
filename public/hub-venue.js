@@ -5,6 +5,7 @@
     let VENUES = {};
     const LS_VENUE = 'altitudeHdVenueId_v1';
     const LS_PROFILE = 'altitudeHdVenueProfile_v1';
+    const LS_KIT = 'altitudeHdVenueKit_v1';
     const LS_PORTS = 'altitudeHdVenuePorts_v1';
     const LS_PINS = 'altitudeHdVenuePins_v1';
     const SS_TOKEN = 'altitudeHdVenueUnlock_v1';
@@ -12,29 +13,17 @@
         { id: 'small', name: 'Small regatta' },
         { id: 'maadi', name: 'Full rollout (Maadi)' },
     ];
-    const SMALL_HIDE_IDS = new Set([
-        'slowmo',
-        'podium',
-        'venue-screens',
-        'screens',
-        'roaming',
-        'drone-2',
-        'drone-3',
-        'atem',
-        'bfinal',
-        'follow',
-    ]);
-    const SMALL_HIDE_GEAR = [
-        'Roaming',
-        'Slow-mo',
-        'Podium',
-        'BirdDog HDMI',
-        'Follow boat',
-        'Drone 3',
-        'ATEM',
-        'B-final',
-        'Confidence / finish',
+    const KIT_OPTIONS = [
+        { id: 'bfinal', label: 'B-final setup', ids: ['drone-3', 'atem', 'bfinal'] },
+        { id: 'drone2', label: 'Drone 2', ids: ['drone-2', 'follow'] },
+        { id: 'start', label: 'Start cameras', ids: ['start-ptz', 'start-maki', 'start-cam', 'start-sw', 'bridge-tx'] },
+        { id: 'slowmo', label: 'Slow-mo camera', ids: ['slowmo'] },
+        { id: 'screens', label: 'Big screen', ids: ['venue-screens', 'screens'] },
+        { id: 'roaming', label: 'Roaming camera', ids: ['roaming'] },
+        { id: 'barge', label: 'Barge', ids: ['barge'] },
+        { id: 'podium', label: 'Podium', ids: ['podium'] },
     ];
+    const SMALL_OFF = new Set(['bfinal', 'drone2', 'slowmo', 'screens', 'roaming', 'podium']);
     const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'crew', 'guide'];
     const KIND_COLOR = {
         camera: '#0079d1',
@@ -51,6 +40,7 @@
     const state = {
         venueId: readVenue(),
         profile: readProfile(),
+        kit: null,
         panel: 'map',
         mapId: null,
         pinId: null,
@@ -89,6 +79,65 @@
         return 'maadi';
     }
 
+    function kitStore() {
+        try {
+            return JSON.parse(localStorage.getItem(LS_KIT) || '{}') || {};
+        } catch {
+            return {};
+        }
+    }
+
+    function venueHasOption(raw, option) {
+        const ids = new Set([
+            ...(raw?.devices || []).map((row) => row.id),
+            ...(raw?.cameras || []).map((row) => row.id),
+            ...(raw?.graph?.nodes || []).map((row) => row.id),
+        ]);
+        return option.ids.some((id) => ids.has(id));
+    }
+
+    function defaultKit(profile) {
+        const kit = {};
+        KIT_OPTIONS.forEach((option) => {
+            kit[option.id] = profile === 'small' ? !SMALL_OFF.has(option.id) : true;
+        });
+        return kit;
+    }
+
+    function readKit(venueId) {
+        const stored = kitStore()[venueId];
+        const kit = defaultKit(state.profile);
+        if (stored && typeof stored === 'object') {
+            KIT_OPTIONS.forEach((option) => {
+                if (typeof stored[option.id] === 'boolean') kit[option.id] = stored[option.id];
+            });
+        }
+        return kit;
+    }
+
+    function saveKit(venueId, kit) {
+        state.kit = kit;
+        const all = kitStore();
+        all[venueId] = kit;
+        try {
+            localStorage.setItem(LS_KIT, JSON.stringify(all));
+        } catch {
+            /* ignore */
+        }
+    }
+
+    function kitMatches(raw, kit, profile) {
+        const expected = defaultKit(profile);
+        return KIT_OPTIONS.every((option) => !venueHasOption(raw, option) || Boolean(kit[option.id]) === expected[option.id]);
+    }
+
+    function rolloutLabel(raw) {
+        const kit = state.kit || readKit(raw.id);
+        if (kitMatches(raw, kit, 'small')) return 'Small regatta';
+        if (kitMatches(raw, kit, 'maadi')) return 'Full rollout (Maadi)';
+        return 'Custom setup';
+    }
+
     function saveProfile(profile) {
         state.profile = profile === 'small' ? 'small' : 'maadi';
         try {
@@ -96,12 +145,16 @@
         } catch {
             /* ignore */
         }
+        saveKit(state.venueId, defaultKit(state.profile));
     }
 
-    function hiddenFor(venueId, profile) {
+    function hiddenFor(venueId) {
         const hidden = new Set();
-        if (profile === 'small') SMALL_HIDE_IDS.forEach((id) => hidden.add(id));
         const raw = VENUES[venueId];
+        const kit = state.kit || readKit(venueId);
+        KIT_OPTIONS.forEach((option) => {
+            if (!kit[option.id]) option.ids.forEach((id) => hidden.add(id));
+        });
         (raw?.hideAlways || []).forEach((id) => hidden.add(id));
         return hidden;
     }
@@ -121,15 +174,51 @@
         if (hidden.has('atem') && value.includes('atem')) return true;
         if (hidden.has('bfinal') && value.includes('b-final')) return true;
         if (hidden.has('follow') && value.includes('follow')) return true;
+        if (hidden.has('barge') && value.includes('barge')) return true;
+        if (hidden.has('start-ptz') && (value.includes('start ptz') || value.includes('start close') || value.includes('start maki') || value.includes('start camera') || value.includes('start switch') || value.includes('start bridge') || value.includes('wireless bridge') || value.includes('start audio') || value.includes('start / starter') || value.includes('start ndi') || value.includes('start picture'))) return true;
         if (hidden.has('finish-ptz') && (value.includes('finish ptz') || value.includes('finish camera') || value.includes('finish maki') || value.includes('finish static'))) return true;
         return false;
     }
 
+    function sourceEnabled(source, hidden) {
+        const value = String(source || '').toLowerCase();
+        if (hidden.has('drone-2') && value.includes('drone 2')) return false;
+        if (hidden.has('follow') && value.includes('follow')) return false;
+        if (hidden.has('barge') && value.includes('barge')) return false;
+        if (hidden.has('slowmo') && value.includes('slow-mo')) return false;
+        if (hidden.has('roaming') && value.includes('roaming')) return false;
+        if (hidden.has('drone-3') && value.includes('drone 3')) return false;
+        return true;
+    }
+
+    function filterIoCheck(io, hidden) {
+        if (!io) return io;
+        const alwaysInputs = (io.alwaysInputs || []).filter((row) => sourceEnabled(row.source, hidden));
+        const bigEventInputs = (io.bigEventInputs || []).filter((row) => sourceEnabled(row.source, hidden));
+        const maadiInputs = (io.maadiInputs || []).filter((row) => sourceEnabled(row.source, hidden));
+        const screensOn = !hidden.has('venue-screens') && !hidden.has('screens');
+        const outputs = (io.outputs || []).map((row) => {
+            if (!screensOn && /big screen/i.test(row.dest)) return { ...row, dest: 'Spare — big screen not required' };
+            return row;
+        });
+        const used = alwaysInputs.length + bigEventInputs.length;
+        return {
+            ...io,
+            summary: used + ' Kiloview input' + (used === 1 ? '' : 's') + ' used for the kit ticked on this sheet.',
+            alwaysInputs,
+            bigEventInputs,
+            maadiInputs,
+            outputs,
+        };
+    }
+
     function applyProfile(raw) {
         if (!raw) return null;
-        const hidden = hiddenFor(raw.id, state.profile);
+        if (!state.kit) state.kit = readKit(raw.id);
+        const hidden = hiddenFor(raw.id);
         const v = JSON.parse(JSON.stringify(raw));
         v.profile = state.profile;
+        v.rollout = rolloutLabel(raw);
         v.devices = (v.devices || []).filter((row) => keepId(row.id, hidden));
         v.cameras = (v.cameras || []).filter((row) => keepId(row.id, hidden));
         v.pcs = (v.pcs || []).filter((row) => !textHidden(row.name, hidden) && !textHidden(row.role, hidden));
@@ -137,22 +226,37 @@
         v.switches = (v.switches || []).filter((row) => !textHidden(row.place + ' ' + row.role, hidden));
         v.links = (v.links || []).filter((row) => !textHidden(row.from + ' ' + row.to + ' ' + row.carries, hidden));
         v.gear = (v.gear || []).filter((row) => {
-            if (state.profile === 'small' && SMALL_HIDE_GEAR.some((part) => String(row.item).includes(part))) return false;
+            if (hidden.has('podium') && /BirdDog HDMI|Podium|Confidence/.test(row.item)) return false;
+            if ((hidden.has('screens') || hidden.has('venue-screens')) && /Confidence/.test(row.item)) return false;
+            if (hidden.has('drone-3') && /Drone 3|ATEM|B-final/.test(row.item)) return false;
             if (raw.id === 'coastal' && /Finish|Podium|Slow-mo/.test(row.item)) return false;
             return !textHidden(row.item + ' ' + row.where, hidden);
         });
-        if (state.profile === 'small') {
+        if (hidden.has('drone-2')) {
             v.gear = v.gear.map((row) => {
                 if (row.item === 'Drones + controllers' || row.item === 'Drones') return { ...row, qty: 1 };
                 if (row.item === 'Drone gimbal (on aircraft)') return { ...row, qty: 1 };
-                if (row.item === 'BirdDog PTZ' && raw.id === 'coastal') return { ...row, qty: 1, where: 'Start' };
-                if (row.item === 'BirdDog Maki' && raw.id === 'coastal') return { ...row, qty: 1, where: 'Start close' };
                 return row;
             });
         }
-        v.guide = ((v.guides && v.guides[state.profile]) || v.guide || []).filter(
-            (row) => !textHidden(row.title + ' ' + row.detail, hidden),
+        if (raw.id === 'coastal') {
+            v.gear = v.gear.map((row) => {
+                if (row.item === 'BirdDog PTZ') return { ...row, qty: 1, where: 'Start' };
+                if (row.item === 'BirdDog Maki') return { ...row, qty: 1, where: 'Start close' };
+                return row;
+            });
+        }
+        const guideKey = kitMatches(raw, state.kit, 'small') ? 'small' : 'maadi';
+        v.guide = ((v.guides && v.guides[guideKey]) || v.guide || []).filter(
+            (row) => !textHidden(row.title, hidden),
         );
+        const off = KIT_OPTIONS.filter((option) => venueHasOption(raw, option) && !state.kit[option.id]).map((option) => option.label);
+        if (off.length) {
+            v.guide = [
+                { step: 0, title: 'Kit switched off', detail: 'Not required for this setup: ' + off.join(', ') + '.' },
+                ...v.guide,
+            ];
+        }
         v.topology = (v.topology || []).map((zone) => ({
             ...zone,
             items: (zone.items || []).filter((item) => !textHidden(item, hidden)),
@@ -166,19 +270,15 @@
             ...map,
             pins: (map.pins || []).filter((pin) => keepId(pin.id, hidden) && !textHidden(pin.label, hidden)),
         }));
-        if (v.ioCheck?.profiles) v.ioCheck = v.ioCheck.profiles[state.profile] || v.ioCheck;
-        v.notes = (v.notes || []).filter((note) => state.profile === 'maadi' || !textHidden(note, hidden));
-        if (state.profile === 'small') {
-            v.notes = [
-                'Small regatta: no B-final, big screen, slow-mo, podium, or roaming camera.',
-                ...v.notes,
-            ];
-        } else {
-            v.notes = [
-                'Full rollout / Maadi: B-final channel, third drone through the ATEM, and a Kiloview output to the big screen.',
-                ...v.notes,
-            ];
+        if (v.ioCheck?.profiles) {
+            const base = kitMatches(raw, state.kit, 'small') ? v.ioCheck.profiles.small : v.ioCheck.profiles.maadi;
+            v.ioCheck = filterIoCheck(base || v.ioCheck, hidden);
         }
+        v.notes = (v.notes || []).filter((note) => !textHidden(note, hidden));
+        v.notes = [
+            off.length ? 'Switched off: ' + off.join(', ') + '.' : 'All listed optional kit is required for this setup.',
+            ...v.notes,
+        ];
         return v;
     }
 
@@ -343,6 +443,7 @@
             btn.type = 'button';
             btn.addEventListener('click', () => {
                 state.venueId = item.id;
+                state.kit = readKit(item.id);
                 state.mapId = item.maps[0]?.id || null;
                 state.pinId = null;
                 state.graphId = null;
@@ -357,9 +458,12 @@
         });
         const wrap = el('div', 'hub-venue-toolbar-right');
         wrap.appendChild(venues);
+        const raw = VENUES[state.venueId];
+        if (!state.kit) state.kit = readKit(state.venueId);
         const profiles = el('div', 'hub-venue-venues hub-venue-profiles');
         PROFILES.forEach((item) => {
-            const btn = el('button', 'hub-venue-chip' + (item.id === state.profile ? ' is-active' : ''), item.name);
+            const active = raw ? kitMatches(raw, state.kit, item.id) : item.id === state.profile;
+            const btn = el('button', 'hub-venue-chip' + (active ? ' is-active' : ''), item.name);
             btn.type = 'button';
             btn.addEventListener('click', () => {
                 saveProfile(item.id);
@@ -370,6 +474,25 @@
             profiles.appendChild(btn);
         });
         wrap.appendChild(profiles);
+        const kit = el('div', 'hub-venue-kit');
+        kit.appendChild(el('p', 'hub-venue-kit-label', 'Required kit'));
+        KIT_OPTIONS.forEach((option) => {
+            if (!venueHasOption(raw, option)) return;
+            const label = el('label', 'hub-venue-kit-option');
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = Boolean(state.kit[option.id]);
+            box.addEventListener('change', () => {
+                saveKit(state.venueId, { ...state.kit, [option.id]: box.checked });
+                state.pinId = null;
+                state.graphId = null;
+                render();
+            });
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(option.label));
+            kit.appendChild(label);
+        });
+        wrap.appendChild(kit);
         bar.appendChild(wrap);
         return bar;
     }
@@ -382,7 +505,7 @@
             'Race · ' + v.raceDirection,
             'Fibre · ' + v.fibreOwner,
             'Internet · ' + v.internet,
-            'Rollout · ' + (state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)'),
+            'Rollout · ' + (v.rollout || 'Full rollout (Maadi)'),
         ].forEach((text) => list.appendChild(el('li', '', text)));
         return list;
     }
@@ -792,7 +915,7 @@
             const used = always.length + big.length;
             panel.appendChild(
                 table(
-                    ['Have', state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)'],
+                    ['Have', v.rollout || 'Full rollout (Maadi)'],
                     [
                         [
                             io.inputsHave.total + ' inputs (' + io.inputsHave.hdmi + ' HDMI + ' + io.inputsHave.sdi + ' SDI)',
@@ -863,14 +986,14 @@
                 ['Role', 'People', 'Basis'],
                 [
                     ...estimate.rows.map((row) => [row.role, formatPeople(row.people), row.basis]),
-                    ['Total', formatPeople(estimate.total), v.name + ' · ' + (state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)')],
+                    ['Total', formatPeople(estimate.total), v.name + ' · ' + (v.rollout || 'Full rollout (Maadi)')],
                 ],
             ),
         );
         const notes = el('ul', 'hub-venue-notes');
         [
             'Follow boat, podium, start, and finish cameras are not in this estimate.',
-            'Small regatta drops slow-mo, roaming, and extra drones, so the day total falls with the kit.',
+            'Unticking slow-mo, roaming, barge, or extra drones lowers the day total.',
         ].forEach((note) => notes.appendChild(el('li', '', note)));
         panel.appendChild(notes);
         return panel;

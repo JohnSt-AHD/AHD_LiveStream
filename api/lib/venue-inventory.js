@@ -506,7 +506,8 @@ const venues = {
             { from: 'Start PTZ and start close', to: '1000 m base', medium: 'Wireless bridge', carries: 'Start pictures and start audio' },
             { from: '1000 m switch', to: 'Finish tower', medium: 'AHD fibre', carries: 'Start feeds and 1000 m Kiloview NDI' },
             { from: 'Drones 1 and 2', to: '1000 m Kiloview', medium: 'Radio transmission', carries: 'Aerial pictures. Launch at 1000 m.' },
-            { from: 'Barge and follow boat', to: '1000 m Kiloview', medium: 'Radio transmission', carries: 'On-water pictures and barge audio' },
+            { from: 'Barge', to: '1000 m Kiloview', medium: 'Radio transmission', carries: 'On-water picture and barge audio' },
+            { from: 'Follow boat', to: '1000 m Kiloview', medium: 'Radio transmission', carries: 'Follow-boat picture' },
             { from: 'Slow-mo and roaming', to: 'Finish-tower Kiloview', medium: 'Camera / RF', carries: 'Finish slow-mo and roaming pictures' },
             { from: 'Drone 3', to: 'ATEM', medium: 'RF at 1000 m, then AHD fibre', carries: 'Maadi aerial for the B-final channel. ATEM and B-final laptop sit at the finish tower.' },
             { from: 'ATEM', to: 'B-final laptop', medium: 'HDMI / SDI / USB (confirm)', carries: 'Maadi B-final program' },
@@ -627,7 +628,7 @@ const venues = {
         guide: [],
         topology: [
             { id: 'start', title: 'Start', items: ['Start PTZ', 'Start close + start audio', 'Wireless bridge to 1000 m'] },
-            { id: 'mid', title: '1000 m base', items: ['One switch', 'Kiloview · 4 input cards + 1 output card', 'Drone launch', 'Barge / follow RF', 'Fibre to finish tower'] },
+            { id: 'mid', title: '1000 m base', items: ['One switch', 'Kiloview · 4 input cards + 1 output card', 'Drone launch', 'Barge RF', 'Follow RF', 'Fibre to finish tower'] },
             { id: 'hq', title: 'Finish tower', items: ['Internet drop', 'Dream Machine + aggregation', 'Ubiquiti Wi-Fi off the Dream Machine', 'Kiloview · 2 input cards + 1 output card', 'Main PC + replay PC', 'Commentary + audio mix', 'Finish PTZ, Maki, slow-mo, podium, roaming', 'ATEM + B-final laptop'] },
             { id: 'out', title: 'Outputs', items: ['Stream from main PC', 'Big screen (Maadi / full rollout)', 'B-final channel', 'No internet failover'] },
         ],

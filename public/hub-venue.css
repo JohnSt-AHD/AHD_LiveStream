@@ -28,6 +28,30 @@
     gap: 8px;
 }
 
+.hub-venue-kit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    justify-content: flex-end;
+    max-width: 520px;
+}
+
+.hub-venue-kit-label {
+    margin: 0;
+    width: 100%;
+    text-align: right;
+    color: var(--hub-mute, #6b6e73);
+    font-size: 12px;
+}
+
+.hub-venue-kit-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--hub-ink-soft, #333132);
+}
+
 .hub-venue-chip,
 .hub-venue-tab {
     border: 1px solid var(--ahd-border, rgba(51, 49, 50, 0.12));
