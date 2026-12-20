@@ -3,7 +3,11 @@
     gap: 20px;
 }
 
-.hub-venue-toolbar,
+.hub-venue-toolbar {
+    display: grid;
+    gap: 16px;
+}
+
 .hub-venue-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -11,14 +15,41 @@
     align-items: center;
 }
 
-.hub-venue-toolbar {
-    justify-content: space-between;
+.hub-venue-setup {
+    display: grid;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--ahd-border, rgba(51, 49, 50, 0.12));
+    border-radius: 16px;
+    background: #f7f8f8;
 }
 
-.hub-venue-toolbar-right {
+.hub-venue-setup-row {
     display: grid;
-    gap: 8px;
-    justify-items: end;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: start;
+}
+
+.hub-venue-setup-label {
+    margin: 8px 0 0;
+    color: var(--hub-mute, #6b6e73);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+
+.hub-venue-setup-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+}
+
+.hub-venue-setup-note {
+    margin: 0;
+    color: var(--hub-mute, #6b6e73);
+    font-size: 13px;
 }
 
 .hub-venue-venues,
@@ -29,27 +60,31 @@
 }
 
 .hub-venue-kit {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    justify-content: flex-end;
-    max-width: 520px;
-}
-
-.hub-venue-kit-label {
-    margin: 0;
-    width: 100%;
-    text-align: right;
-    color: var(--hub-mute, #6b6e73);
-    font-size: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
 }
 
 .hub-venue-kit-option {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--ahd-border, rgba(51, 49, 50, 0.12));
+    border-radius: 10px;
+    background: #fff;
     font-size: 13px;
     color: var(--hub-ink-soft, #333132);
+    cursor: pointer;
+}
+
+.hub-venue-kit-option:has(input:checked) {
+    border-color: #111;
+}
+
+.hub-venue-kit-option input {
+    margin: 0;
 }
 
 .hub-venue-chip,
@@ -408,6 +443,27 @@
     min-height: 1.2em;
     color: #9b1c1c;
     font-size: 13px;
+}
+
+@media (max-width: 860px) {
+    .hub-venue-kit {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .hub-venue-setup-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .hub-venue-setup-label {
+        margin: 0;
+    }
+
+    .hub-venue-kit {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media print {
