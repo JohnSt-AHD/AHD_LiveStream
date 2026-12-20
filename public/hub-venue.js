@@ -55,10 +55,19 @@
         mapId: null,
         pinId: null,
         graphId: null,
+        showCables: false,
     };
 
     let leafletMap = null;
     let leafletLayer = null;
+    let cableLayer = null;
+    const CABLE_STYLE = {
+        wan: { color: '#1f6b4a', weight: 3 },
+        fibre: { color: '#0079d1', weight: 4 },
+        lan: { color: '#64748b', weight: 3 },
+        poe: { color: '#0c1f3d', weight: 3 },
+        rf: { color: '#b45309', weight: 3, dashArray: '8 6' },
+    };
 
     function readVenue() {
         try {
@@ -225,6 +234,70 @@
         }
     }
 
+    function pinIdForNode(v, nodeId) {
+        if (!nodeId) return null;
+        if (v.mapPins && Object.prototype.hasOwnProperty.call(v.mapPins, nodeId)) return v.mapPins[nodeId];
+        return (v.devices || []).some((device) => device.id === nodeId) ? nodeId : null;
+    }
+
+    function cableRuns(v) {
+        const devices = v.devices || [];
+        const known = new Set(devices.map((device) => device.id));
+        const runs = [];
+        (v.graph?.edges || []).forEach((edge) => {
+            const fromPin = pinIdForNode(v, edge.from);
+            const toPin = pinIdForNode(v, edge.to);
+            if (!fromPin || !toPin || fromPin === toPin || !known.has(fromPin) || !known.has(toPin)) return;
+            runs.push({
+                from: edge.from,
+                to: edge.to,
+                fromPin,
+                toPin,
+                medium: edge.medium,
+                label: edge.label,
+            });
+        });
+        return runs;
+    }
+
+    function drawCables(v) {
+        if (!leafletMap) return;
+        if (cableLayer) {
+            cableLayer.remove();
+            cableLayer = null;
+        }
+        if (!state.showCables) return;
+        cableLayer = L.layerGroup().addTo(leafletMap);
+        const devices = Object.fromEntries((v.devices || []).map((device) => [device.id, device]));
+        cableRuns(v).forEach((run) => {
+            const from = devices[run.fromPin];
+            const to = devices[run.toPin];
+            if (!from || !to) return;
+            const style = CABLE_STYLE[run.medium] || CABLE_STYLE.lan;
+            const line = L.polyline([deviceLatLng(v.id, from), deviceLatLng(v.id, to)], {
+                color: style.color,
+                weight: style.weight,
+                opacity: 0.9,
+                dashArray: style.dashArray || null,
+            });
+            line.bindTooltip((run.label || run.medium) + ' · ' + from.label + ' → ' + to.label, { sticky: true });
+            line._cableFrom = run.fromPin;
+            line._cableTo = run.toPin;
+            line.addTo(cableLayer);
+        });
+    }
+
+    function refreshCableEnds(v, deviceId, latlng) {
+        if (!cableLayer) return;
+        cableLayer.eachLayer((line) => {
+            if (!line._cableFrom) return;
+            const points = line.getLatLngs();
+            if (line._cableFrom === deviceId) points[0] = latlng;
+            if (line._cableTo === deviceId) points[1] = latlng;
+            line.setLatLngs(points);
+        });
+    }
+
     function deviceLatLng(venueId, device) {
         const saved = pinStore()[venueId]?.[device.id];
         if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
@@ -238,6 +311,7 @@
             leafletMap.remove();
             leafletMap = null;
             leafletLayer = null;
+            cableLayer = null;
         }
     }
 
@@ -394,9 +468,13 @@
                     }
                 });
             });
+            marker.on('drag', () => {
+                refreshCableEnds(v, device.id, marker.getLatLng());
+            });
             marker.on('dragend', () => {
                 const next = marker.getLatLng();
                 savePin(v.id, device.id, next.lat, next.lng);
+                refreshCableEnds(v, device.id, next);
                 state.pinId = device.id;
                 const detail = document.getElementById('hubVenuePinDetail');
                 if (detail) {
@@ -417,6 +495,7 @@
         if (bounds.length) leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
         else leafletMap.setView(v.map?.center || [-37.9363, 175.5498], v.map?.zoom || 15);
 
+        drawCables(v);
         requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
     }
 
@@ -424,6 +503,14 @@
         const panel = el('section', 'hub-venue-panel hub-panel');
         const toolbar = el('div', 'hub-venue-map-switch');
         toolbar.appendChild(el('p', 'hub-venue-caption', 'Drag a pin to the real kit position. Satellite or streets.'));
+        const cables = el('button', 'hub-venue-chip' + (state.showCables ? ' is-active' : ''), state.showCables ? 'Hide cable runs' : 'Show cable runs');
+        cables.type = 'button';
+        cables.setAttribute('aria-pressed', state.showCables ? 'true' : 'false');
+        cables.addEventListener('click', () => {
+            state.showCables = !state.showCables;
+            render();
+        });
+        toolbar.appendChild(cables);
         const reset = el('button', 'hub-venue-chip', 'Reset pins');
         reset.type = 'button';
         reset.addEventListener('click', () => {
@@ -433,6 +520,22 @@
         });
         toolbar.appendChild(reset);
         panel.appendChild(toolbar);
+        if (state.showCables) {
+            const legend = el('div', 'hub-venue-legend hub-venue-map-legend');
+            [
+                ['fibre', 'Fibre'],
+                ['lan', 'LAN / NDI'],
+                ['poe', 'PoE camera'],
+                ['rf', 'Radio / wireless'],
+            ].forEach(([key, label]) => {
+                const item = el('span', 'hub-venue-legend-item');
+                item.appendChild(el('i', 'hub-venue-legend-swatch hub-venue-legend-swatch--' + key));
+                item.appendChild(document.createTextNode(label));
+                legend.appendChild(item);
+            });
+            panel.appendChild(legend);
+            panel.appendChild(el('p', 'hub-venue-caption', cableRuns(v).length + ' cable runs from the topology. Rack links inside one pin stay on the topology view.'));
+        }
 
         const stage = el('div', 'hub-venue-live-map');
         stage.id = 'hubVenueMap';

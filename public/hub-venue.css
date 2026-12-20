@@ -73,6 +73,11 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 12px;
+    align-items: center;
+}
+
+.hub-venue-map-legend {
+    margin: 0 0 12px;
 }
 
 .hub-venue-live-map {
