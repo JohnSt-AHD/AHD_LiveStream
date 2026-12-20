@@ -35,7 +35,7 @@
         'B-final',
         'Confidence / finish',
     ];
-    const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'guide'];
+    const PANELS = ['map', 'topology', 'network', 'cameras', 'gear', 'crew', 'guide'];
     const KIND_COLOR = {
         camera: '#0079d1',
         switch: '#0c1f3d',
@@ -320,6 +320,7 @@
             network: 'Network',
             cameras: 'Cameras',
             gear: 'Gear',
+            crew: 'Crew',
             guide: 'Setup guide',
         };
         PANELS.forEach((id) => {
@@ -707,6 +708,70 @@
         return panel;
     }
 
+    function formatPeople(value) {
+        return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
+
+    function crewEstimate(v) {
+        const cameras = v.cameras || [];
+        const drones = cameras.filter((cam) => /^drone-/.test(cam.id) || /^Drone\b/.test(cam.name));
+        const rows = [];
+        if (drones.length) {
+            rows.push({
+                role: 'Drones',
+                people: drones.length * 1.5,
+                basis: drones.length + ' drone' + (drones.length === 1 ? '' : 's') + ' × 1.5',
+            });
+        }
+        if ((v.pcs || []).some((pc) => /Main|Replay/.test(pc.name))) {
+            rows.push({ role: 'Main PC and replay', people: 2.5, basis: 'Main PC + replay' });
+        }
+        if ((v.pcs || []).some((pc) => /Commentary/.test(pc.name)) || (v.audio || []).length) {
+            rows.push({ role: 'Audio', people: 1, basis: 'Commentary / mix' });
+        }
+        if (cameras.some((cam) => cam.id === 'barge' || /barge/i.test(cam.name))) {
+            rows.push({ role: v.id === 'coastal' ? 'Centre barge' : 'Barge', people: 1, basis: '1 person' });
+        }
+        if (cameras.some((cam) => cam.id === 'slowmo' || /slow-mo/i.test(cam.name))) {
+            rows.push({ role: 'Slow-mo camera', people: 1, basis: '1 person' });
+        }
+        if (cameras.some((cam) => cam.id === 'roaming' || /roaming/i.test(cam.name))) {
+            rows.push({ role: 'Roaming camera', people: 1, basis: '1 person' });
+        }
+        rows.push({ role: 'Logistics', people: 1, basis: '1 person' });
+        const total = rows.reduce((sum, row) => sum + row.people, 0);
+        return { rows, total };
+    }
+
+    function renderCrew(v) {
+        const estimate = crewEstimate(v);
+        const panel = el('section', 'hub-venue-panel hub-panel');
+        panel.appendChild(el('h3', 'hub-section-title', 'Crew estimate for one day'));
+        panel.appendChild(
+            el(
+                'p',
+                'hub-venue-caption',
+                'Based on the current location and rollout. Half people mean a shared role across the day.',
+            ),
+        );
+        panel.appendChild(
+            table(
+                ['Role', 'People', 'Basis'],
+                [
+                    ...estimate.rows.map((row) => [row.role, formatPeople(row.people), row.basis]),
+                    ['Total', formatPeople(estimate.total), v.name + ' · ' + (state.profile === 'small' ? 'Small regatta' : 'Full rollout (Maadi)')],
+                ],
+            ),
+        );
+        const notes = el('ul', 'hub-venue-notes');
+        [
+            'Follow boat, podium, start, and finish cameras are not in this estimate.',
+            'Small regatta drops slow-mo, roaming, and extra drones, so the day total falls with the kit.',
+        ].forEach((note) => notes.appendChild(el('li', '', note)));
+        panel.appendChild(notes);
+        return panel;
+    }
+
     function renderGuide(v) {
         const panel = el('section', 'hub-venue-panel hub-panel');
         panel.appendChild(el('h3', 'hub-section-title', v.name + ' bump-in guide'));
@@ -846,6 +911,7 @@
         else if (state.panel === 'network') root.appendChild(renderNetwork(v));
         else if (state.panel === 'cameras') root.appendChild(renderCameras(v));
         else if (state.panel === 'gear') root.appendChild(renderGear(v));
+        else if (state.panel === 'crew') root.appendChild(renderCrew(v));
         else root.appendChild(renderGuide(v));
     }
 
