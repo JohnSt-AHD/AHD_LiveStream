@@ -321,7 +321,8 @@ button.hub-stat:hover .hub-stat-value {
 .hub-panel--apps,
 .hub-panel--cv,
 .hub-panel--documents,
-.hub-panel--regatta-nz {
+.hub-panel--regatta-nz,
+.hub-panel--venue {
     background: var(--hub-white);
     border: 0;
     border-radius: var(--hub-radius);
@@ -339,7 +340,8 @@ button.hub-stat:hover .hub-stat-value {
 .hub-panel--schedule .hub-section-title,
 .hub-panel--apps .hub-section-title,
 .hub-panel--documents .hub-section-title,
-.hub-panel--archive .hub-section-title {
+.hub-panel--archive .hub-section-title,
+.hub-panel--venue .hub-section-title {
     text-transform: none;
     letter-spacing: -0.03em;
     font-size: 22px;
@@ -1179,6 +1181,8 @@ a.hub-archive-open.hub-btn:hover {
 
     .hub-role-nav-inner {
         justify-content: flex-start;
+        flex-wrap: wrap;
+        overflow-x: auto;
     }
 
     .hub-hero {

@@ -1,9 +1,9 @@
 /**
- * Hub role views — Broadcast / Archive / Safety / CV and Drone / Setup.
- * Persists last role and honours ?view=broadcast|archive|safety|cv|setup.
+ * Hub role views — Broadcast / Archive / Safety / CV and Drone / Venue / Setup.
+ * Persists last role and honours ?view=broadcast|archive|safety|cv|venue|setup.
  */
 (function () {
-    const VIEWS = ['broadcast', 'archive', 'safety', 'cv', 'setup'];
+    const VIEWS = ['broadcast', 'archive', 'safety', 'cv', 'venue', 'setup'];
     const LS_KEY = 'altitudeHdHubView_v1';
     const EVENT_NAME = 'ahd-hub-view';
 
@@ -11,6 +11,7 @@
         const raw = String(value || '').toLowerCase().trim();
         if (raw === 'drone' || raw === 'cv-drone' || raw === 'cvdrone') return 'cv';
         if (raw === 'drive' || raw === 'videos' || raw === 'photos') return 'archive';
+        if (raw === 'site' || raw === 'regatta-setup' || raw === 'venue-setup') return 'venue';
         return VIEWS.includes(raw) ? raw : null;
     }
 
