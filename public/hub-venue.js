@@ -124,6 +124,7 @@
         v.devices = (v.devices || []).filter((row) => keepId(row.id, hidden));
         v.cameras = (v.cameras || []).filter((row) => keepId(row.id, hidden));
         v.pcs = (v.pcs || []).filter((row) => !textHidden(row.name, hidden) && !textHidden(row.role, hidden));
+        v.audio = (v.audio || []).filter((row) => !textHidden(row.item + ' ' + row.place + ' ' + row.role, hidden));
         v.switches = (v.switches || []).filter((row) => !textHidden(row.place + ' ' + row.role, hidden));
         v.links = (v.links || []).filter((row) => !textHidden(row.from + ' ' + row.to + ' ' + row.carries, hidden));
         v.gear = (v.gear || []).filter((row) => {
