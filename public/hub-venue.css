@@ -152,11 +152,26 @@
 }
 
 .hub-venue-live-map {
+    width: 100%;
     height: min(68vh, 620px);
     min-height: 360px;
     border-radius: 14px;
     overflow: hidden;
     background: #0d1a24;
+}
+
+.hub-venue-live-map.leaflet-container {
+    width: 100%;
+    height: min(68vh, 620px);
+    min-height: 360px;
+    font: inherit;
+    background: #0d1a24;
+}
+
+/* Hub CSS must not shrink Esri/OSM tiles the way max-width:100% does. */
+.hub-venue-live-map .leaflet-tile-pane img,
+.hub-venue-live-map img.leaflet-tile {
+    max-width: none !important;
 }
 
 .hub-venue-marker {
