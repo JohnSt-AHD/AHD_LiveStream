@@ -446,6 +446,55 @@
         }
     }
 
+    function isVenueViewActive() {
+        const view = document.getElementById('hubViewVenue');
+        if (!view) return false;
+        if (view.hidden) return false;
+        if (view.classList.contains('is-active')) return true;
+        return document.body.dataset.hubCurrentView === 'venue';
+    }
+
+    function scheduleMapResize() {
+        if (!leafletMap) return;
+        const run = () => {
+            if (!leafletMap) return;
+            leafletMap.invalidateSize();
+            const size = leafletMap.getSize();
+            if (!size.x || !size.y) return;
+        };
+        requestAnimationFrame(() => {
+            run();
+            requestAnimationFrame(run);
+        });
+        setTimeout(run, 80);
+        setTimeout(run, 250);
+    }
+
+    function ensureMap() {
+        if (state.panel !== 'map' || typeof L === 'undefined') return;
+        const v = venue();
+        if (!v) return;
+
+        const run = () => {
+            if (state.panel !== 'map' || !isVenueViewActive()) return;
+            const host = document.getElementById('hubVenueMap');
+            if (!host || !host.clientWidth || !host.clientHeight) return;
+
+            // Leaflet initialises to 0×0 inside a hidden hub tab. Remount once
+            // the Venue view has a real size so tiles and pins lay out correctly.
+            const size = leafletMap?.getSize?.();
+            if (!leafletMap || !size?.x || !size?.y) {
+                mountMap(v);
+                return;
+            }
+            scheduleMapResize();
+        };
+
+        requestAnimationFrame(() => requestAnimationFrame(run));
+        setTimeout(run, 80);
+        setTimeout(run, 250);
+    }
+
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -671,7 +720,7 @@
         else leafletMap.setView(v.map?.center || [-37.9335, 175.5464], v.map?.zoom || 15);
 
         drawCables(v);
-        requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
+        scheduleMapResize();
     }
 
     function renderMap(v) {
@@ -1317,7 +1366,9 @@
         root.appendChild(renderTabs());
         if (state.panel === 'map') {
             root.appendChild(renderMap(v));
-            mountMap(v);
+            // Only create Leaflet when the Venue hub tab is visible. Mounting
+            // while #hubViewVenue is display:none leaves a charcoal empty map.
+            if (isVenueViewActive()) mountMap(v);
         } else if (state.panel === 'topology') root.appendChild(renderTopology(v));
         else if (state.panel === 'network') root.appendChild(renderNetwork(v));
         else if (state.panel === 'cameras') root.appendChild(renderCameras(v));
@@ -1329,9 +1380,7 @@
     function boot() {
         restoreSession();
         window.addEventListener('ahd-hub-view', (event) => {
-            if (event.detail?.view === 'venue' && state.panel === 'map') {
-                requestAnimationFrame(() => leafletMap && leafletMap.invalidateSize());
-            }
+            if (event.detail?.view === 'venue') ensureMap();
         });
     }
 
