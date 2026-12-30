@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-29T21:08:54.416Z",
-  "snapshotDate": "2026-12-29",
+  "updated": "2026-12-30T23:26:49.317Z",
+  "snapshotDate": "2026-12-30",
   "configSource": "scripts/regatta-archive-codes.json",
   "regattas": {
     "nzmm2026": {
@@ -105,7 +105,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/nzmm2026/latest/events.csv",
@@ -118,28 +119,28 @@
           "sha256": "63d9668b7642abcfab4f1c62420bc1b7741683a13893e6f5270eabcdb1ac6fe6",
           "bytes": 3849,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:38.661Z",
+          "archivedAt": "2026-12-30T23:26:32.246Z",
           "changed": false
         },
         "competitors": {
-          "sha256": "702b06a426fdbf50e77f1b3ce1f9724ab9da41fa59e4d296eb4e0ab945f0d152",
-          "bytes": 26140,
+          "sha256": "27c03ef18a48b91fad4b143e476a63d9e09a022d005434d6634ecf5e791cb8b2",
+          "bytes": 26139,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:39.576Z",
+          "archivedAt": "2026-12-30T23:26:33.187Z",
           "changed": true
         },
         "daysheet": {
-          "sha256": "fcbca00748b7bc7145f07f244184c7281d9d861d9f4401a49c6bed6bcd6677b2",
-          "bytes": 10638,
+          "sha256": "6ecf22788bd1a54bfb96c17d5772db99c8b552ca0af6c60a3f57647ac03f6b00",
+          "bytes": 10637,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:38.948Z",
+          "archivedAt": "2026-12-30T23:26:32.576Z",
           "changed": true
         },
         "results": {
           "sha256": "2a7097dd9696a361a3bd5862bd52af4ff1bb7209d9131cc1ddf781f7d113c395",
           "bytes": 17785,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2026/results.csv",
-          "archivedAt": "2026-12-29T21:08:39.204Z",
+          "archivedAt": "2026-12-30T23:26:32.842Z",
           "changed": false
         }
       }
@@ -349,7 +350,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/mads2026/latest/events.csv",
@@ -361,21 +363,21 @@
           "sha256": "d1bf74693caf3504c78ae566f9f801379e4851309e4f92dc4823cdd48206fb47",
           "bytes": 2848,
           "sourceUrl": "https://l.rowit.nz/altitude/mads2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:50.214Z",
+          "archivedAt": "2026-12-30T23:26:44.818Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "94d3a893af73164be990aa0cd85576fee7c868d78286af3d54b8c1a5532ae693",
-          "bytes": 52732,
+          "sha256": "7242e929891a88e9a1dd36cc67888521b4aa93325dccc1d97c1d81302c8fe475",
+          "bytes": 52731,
           "sourceUrl": "https://l.rowit.nz/altitude/mads2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:50.776Z",
+          "archivedAt": "2026-12-30T23:26:45.409Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "cbd85e4bb05ab4b0a5875e075dd341e8178b4d2d89eb24716f09ba16ef7a127e",
-          "bytes": 222179,
+          "sha256": "6c6d89941bdac009a81e9b70edf8794d231ab0f09d8b58c4b04502a9ad7935c0",
+          "bytes": 222178,
           "sourceUrl": "https://l.rowit.nz/altitude/mads2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:51.809Z",
+          "archivedAt": "2026-12-30T23:26:46.502Z",
           "changed": true
         }
       }
@@ -653,7 +655,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/nicc2026/latest/events.csv",
@@ -665,21 +668,21 @@
           "sha256": "58bf9c3978c9b988b20d11df1d4b6ac52f232cb95434e03ca7a0240cb0025053",
           "bytes": 4029,
           "sourceUrl": "https://l.rowit.nz/altitude/nicc2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:43.864Z",
+          "archivedAt": "2026-12-30T23:26:37.969Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "7722a40b6025d4c06f56a9532c171cd1790d34197bcd95e0b7f38cd56f22feaf",
-          "bytes": 31767,
+          "sha256": "1d0bb0f0aa82a6cdfb0617efe4bbdd96af27e1808ce62689cdb2ee53ada29b9a",
+          "bytes": 31766,
           "sourceUrl": "https://l.rowit.nz/altitude/nicc2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:44.286Z",
+          "archivedAt": "2026-12-30T23:26:38.429Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "64cd8f50c2009d6fa211acac6e4888fbc16355ba05c8a9c62c34c4ced4d64e78",
-          "bytes": 114385,
+          "sha256": "86859c6a403e2197ce59143a8a969de96e919321d82397709717391dc9dde7e0",
+          "bytes": 114384,
           "sourceUrl": "https://l.rowit.nz/altitude/nicc2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:45.328Z",
+          "archivedAt": "2026-12-30T23:26:39.569Z",
           "changed": true
         }
       }
@@ -957,7 +960,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/cnzb2026/latest/events.csv",
@@ -970,14 +974,14 @@
           "sha256": "7a9a8b8e43acbbf9f8f611e13d6c1e26ee6cbb4dc47983a4e73597755ed38bb8",
           "bytes": 1596,
           "sourceUrl": "https://l.rowit.nz/altitude/cnzb2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:53.353Z",
+          "archivedAt": "2026-12-30T23:26:48.208Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "efb63bdbb5cca56324cc849a961374d9f0ddca89ab1c153d6d26d301c3533a6d",
-          "bytes": 15076,
+          "sha256": "73bf138e41f941ad073bd3de1650fbb90bb029da511d05c9e507f548c4160f36",
+          "bytes": 15075,
           "sourceUrl": "https://l.rowit.nz/altitude/cnzb2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:53.653Z",
+          "archivedAt": "2026-12-30T23:26:48.508Z",
           "changed": true
         },
         "results": {
@@ -988,10 +992,10 @@
           "changed": false
         },
         "competitors": {
-          "sha256": "a5384b6a99a27f3a9bc800cf4aa17549ba6f97d573ce4ae4096faa5093d931ca",
-          "bytes": 27913,
+          "sha256": "a5168852ed48de69b3c9d177186ae18ea59d4938757bba027c59b6e9e95a0905",
+          "bytes": 27912,
           "sourceUrl": "https://l.rowit.nz/altitude/cnzb2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:54.416Z",
+          "archivedAt": "2026-12-30T23:26:49.317Z",
           "changed": true
         }
       }
@@ -1503,7 +1507,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/nzmm2025/latest/events.csv",
@@ -1516,28 +1521,28 @@
           "sha256": "829bc0527a04f0d3427626d87f75d353be15fda32e1b51742f8847de195d2a33",
           "bytes": 3887,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2025/events.csv",
-          "archivedAt": "2026-12-29T21:08:42.758Z",
+          "archivedAt": "2026-12-30T23:26:36.791Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "d76031117add0d0e1c233ca47d0caa4a76df05e8f982f5e0c401798e4a42b7a6",
-          "bytes": 9453,
+          "sha256": "eea339f0c0ef8dc9b9ee38b3e036e6317c5839218a58fe1b6586e6e21bae7e8e",
+          "bytes": 9452,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2025/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:43.041Z",
+          "archivedAt": "2026-12-30T23:26:37.095Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "e273b5f5f3424cf4afdf62826c7985020f9522d59f7b5d433c2851f3a98b8c5f",
-          "bytes": 13853,
+          "sha256": "71c27ae097ec968c74083f333a2a8b6c347154be0311400a1874d9fbb261330e",
+          "bytes": 13852,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2025/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:43.607Z",
+          "archivedAt": "2026-12-30T23:26:37.702Z",
           "changed": true
         },
         "results": {
           "sha256": "fa47a075232af3737950e5c97eeb84b6588b5eb03aa23bfb5c385db64c44385f",
           "bytes": 3342,
           "sourceUrl": "https://l.rowit.nz/altitude/nzmm2025/results.csv",
-          "archivedAt": "2026-12-29T21:08:43.274Z",
+          "archivedAt": "2026-12-30T23:26:37.356Z",
           "changed": false
         }
       }
@@ -1747,7 +1752,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/nzcc2026/latest/events.csv",
@@ -1759,21 +1765,21 @@
           "sha256": "d04a735e69cefce5102ac21ec807cb5c3ec01d05f4188be70bd7227563bc86dd",
           "bytes": 3454,
           "sourceUrl": "https://l.rowit.nz/altitude/nzcc2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:45.553Z",
+          "archivedAt": "2026-12-30T23:26:39.828Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "98d661084123b2d2a4c9ff8d33d0e902e18b6b2283c401a3170ffcad4441c9b4",
-          "bytes": 26145,
+          "sha256": "b41a170e0a3b151b63de28eeaab7ce30d3c2f12fcd022e68c0c96331505477f7",
+          "bytes": 26144,
           "sourceUrl": "https://l.rowit.nz/altitude/nzcc2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:45.953Z",
+          "archivedAt": "2026-12-30T23:26:40.218Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "40337c863aa4e9fb4a4a9131ffbae032286294d9e4dc7818d67d7d9f5add69c6",
-          "bytes": 89679,
+          "sha256": "e010b5e213fcb2a9cffaddce7d0e98c019e5fd37a712a4c1143798ecc46baaab",
+          "bytes": 89678,
           "sourceUrl": "https://l.rowit.nz/altitude/nzcc2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:46.850Z",
+          "archivedAt": "2026-12-30T23:26:41.143Z",
           "changed": true
         }
       }
@@ -1983,7 +1989,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/niss2026/latest/events.csv",
@@ -1995,21 +2002,21 @@
           "sha256": "6ad6a4eb54078f4c5d51b0f1a6d50e7089ddd5f0762ad87a56b852c4ef290794",
           "bytes": 2812,
           "sourceUrl": "https://l.rowit.nz/altitude/niss2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:47.093Z",
+          "archivedAt": "2026-12-30T23:26:41.392Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "a2e994e144b0ec9df2a11f84b6535dfafbb5700a4a17b9dae77c29add573be46",
-          "bytes": 38700,
+          "sha256": "0560d7d3b35d503c33ef345e6565244564c289e0c28e92245317a55b847d3365",
+          "bytes": 38699,
           "sourceUrl": "https://l.rowit.nz/altitude/niss2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:47.521Z",
+          "archivedAt": "2026-12-30T23:26:41.849Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "2a8791552213cabda7d96933ece877b8380e143e74b2a72398c852ee46913f1d",
-          "bytes": 150064,
+          "sha256": "ebc9e2b44fa82c3a525067e85fc4c89dea688cd0ec6f488efe28664afdfb89d6",
+          "bytes": 150063,
           "sourceUrl": "https://l.rowit.nz/altitude/niss2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:48.460Z",
+          "archivedAt": "2026-12-30T23:26:42.869Z",
           "changed": true
         }
       }
@@ -2219,7 +2226,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/siss2026/latest/events.csv",
@@ -2231,21 +2239,21 @@
           "sha256": "346df855ecc0b36d79ed9a34d473a5db93b3ed0c557b1c7b452a726cefb7bf21",
           "bytes": 1928,
           "sourceUrl": "https://l.rowit.nz/altitude/siss2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:48.692Z",
+          "archivedAt": "2026-12-30T23:26:43.115Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "fefa00e9af38c649bbca80e213103530e34d88203ec2d0ff329d7c38a111695f",
-          "bytes": 21403,
+          "sha256": "e2f8c6b3fd1f0bbc0602209848bf9a455a9e3e28eb9e9e66dde8c28b4c491710",
+          "bytes": 21402,
           "sourceUrl": "https://l.rowit.nz/altitude/siss2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:49.070Z",
+          "archivedAt": "2026-12-30T23:26:43.495Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "1b6ca3484f5c06063bad66321ff0d1170de602edce4ab56bb7a018a0a73736cd",
-          "bytes": 91069,
+          "sha256": "e368a6491dc1ba68dd9cf1d672515a4555192d63398519353763e36b6680a99e",
+          "bytes": 91068,
           "sourceUrl": "https://l.rowit.nz/altitude/siss2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:49.988Z",
+          "archivedAt": "2026-12-30T23:26:44.497Z",
           "changed": true
         }
       }
@@ -2455,7 +2463,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/nzuu2026/latest/events.csv",
@@ -2467,21 +2476,21 @@
           "sha256": "5acf1c9c8ac3c1232b3d5d4e91f1d21fd6ee8921c958002887951e2887df3d6d",
           "bytes": 1406,
           "sourceUrl": "https://l.rowit.nz/altitude/nzuu2026/events.csv",
-          "archivedAt": "2026-12-29T21:08:52.060Z",
+          "archivedAt": "2026-12-30T23:26:46.754Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "126e9b02b1c9f76fa464a46d5c43f84a3ad8181c6aea167ba6950485c39743df",
-          "bytes": 4940,
+          "sha256": "4b5ed0d641b93dbda39808c7d8a351715a61a1eeb79ca80a7710bc7d7dd51628",
+          "bytes": 4939,
           "sourceUrl": "https://l.rowit.nz/altitude/nzuu2026/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:52.340Z",
+          "archivedAt": "2026-12-30T23:26:47.038Z",
           "changed": true
         },
         "competitors": {
-          "sha256": "c20c20a0ae74c164d15b951712d9c20e5056c6e92ed43d9e6947d6aa4f18edfe",
-          "bytes": 22768,
+          "sha256": "8e85f10e9c0237a85074ee503462c0a86995d30f33fdca946d2665c803f4c7e4",
+          "bytes": 22767,
           "sourceUrl": "https://l.rowit.nz/altitude/nzuu2026/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:53.124Z",
+          "archivedAt": "2026-12-30T23:26:47.952Z",
           "changed": true
         }
       }
@@ -2551,7 +2560,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/wktc2026r2/latest/events.csv",
@@ -2564,28 +2574,28 @@
           "sha256": "867b81cead28db948a6adcbdf39ca9cc1421a02b0dc4477107fbcea8f03d81fb",
           "bytes": 4086,
           "sourceUrl": "https://l.rowit.nz/altitude/wktc2026r2/events.csv",
-          "archivedAt": "2026-12-29T21:08:39.828Z",
+          "archivedAt": "2026-12-30T23:26:33.445Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "b4dd105159fa0cd40e848dee94e10cef72eea887316edfda1dbbb9d0783336dc",
-          "bytes": 25700,
+          "sha256": "dbbe245682b6f81459e5406aa0d8bd2371d17090914a0d08233cdeed5e4cecc2",
+          "bytes": 25699,
           "sourceUrl": "https://l.rowit.nz/altitude/wktc2026r2/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:40.244Z",
+          "archivedAt": "2026-12-30T23:26:34.031Z",
           "changed": true
         },
         "results": {
           "sha256": "de358250bdc44870f5bb6c4ad81dcf7ed2649323d80035d0c3eba3aa45e07677",
           "bytes": 44431,
           "sourceUrl": "https://l.rowit.nz/altitude/wktc2026r2/results.csv",
-          "archivedAt": "2026-12-29T21:08:40.489Z",
+          "archivedAt": "2026-12-30T23:26:34.331Z",
           "changed": false
         },
         "competitors": {
-          "sha256": "017ca0cca16b5bebcec1201f887dbdb5f8c5d6756bd83316e512181a35c9802a",
-          "bytes": 114230,
+          "sha256": "4baf9b1fe62241f2216004ad6a19935dc1cd49f03acf9969780d0bdfa4815bf9",
+          "bytes": 114229,
           "sourceUrl": "https://l.rowit.nz/altitude/wktc2026r2/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:40.970Z",
+          "archivedAt": "2026-12-30T23:26:34.784Z",
           "changed": true
         }
       }
@@ -2607,7 +2617,8 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "latest": {
         "events": "data/archives/kric2026r1/latest/events.csv",
@@ -2620,28 +2631,28 @@
           "sha256": "3aa3e2c5208316387c8ccf7bedcde563e9de2da6538a87a44e57effc77b85d1a",
           "bytes": 5567,
           "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/events.csv",
-          "archivedAt": "2026-12-29T21:08:41.193Z",
+          "archivedAt": "2026-12-30T23:26:35.070Z",
           "changed": false
         },
         "daysheet": {
-          "sha256": "ffcce67a599f6d2fdbd34c6b7e20dfe15d965f74f9c9f9518106a4967656c8b9",
-          "bytes": 45115,
+          "sha256": "54de8dd948d5e939ac20b3590c2c75c6258ec07e2521ab177423abf574c9936f",
+          "bytes": 45114,
           "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/daysheet.csv",
-          "archivedAt": "2026-12-29T21:08:41.674Z",
+          "archivedAt": "2026-12-30T23:26:35.595Z",
           "changed": true
         },
         "results": {
           "sha256": "0807f16e3e467822b41a5a4345f7de1b933d0dd68b2f362b2cbedf256e8f3260",
           "bytes": 79014,
           "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/results.csv",
-          "archivedAt": "2026-12-29T21:08:41.918Z",
+          "archivedAt": "2026-12-30T23:26:35.889Z",
           "changed": false
         },
         "competitors": {
-          "sha256": "8b06239490b2c535d9d228f40a5d7dc8c686cc7799c5b77f016f651970f23899",
-          "bytes": 190765,
+          "sha256": "1c3b6e663d060f86d196ad4dbfb37df66dd7c3e9eac1d9fd16ebaebfd1b7ff72",
+          "bytes": 190764,
           "sourceUrl": "https://l.rowit.nz/altitude/kric2026r1/competitors.csv",
-          "archivedAt": "2026-12-29T21:08:42.492Z",
+          "archivedAt": "2026-12-30T23:26:36.497Z",
           "changed": true
         }
       }
