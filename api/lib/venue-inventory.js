@@ -44,7 +44,7 @@ const venues = {
             { id: 'finish-maki', label: 'Finish Maki', kind: 'camera', lat: -37.929466, lng: 175.542072, purpose: 'Static finish camera, native NDI, finish audio' },
             { id: 'slowmo', label: 'Slow-mo', kind: 'camera', lat: -37.929957, lng: 175.542501, purpose: 'Manned slow-motion finish camera on the podium fibre, line 5' },
             { id: 'podium', label: 'Podium', kind: 'camera', lat: -37.930194, lng: 175.542265, purpose: 'BirdDog HDMI to NDI, venue audio' },
-            { id: 'finish-hub', label: 'Fibre hub', kind: 'hq', lat: -37.928850, lng: 175.540750, purpose: 'Main KRI fibre hub in the finish tower. Twelve lines run from here to the Canoe Building. Pin is approximate until dragged.' },
+            { id: 'finish-hub', label: 'Fibre hub', kind: 'hq', lat: -37.929770, lng: 175.541857, purpose: 'Main KRI fibre hub in the finish tower. Twelve lines run from here to the Canoe Building.' },
             { id: 'finish-sw', label: 'Finish switch', kind: 'switch', lat: -37.929728, lng: 175.541868, purpose: 'USW-Pro-8-PoE on the broadcast panel at the top of the finish tower, fed by fibre line 2 from the fibre hub' },
             { id: 'venue-screens', label: 'Big screen', kind: 'output', lat: -37.930913, lng: 175.542330, purpose: 'Maadi / full rollout output from Canoe HQ to the big screen' },
             { id: 'roaming', label: 'Roaming', kind: 'rf', lat: -37.930557, lng: 175.541868, purpose: 'Roaming camera with its own transmission system into Kiloview' },
